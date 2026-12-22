@@ -1,0 +1,12 @@
+const fs=require('fs')
+require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},bundle:true,minify:true,outfile:'player.js'})
+const {Midi}=require('@tonejs/midi'),m=new Midi()
+let right=m.addTrack(),left=m.addTrack()
+right.name='Right';left.name='Left'
+;[[48,64,67,72],[45,60,64,69],[41,57,60,65],[43,59,62,67]].forEach(([bass,a,b,c],i)=>{
+left.addNote({midi:bass,time:i*2,duration:2})
+;[a,b,c,b].forEach((midi,j)=>right.addNote({midi,time:i*2+j*.5,duration:.5}))
+right.addNote({midi:b,time:i*2,duration:.45})
+})
+fs.writeFileSync('Hands.mid',m.toArray())
+

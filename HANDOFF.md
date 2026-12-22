@@ -1,0 +1,1 @@
+D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 由 Chrome app 打开 index.html。main.js 是 Three.js 场景，score.js 处理导入、时间轴与乐理。npm ci 后 node build.cjs 生成 player.js，保留 Hands.mid 供打包。先 node check.cjs 再打开快捷方式核对。保留本地读谱、原谱和推断区分。待做见 PROGRESS.md。

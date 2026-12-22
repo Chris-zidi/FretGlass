@@ -1,0 +1,163 @@
+let parts=[],frames=[],t=0,index=-1,end=0,playing=false,ctx,voices=[],A=0,B=0,last=0
+const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),note=m=>names[m%12]+(Math.floor(m/12)-1)
+function parse(bytes,name){
+ if(/\.midi?$/i.test(name)){
+ const mid=new Midi(bytes)
+ return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
+ }
+ const score=importer.ScoreLoader.loadScoreFromBytes(bytes)
+ let times=[],start=0,bpm=score.tempo||100
+ for(let bar of score.masterBars){
+ bpm=bar.tempoAutomations[0]?.value||bpm
+ times.push({start,step:60/bpm/960})
+ start+=bar.calculateDuration()*60/bpm/960
+ }
+ return score.tracks.map((k,i)=>{
+ let notes=[],tuning=k.staves[0].tuning
+ k.staves.forEach((st,h)=>st.bars.forEach((bar,j)=>{
+ let {start,step}=times[j]
+ for(let voice of bar.voices)for(let beat of voice.beats){
+ let t=start+beat.playbackStart*step
+ for(let n of beat.notes){
+ let s=st.tuning.length+1-n.string
+ notes.push({t,e:t+beat.playbackDuration*step,m:n.realValue,bar:j+1,h:k.staves.length>1?h===0?1:0:undefined,s:n.string>0?s:null,f:n.fret,label:beat.chord?.name})
+ }
+ }
+ }))
+ return {name:k.name||'声部 '+(i+1),notes,tuning}
+ }).filter(k=>k.notes.length)
+}
+function setup(){
+ stop();piano=mode.selectedIndex===1
+ ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
+ let ns=track.value==='all'?parts.flatMap((k,i)=>k.notes.map(n=>({...n,h:parts.length===2?1-i:n.h}))):part.notes.map(n=>({...n}))
+ if(piano&&ui.solo.selectedIndex)ns=ns.filter(n=>(n.h??Number(n.m>=60))===ui.solo.selectedIndex-1)
+ strings=part.tuning?.length||6
+ let tune=part.tuning?.length?part.tuning:[64,59,55,50,45,40]
+ ns.sort((a,b)=>a.t-b.t)
+ if(!piano){
+ let used=new Set(),prev=-1
+ ns=ns.filter(n=>{
+ if(prev!==n.t){used.clear();prev=n.t}
+ if(!n.s){let j=tune.findIndex((m,i)=>!used.has(i)&&m<=n.m&&n.m-m<=24)
+ if(j<0)return false
+ used.add(j);n.s=j+1;n.f=n.m-tune[j]}
+ return n.f>=0&&n.f<=24
+ })
+ }
+ if(!ns.length)throw Error('这个声部没有可显示的音，请切换模式或声部')
+ let map=new Map()
+ for(let n of ns){
+ n.h??=Number(n.m>=60)
+ n.t=Math.round(n.t*1000)/1000
+ n.e=Math.max(n.e,n.t+.03)
+ if(!map.has(n.t))map.set(n.t,[])
+ map.get(n.t).push(n)
+ }
+ if(piano){
+ const spans=new Map()
+ for(let n of ns){let id=n.bar+"-"+n.h;spans.set(id,Math.min(spans.get(id)??108,n.m))}
+ for(let hit of map.values())for(let h of [0,1]){
+ let g=hit.filter(n=>n.h===h).sort((a,b)=>a.m-b.m)
+ let previous=-1
+ g.forEach((n,i)=>{let step=Math.max(previous+1,Math.min(5-g.length+i,Math.round((n.m-spans.get(n.bar+"-"+h))*.58)))
+ previous=step
+ n.finger=step>4?null:h?step+1:5-step})
+ }
+ }
+ let active=[]
+ frames=Array.from(map,([at,hit])=>{
+ active=active.filter(n=>n.e>at+.005&&!hit.some(k=>piano?k.m===n.m:k.s===n.s)).concat(hit)
+ return {at,hit,ns:active,bar:hit[0].bar}
+ })
+ end=ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
+ strip.replaceChildren()
+ frames.forEach((f,i)=>{
+ let el=document.createElement('article')
+ el.style.whiteSpace='pre';el.textContent='小节 '+f.bar+'\n'+(piano?[1,0].map(h=>(h?'右 ':'左 ')+f.ns.filter(n=>n.h===h).map(n=>(n.t<f.at?'—':'')+note(n.m)).join(' ')).join('\n'):Array.from({length:strings},(_,j)=>'──'+(f.hit.find(n=>n.s===j+1)?.f??'─')+'──').join('\n'))
+ el.onclick=()=>jump(f.at);strip.append(el)
+ })
+ build();view=0;camera();resetLoop();index=-1;jump(frames[0].at)
+}
+function lesson(f){
+ let label=f.hit.find(n=>n.label)?.label
+ let pcs=[...new Set(f.ns.map(n=>n.m%12))],found
+ for(let root of pcs)for(let [suffix,ints,desc] of [['',[0,4,7],'大三和弦'],['m',[0,3,7],'小三和弦'],['7',[0,4,7,10],'属七和弦'],['maj7',[0,4,7,11],'大七和弦'],['m7',[0,3,7,10],'小七和弦']]){
+ if(pcs.length===ints.length&&ints.every(d=>pcs.includes((root+d)%12)))found=[names[root]+suffix,desc+'，从根音起依次是 '+ints.map(d=>names[(root+d)%12]).join(' · ')+'。根音到三音相距 '+ints[1]+' 个半音。']
+ }
+ ui.chord.textContent=label||found?.[0]||pcs.map(p=>names[p]).join(' · ')
+ ui.source.textContent=label?'原谱标注':found?'同时发声推测':'当前音组'
+ let help=f.ns.length===0?"休止，双手放松。":found?.[1]|| (pcs.length===2?'两音相距 '+Math.abs(f.ns[0].m-f.ns.find(n=>n.m%12!==pcs[0]).m)+' 个半音，先听它们叠在一起的声音。':'先唱出音名，再找到对应位置。')
+ if(piano){
+ const groups=[0,1].map(h=>f.ns.filter(n=>n.h===h))
+ ui.notes.textContent=groups.map((g,h)=>(h?'右手　':'左手　')+(g.map(n=>(n.t<f.at?'保持 ':'按下 ')+note(n.m)+(n.finger?'（'+n.finger+'指）':'（需重新分手）')).join('、')||'休息')).join('　　 ')
+ help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0].h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
+ }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)).join('　')
+ ui.info.textContent=help
+}
+function mute(){for(let o of voices)o.stop();voices=[]}
+function sound(ns){
+ if(!playing)return
+ for(let n of ns){
+ let o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime,d=Math.max(.02,(n.e-t)/+ui.speed.value)
+ o.type=piano?'sine':'triangle';o.frequency.value=440*2**((n.m-69)/12)
+ g.gain.setValueAtTime(.075,now);g.gain.exponentialRampToValueAtTime(.001,now+d)
+ o.connect(g).connect(ctx.destination);o.start();o.stop(now+d);voices.push(o);o.onended=()=>voices=voices.filter(x=>x!==o)
+ }
+}
+let current=''
+function update(force=false){
+ let i=frames.findLastIndex(f=>f.at<=t+.0001);i=Math.max(0,i)
+ let f=frames[i],ns=f.ns.filter(n=>n.e>t&&n.t<=t+.0001),key=i+'-'+ns.map(n=>n.m).join()
+ if(i!==index||force){
+ strip.children[index]?.classList.remove('active');index=i
+ let el=strip.children[i];el.classList.add('active');strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
+ ui.pos.textContent='第 '+f.bar+' 小节　'+(i+1)+' / '+frames.length
+ sound(force?ns:f.hit)
+ }
+ if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
+ seek.value=t;ui.time.textContent=t.toFixed(1)+' / '+end.toFixed(1)+' s'
+}
+function jump(at){mute();t=at;last=performance.now();update(true)}
+function stop(){playing=false;play.textContent='▶ 播放';mute()}
+play.onclick=()=>{
+ if(playing)return stop()
+ ctx??=new AudioContext();ctx.resume();playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
+}
+seek.oninput=()=>jump(+seek.value);ui.speed.onchange=()=>jump(t)
+ui.prev.onclick=()=>jump(frames[Math.max(0,index-1)].at)
+ui.next.onclick=()=>jump(frames[Math.min(index+1,frames.length-1)].at)
+function resetLoop(){A=B=0;ui.a.textContent='A';ui.b.textContent='B'}
+ui.clear.onclick=resetLoop
+ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed(2)}
+ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
+function tick(now){
+ requestAnimationFrame(tick)
+ if(playing){t+=(now-last)/1000*+ui.speed.value;last=now;if(B&&t>=B)jump(A);else{if(t>=end){stop();t=end}update()}}
+ r.render(world,cam)
+}
+function load(bytes,name){
+ let input=parse(bytes,name)
+ if(!input.length)throw Error('没有找到音符')
+ ui.solo.selectedIndex=0;parts=input;ui.song.textContent=name
+ track.replaceChildren(...parts.map((k,i)=>new Option(k.name,i)))
+ if(parts.length>1)track.add(new Option('合并声部','all'))
+ mode.selectedIndex=/\.gp[345x]?$/i.test(name)?0:1
+ if(mode.selectedIndex&&parts.length===2)track.value='all'
+ setup()
+}
+ui.demo.onclick=()=>load(midSample,'Hands.mid')
+ui.guitar.onclick=()=>load(sample,'Evening.gp')
+ui.solo.onchange=mode.onchange=track.onchange=()=>{try{ui.status.textContent='';setup()}catch(e){ui.status.textContent=e.message}}
+ui.file.onchange=async()=>{
+ let file=ui.file.files[0];if(!file)return
+ stop();ui.busy.hidden=false;ui.status.textContent='正在读取谱面…'
+ try{let bytes=new Uint8Array(await file.arrayBuffer());await new Promise(resolve=>setTimeout(resolve,50));load(bytes,file.name);ui.status.textContent=''}
+ catch(e){ui.status.textContent='无法读取谱面，建议导出 MusicXML 或 MIDI。'+e.message}
+ finally{ui.busy.hidden=true;ui.file.value=''}
+}
+load(sample,'Evening.gp');requestAnimationFrame(tick)
+
+
+
+
