@@ -11,7 +11,7 @@ const orbit=new OrbitControls(cam,r.domElement)
 world.add(new T.HemisphereLight(0xffffff,0x738498,2))
 const light=new T.DirectionalLight(0xffffff,2);light.position.set(-2,6,9);world.add(light)
 const base=new T.Group(),moving=new T.Group();world.add(base,moving)
-const L=0x64baff,R=0xffaa57,M=0x60ebce
+const L=0xff9842,R=0xa06afa,M=0x60ebce
 function mesh(g,geo,c,x,y,z,o=1){
  let m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o===1}))
  m.position.set(x,y,z);g.add(m);return m
@@ -40,6 +40,8 @@ const fret=f=>-21+55*(1-2**(-f/12)),fx=f=>f?(fret(f)+fret(f-1))/2:-21.6,sy=s=>(s
 function build(){
  clear(base);keys={}
  if(piano){
+ box(base,0x231f22,0,4.7,0,53,1.1,.6)
+ box(base,0x991c29,0,4.12,.27,53,.18,.09)
  let x=-26
  for(let n=21;n<=108;n++){
  const black=[1,3,6,8,10].includes(n%12)
@@ -48,8 +50,8 @@ function build(){
  if(!black)x++
  }
  }else{
- box(base,0x30252a,0,0,-.5,42,strings+.35,.8)
- mesh(base,new T.SphereGeometry(1,48,24),0x154153,26,0,-1).scale.set(9,8,.85)
+ box(base,0x36251d,0,0,-.5,42,strings+.35,.8)
+ mesh(base,new T.SphereGeometry(1,48,24),0x221a1a,26,0,-1).scale.set(9,8,.85)
  box(base,0x252c38,25,0,-.1,2,strings+.5,.35)
  for(let i=0;i<=24;i++){
  if(i)fretLabel(i)
@@ -61,10 +63,15 @@ function build(){
 }
 function camera(){
  let x=view===1?focus:view===2?(piano?rightX:24):piano?0:4
+ if(piano){
+ const center=view===1?focus:view===2?rightX:(focus+rightX)/2
+ const z=Math.max(17,((view?9:Math.abs(rightX-focus)+10)/cam.aspect)*1.72)
+ orbit.target.set(center,-1,0);cam.position.set(center,-4,z);orbit.update();return
+ }
  if(!piano&&view===1){orbit.target.set(x,-1.35,0);cam.position.set(x,4.2,Math.max(18,30/cam.aspect));orbit.update();return}
  orbit.target.set(x,0,0);cam.position.set(x,-6,(view?Math.max(20,16/cam.aspect):Math.max(29,99/cam.aspect)));orbit.update()
 }
-new ResizeObserver(()=>{let w=scene.clientWidth,h=r.domElement.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera()}).observe(scene)
+new ResizeObserver(()=>{let w=scene.clientWidth,h=r.domElement.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera()}).observe(scene)
 ;['both','left','right'].forEach((id,i)=>$(id).onclick=()=>{view=i;camera()})
 let rightX=5
 function pose(ns){
@@ -73,20 +80,21 @@ function pose(ns){
  for(let m of Object.values(keys)){m.material.color.setHex(m.userData.c);m.position.y=m.userData.black?1.65:0}
  for(let h of [0,1]){
  let group=ns.filter(n=>n.h===h&&keys[n.m]).sort((a,b)=>a.m-b.m),targets=[]
- let x=group.length?group.reduce((a,n)=>a+keys[n.m].position.x,0)/group.length:h?5:-5
+ let x=group.length?group.reduce((a,n)=>a+keys[n.m].position.x,0)/group.length:h?rightX:focus
  if(group.length===1)x-=(group[0].finger-3)*(h?1:-1)*.83
  if(h)rightX=x;else focus=x
  group.forEach((n,i)=>{
  let key=keys[n.m],b=key.userData.black
  key.material.color.setHex(h?R:L);key.position.y-=.2
- targets[n.finger-1]=v(key.position.x,b?.3:-2.6,b?1:.5)
+ targets[n.finger-1]=v(key.position.x,b?.6:-1.65,b?1:.5)
  })
- hand(x,-6,1,h?R:L,targets)
+ glassHand(x,h,targets)
  }
  }else{
  leftFrame()
  }
- if(piano&&view)camera()
+ if(piano)camera()
 }
+
 
 

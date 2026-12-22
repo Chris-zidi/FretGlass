@@ -3,7 +3,7 @@ const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),note=m=>names[m%
 function parse(bytes,name){
  if(/\.midi?$/i.test(name)){
  const mid=new Midi(bytes)
- return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
+ return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
  }
  const score=importer.ScoreLoader.loadScoreFromBytes(bytes)
  let times=[],start=0,bpm=score.tempo||100
@@ -20,7 +20,7 @@ function parse(bytes,name){
  let t=start+beat.playbackStart*step
  for(let n of beat.notes){
  let s=st.tuning.length+1-n.string
- notes.push({t,e:t+beat.playbackDuration*step,m:n.realValue,bar:j+1,h:k.staves.length>1?h===0?1:0:undefined,s:n.string>0?s:null,f:n.fret,label:beat.chord?.name})
+ notes.push({t,e:t+beat.playbackDuration*step,beats:beat.playbackDuration/960,m:n.realValue,bar:j+1,h:k.staves.length>1?h===0?1:0:undefined,s:n.string>0?s:null,f:n.fret,label:beat.chord?.name})
  }
  }
  }))
@@ -77,6 +77,8 @@ function setup(){
  el.style.whiteSpace='pre';el.textContent=(red?'乐句 ':'小节 ')+f.bar+'\n'+(piano?[1,0].map(h=>(h?'右 ':'左 ')+f.ns.filter(n=>n.h===h).map(n=>(n.t<f.at?'—':'')+note(n.m)).join(' ')).join('\n'):Array.from({length:strings},(_,j)=>'──'+(f.hit.find(n=>n.s===j+1)?.f??'─')+'──').join('\n'))
  el.onclick=()=>jump(f.at);strip.append(el)
  })
+ pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
+ if(piano){ui.virtual.click();focus=-4;rightX=4}
  ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'跟随左手'
  if(!piano)planLeft()
  resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
@@ -95,35 +97,26 @@ function lesson(f){
  ui.notes.textContent=groups.map((g,h)=>(h?'右手　':'左手　')+(g.map(n=>(n.t<f.at?'保持 ':'按下 ')+note(n.m)+(n.finger?'（'+n.finger+'指）':'（需重新分手）')).join('、')||'休息')).join('　　 ')
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0].h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
  }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)+' '+(n.f?(fingers[n.finger]||'需横按'):'空弦')).join('　')
- ui.info.textContent=red&&!piano?['先跟着原声唱出 G♯、G、G♯，只移动半音。','从 A♯ 到 C 相隔两个半音，先慢放听清上行落点。','F、F♯、G 逐品上行，再回到 F。这里用按品近似滑动音高。','对照第一句，听 G♯ 回到 G 后如何上行到 A♯。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
+ ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 A♯ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 G♯ 回到 G 后如何上行到 A♯。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
 }
 function mute(){for(let o of voices)o.stop();voices=[]}
-function sound(ns){
- if(!playing||original())return
- for(let n of ns){
- let o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime,d=Math.max(.02,(n.e-t)/+ui.speed.value)
- o.type=piano?'sine':'triangle';o.frequency.value=440*2**((n.m-69)/12)
- g.gain.setValueAtTime(.075,now);g.gain.exponentialRampToValueAtTime(.001,now+d)
- o.connect(g).connect(ctx.destination);o.start();o.stop(now+d);voices.push(o);o.onended=()=>voices=voices.filter(x=>x!==o)
- }
-}
 let current=''
 function update(force=false){
- let i=frames.findLastIndex(f=>f.at<=t+.0001);i=Math.max(0,i)
- let f=frames[i],ns=f.ns.filter(n=>n.e>t&&n.t<=t+.0001),key=i+'-'+ns.map(n=>n.m).join()
+ let i=frames.findLastIndex(f=>f.at<=t);i=Math.max(0,i)
+ let f=frames[i],ns=f.ns.filter(n=>n.e>t&&n.t<=t),key=i+'-'+ns.map(n=>n.m).join()
  if(i!==index||force){
  strip.children[index]?.classList.remove('active');index=i
  let el=strip.children[i];el?.classList.add('active');if(piano)strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
  ui.pos.textContent='第 '+f.bar+(red?' 句　':' 小节　')+(i+1)+' / '+frames.length
- sound(force?ns:f.hit)
+ 
  }
  if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
- study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ if(piano)pianoScore();else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
-function jump(at){mute();t=at;syncAudio();last=performance.now();update(true)}
+function jump(at){mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(at);syncAudio();last=performance.now();update(true)}
 function stop(){backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 play.onclick=()=>{
- if(playing)return stop()
+ if(playing){stop();update(true);return}
  ctx??=new AudioContext();ctx.resume();playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
 }
 seek.oninput=()=>jump(+seek.value);ui.speed.onchange=()=>jump(t)
@@ -135,8 +128,8 @@ ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed
 ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
 function tick(now){
  requestAnimationFrame(tick)
- if(playing){t=original()?backing.currentTime:t+(now-last)/1000*+ui.speed.value;last=now;if(B&&t>=B)jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
- if(playing&&!piano)leftFrame()
+ if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&t>=B)jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
+ if(playing&&!piano)leftFrame();syncFilm()
  r.render(world,cam)
 }
 function load(bytes,name){

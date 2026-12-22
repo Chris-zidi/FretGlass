@@ -11,10 +11,12 @@ await p.click('#a');await p.click('#next');await p.click('#b')
 await p.selectOption('#speed','0.5');await p.click('#play');await p.waitForTimeout(3200)
 console.log(await p.innerText('#a'),await p.innerText('#b'),await p.innerText('#time'),await p.innerText('#play'))
 await p.selectOption('#mix',{index:1});await p.waitForTimeout(450);console.log(await p.innerText('#time'))
-await p.click('summary')
+await p.click('details:last-of-type summary')
 for(let i of [0,1]){await p.setInputFiles('#clip'+i,'red-swan.mp3');await p.waitForSelector('#hear'+i+':enabled')}
 console.log(await p.innerText('#compare'));await p.click('#hear1');await p.waitForTimeout(300);console.log(await p.locator('#listen').evaluate(e=>e.currentTime))
 }finally{await b.close()}})()
+
+
 
 
 

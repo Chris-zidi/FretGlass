@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><title>FretGlass · 透明琴房 · 六线谱跟练</title>
+<!doctype html><meta charset=utf-8><title>FretGlass · 透明琴房 · 双谱演示</title>
 <style>
 *{box-sizing:border-box}body{background:#090e15;color:#edf4ff;font:15px system-ui;margin:0 auto;padding:2vw;max-width:1550px}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}b,strong{color:#65edd6}strong{font-size:23px}small,span{color:#9caec7}section,nav{background:#101925;border-radius:14px;margin-top:14px;padding:16px;border-top:2px solid #61deca}nav{border-color:#627fb3}button,label,select{background:#1b2a3c;border:1px solid #334258;border-radius:8px;padding:9px 14px;color:white;cursor:pointer}button:hover,.on,label,#play{background:#65edd6;color:#071b20}input{accent-color:#63e7d3;min-width:100px;flex:1}canvas{display:block;width:100%;height:clamp(240px,34vh,560px);background:radial-gradient(ellipse at center,#1b3243,transparent 74%);touch-action:none}#strip{overflow:hidden;display:flex;padding:10px 0;gap:6px}article{min-width:99px;text-align:center;line-height:20px;padding:6px;border-radius:8px;background:#182435;cursor:pointer;font-family:monospace}article.active{background:#65edd6;color:#082223}#lesson{border-color:#f3b36b}#info{line-height:1.8}#status{color:#ffbc78}select{max-width:240px}progress{width:100%}
 
@@ -14,18 +14,19 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
 #timing{font-size:13px}#timing button{margin:0 3px;font-size:12px}
 #info{color:#adcadb}#status{font-size:13px}
 @media(max-width:800px){#study{grid-template-columns:1fr;gap:5px}}
-</style>
-<header><strong>◈ FretGlass　<small>透明琴房</small></strong><div class=row><span id=song></span><button id=red>Red Swan</button><button id=demo>钢琴示例</button><button id=guitar>吉他示例</button><select id=mode><option>吉他</option><option>钢琴</option></select><select id=track></select><label>＋ 导入谱子<input hidden id=file type=file accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl,.mid,.midi"></label></div></header>
+</style><link rel="stylesheet" href="stage.css">
+<header><strong>◈ FretGlass　<small>透明琴房</small></strong><div class=row><span id=song></span><button id=show>全屏演示</button><button id=red>Red Swan</button><button id=demo>钢琴示例</button><button id=guitar>吉他示例</button><select id=mode><option>吉他</option><option>钢琴</option></select><select id=track></select><label>＋ 导入谱子<input hidden id=file type=file accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl,.mid,.midi"></label></div></header>
 <small>支持 GP3–5 / GPX / GP、MusicXML、MIDI　·　钢琴按谱表或双轨分手，单轨按中央 C 估算　·　图片或 PDF 请先发到对话中</small><progress hidden id=busy></progress><div id=status></div>
-<section><div class=row><b id=pos></b><button id=both>双手</button><button id=left>左手</button><button id=right>右手</button><span>拖动旋转 · 滚轮缩放　指法为建议</span></div><div id=scene></div><div id=notes></div></section>
-<nav><select id=mix><option>原声</option><option>谱音对照</option></select><button id=prev>◀</button><button id=play>▶ 播放</button><button id=next>▶</button><select id=solo hidden><option>双手练习</option><option>只练左手</option><option>只练右手</option></select><input id=seek type=range min=0 step=.001 value=0><span id=time></span><select id=speed><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option></select>倍<button id=a>A</button><button id=b>B</button><button id=clear>取消循环</button></nav>
-<section id=lesson><div class=row><strong id=chord></strong><span id=source></span><span>青色为按弦点 · 钢琴蓝左橙右 · 点击任一列跳转</span></div><div id=study><div><b id=zone></b><strong id=harmony></strong><span id=detail></span><div id=progression></div><small>🟡 当前音　● 根音　○ 和弦音　▢ 把位</small></div><div id=neck></div></div>
-<div id=roll><canvas id=timeline></canvas></div><div id=timing class=row><select id=version><option>校准初稿</option><option>旧版对照</option></select><span id=onset></span><div id=adjust></div><small>点击谱面跳转 · 时间从片段开头算起</small></div><div id=strip></div><div id=info></div></section>
-<details style="padding:14px"><summary style="cursor:pointer;color:#65edd6">音色对比　·　参考音频与 GE200 实录</summary>
+<div id=paper hidden><div id=staff></div><div id=scan></div></div><section id=stage><div class=row><b id=pos></b><button id=both>双手</button><button id=left>左手</button><button id=right>右手</button><span>拖动旋转 · 滚轮缩放　指法为建议</span></div><video id=film hidden muted playsinline></video><div id=scene></div><div id=notes></div></section>
+<nav><select id=mix><option>原声</option><option>谱音对照</option><option>吉他分轨</option></select><button id=prev>◀</button><button id=play>▶ 播放</button><button id=next>▶</button><select id=solo hidden><option>双手练习</option><option>只练左手</option><option>只练右手</option></select><input id=seek type=range min=0 step=.001 value=0><span id=time></span><select id=speed><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option></select>倍<button id=a>A</button><button id=b>B</button><button id=clear>取消循环</button></nav>
+<section id=lesson><div class=row><strong id=chord></strong><span id=source></span><span>青色为按弦点 · 钢琴橙左紫右 · 点击任一列跳转</span></div><div id=study><div><b id=zone></b><strong id=harmony></strong><span id=detail></span><div id=grade></div><div id=progression></div><small>🟡 当前音　● 根音　○ 和弦音　▢ 把位</small></div><div id=neck></div></div>
+<div id=roll><canvas id=timeline></canvas></div><div id=timing class=row><select id=version><option>分轨版</option><option>旧版对照</option></select><span id=onset></span><div id=adjust></div><small>点击谱面跳转 · 顶部为吉他轨波形 · 亮线为当前时刻</small></div><div id=strip></div><div id=info></div></section>
+<details><summary>演奏视频 · 可选</summary><p>导入自己的演奏视频，使用练习室的音频。若视频从整首歌开始，请把片段起点设为 156 秒。</p><input type=file id=take accept="video/*"> 片段起点（秒）<input id=cue type=number value=0 step=.01><button id=virtual>恢复虚拟手</button></details><details style="padding:14px"><summary style="cursor:pointer;color:#65edd6">音色对比　·　参考音频与 GE200 实录</summary>
 <p>选择两段从同一位置开始的吉他独奏。分析前 29 秒左声道，用 2.2–4.2 kHz 附近的能量占比估计亮度。混音里的鼓和人声也会影响结果。</p>
 <div class=row><label>选 A 参考<input hidden type=file id=clip0 accept="audio/*"></label><button disabled id=hear0>听 A</button><label>选 B 实录<input hidden type=file id=clip1 accept="audio/*"></label><button disabled id=hear1>听 B</button><audio id=listen controls></audio></div>
 <progress id=meter hidden></progress><p id=compare>试听时自动衰减较响的一段，便于比较。</p></details>
 <script src="player.js"></script>
+
 
 
 

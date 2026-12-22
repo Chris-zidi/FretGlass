@@ -54,7 +54,7 @@ function makeRig(){
   const curve=new T.CatmullRomCurve3([v(),v(0,1,0),v(0,2,0),v(0,3,0)])
   let tube=mesh(rig,new T.TubeGeometry(curve,24,.35,12,false),skin,0,0,0,.62)
   const tip=oval(.33,.37,.36),nail=oval(.21,.29,.07);nail.material.color.setHex(0xc2ebff)
-  const ring=mesh(rig,new T.TorusGeometry(.45,.058,10,36),M,0,0,.3)
+  const ring=mesh(rig,new T.TorusGeometry(.45,.058,10,36),0xffce72,0,0,.3)
   digits.push({curve,tube,tip,nail,ring})
  }
  for(let s=1;s<=strings;s++)markers.push(mesh(rig,new T.SphereGeometry(.18),M,0,sy(s),.35))
@@ -97,13 +97,12 @@ function leftFrame(){
   function target(q,note){
    return note?v(fx(note.f),sy(note.s),.56):v(mid(q)+(i-1.5)*1.19+.22*Math.sin(q.at+i),[.55,.94,.24,-.94][i]+.22*Math.cos(q.at+i),[1.48,1.89,2.15,1.88][i])
   }
-  const end=target(f,from).lerp(target(next,m),mix)
-  if(from&&f.ns.some(a=>a!==from&&a.f===from.f))end.x+=(i-1.5)*.24*(1-mix)
+  const end=from?target(f,from):target(f,null).lerp(target(next,m),mix)
   if(!from&&!m)end.y+=.12*Math.sin(4*t+i)
-  if(from!==m)end.z+=Math.sin(mix*Math.PI)*.7
+  if(!from&&m)end.z+=Math.sin(mix*Math.PI)*.7
   let root=v(center+(i-1.5)*1.08,-3.59+[0,.29,.16,-.2][i],.33)
   bendDigit(d,i,root,end)
-  d.ring.visible=!!from;d.tip.material.color.setHex(from?M:0x87c9e7)
+  d.ring.visible=!!from;d.tip.material.color.setHex(from?0xffce72:0x87c9e7)
   if(from)d.ring.position.set(fx(from.f),sy(from.s),.37)
  }
  markers.forEach((mark,i)=>{

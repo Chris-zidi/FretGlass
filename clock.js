@@ -1,0 +1,36 @@
+// Schedule synthesis in audio time. The draw loop follows the output device clock.
+let origin=0,offset=0,queue=0,rate=1
+function arm(at){
+ offset=at;rate=+ui.speed.value;origin=ctx.currentTime+.075
+ queue=frames.findIndex(f=>f.at>=at)
+ if(queue<0)queue=frames.length
+ const prev=frames[queue-1]
+ if(prev)sound(prev.ns.filter(n=>n.e>at),at)
+ schedule()
+}
+function schedule(){
+ const horizon=offset+(ctx.currentTime-origin+.45)*rate
+ while(queue<frames.length&&frames[queue].at<horizon){
+  let f=frames[queue++]
+  if(!B||f.at<B)sound(f.hit,f.at)
+ }
+}
+function audible(){
+ schedule()
+ const stamp=ctx.getOutputTimestamp?.()
+ const clock=stamp?.performanceTime?stamp.contextTime+(performance.now()-stamp.performanceTime)/1000:ctx.currentTime-(ctx.outputLatency||0)
+ return Math.max(offset,offset+(clock-origin)*rate)
+}
+function sound(ns,at){
+ const start=origin+(at-offset)/rate
+ for(const n of ns){
+  const until=origin+(Math.min(n.e,B||end)-offset)/rate
+  if(until<=start||until<=ctx.currentTime)continue
+  let o=ctx.createOscillator(),g=ctx.createGain()
+  o.type=piano?'sine':'triangle';o.frequency.value=440*2**((n.m-69)/12)
+  g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.075,start+.002)
+  g.gain.exponentialRampToValueAtTime(.001,until)
+  o.connect(g).connect(ctx.destination);o.start(start);o.stop(until);voices.push(o)
+  o.onended=()=>voices=voices.filter(x=>x!==o)
+ }
+}

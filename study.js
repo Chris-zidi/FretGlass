@@ -1,20 +1,18 @@
-import revised from './timing.json'
-// Approximate accompaniment from bass and pitch classes in the local mix.
-const changes=[[0,8,'A♭'],[4.72,0,'C'],[8.36,1,'D♭'],[15.56,8,'A♭'],[19.19,0,'C'],[22.83,1,'D♭'],[26.46,3,'E♭']]
+import lead from './lead.json'
+const changes=lead.changes,revised=lead.rows.map(n=>n.t)
 const flat='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' ')
 const shade='#60e5cf',gold='#ffd375'
-const edits=JSON.parse(localStorage.getItem('red-onsets-v1')||'{}')
+const edits=JSON.parse(localStorage.getItem('red-lead-v2')||'{}')
 function retime(){
- let i=0
- for(const group of phrases)for(const [sec] of group){
-  parts[0].notes[i].t=ui.version.selectedIndex?sec-156:edits[i]??revised[i]
-  i++
- }
+ parts[0].notes=ui.version.selectedIndex?phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
+ const s=m>=79?1:m>=74?2:3
+ return {m,t:+(sec-156).toFixed(3),s,f:m-[0,64,59,55][s],bar:i+1}
+ })):lead.rows.map((n,i)=>({...n,t:edits[i]??n.t}))
  parts[0].notes.forEach((n,j)=>n.e=parts[0].notes[j+1]?.t??29)
 }
 function reloadTiming(){
- const i=index
- retime();setup();jump(frames[i]?.at??0)
+ const prev=t
+ retime();setup();jump(frames.reduce((a,b)=>Math.abs(a.at-prev)<Math.abs(b.at-prev)?a:b).at)
 }
 ui.version.onchange=reloadTiming
 for(const delta of [-.02,.02,0]){
@@ -25,14 +23,14 @@ for(const delta of [-.02,.02,0]){
   const at=delta?frames[index].at+delta:revised[index]
   if(at<0||at<=(frames[index-1]?.at??-1)+.045||at>=(frames[index+1]?.at??29)-.045)return
   edits[index]=+at.toFixed(3)
-  localStorage.setItem('red-onsets-v1',JSON.stringify(edits));reloadTiming()
+  localStorage.setItem('red-lead-v2',JSON.stringify(edits));reloadTiming()
  }
  ui.adjust.append(btn)
 }
 function contextAt(at){
  if(red){
   let [start,root,name]=changes.findLast(c=>c[0]<=at)
-  return {start,root,name,tones:[root,(root+4)%12,(root+7)%12],type:'伴奏推测 · 大三和弦'}
+  return {start,root,name,tones:[root,(root+(name==='Cm'?3:4))%12,(root+7)%12],type:'BTC 推测 · '+(name==='Cm'?'小三和弦':'大三和弦')}
  }
  const pcs=[...new Set(frames[index].ns.map(n=>n.m%12))]
  return {start:index,tones:pcs,name:ui.chord.textContent,type:ui.source.textContent}
@@ -51,11 +49,15 @@ function resetStudy(){
  ui.roll.style.height=62+strings*21+'px'
 }
 function drawTab(){
- const c=ui.timeline,w=c.clientWidth,h=c.clientHeight,scale=devicePixelRatio
+ const c=ui.timeline,w=c.clientWidth,h=62+strings*21,scale=devicePixelRatio
  if(c.width!==Math.round(w*scale)||c.height!==Math.round(h*scale)){c.width=Math.round(w*scale);c.height=Math.round(h*scale)}
  const g=c.getContext('2d')
  g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,w,h)
  const cursor=w*.28,x=s=>cursor+(s-t)*pixels
+ if(red&&!document.body.classList.contains('show')){
+  g.fillStyle='#8cc9bb66'
+  for(let j=Math.max(0,Math.floor((t-cursor/pixels)*100));j<lead.env.length&&x(j/100)<w;j++)g.fillRect(x(j/100),23-lead.env[j]*.21,1.5,lead.env[j]*.21)
+ }
  g.font='bold 15px system-ui';g.textAlign='center'
  for(let s=1;s<=strings;s++){g.fillStyle='#718392';g.fillRect(0,16+s*21,w,1)}
  for(let j=Math.floor(t-cursor/pixels);x(j)<w;j++){
@@ -68,15 +70,16 @@ function drawTab(){
  function draw(i){
   for(let n of frames[i].hit){
    let a=x(n.t),b=x(n.e),y=16+n.s*21
+   if(i===index&&t<n.e){g.fillStyle='#ffd375';g.fillRect(a,y-1,b-a,2)}
    g.fillStyle=i===index?gold:'#98afbd'
    const foot=h-13
    g.fillRect(a,foot-15,1.5,16);g.fillRect(a,foot,Math.max(2,b-a-5),3)
-   g.fillStyle=i===index?gold:'#101925';g.fillRect(a-11,y-9,22,18)
+   g.fillStyle=i===index?gold:'#101013';g.fillRect(a-11,y-9,22,18)
    g.fillStyle=i===index?'#111925':'#ecfaff';g.fillText(n.f,a,y+5)
   }
  }
- g.fillStyle=gold;g.fillRect(cursor,0,1.5,h)
- g.fillStyle='#0b1520';g.fillRect(0,0,63,h)
+ g.fillStyle='#ffcb701c';g.fillRect(cursor-11,0,22,h);g.fillStyle=gold;g.fillRect(cursor,0,1,h)
+ g.fillStyle='#101013';g.fillRect(0,0,63,h)
  g.font='bold 15px system-ui';g.fillStyle=shade
  for(let j=0;j<3;j++)g.fillText('TAB'[j],15,h/2-19+j*22)
  const tuning=parts[+track.value]?.tuning?.length?parts[+track.value].tuning:[64,59,55,50,45,40]
@@ -99,26 +102,34 @@ function study(){
  ui.harmony.textContent=c.name+'　'+c.tones.map(p=>flat[p]).join(' · ')
  const n=f.hit[0],role=['根音','三音','五音'][c.tones.indexOf(n.m%12)]||'和弦外音'
  ui.detail.textContent=c.type+'　'+(red?flat[n.m%12]+' 是'+role:'')
- ui.onset.textContent=f.at.toFixed(3)+' s'
+ ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&!ui.version.selectedIndex&&[38,39].includes(index)?' · 泛音重叠，需复核':'')
  Array.from(ui.progression.children).forEach((b,j)=>b.classList.toggle('on',changes[j][0]===c.start))
  const tuning=parts[+track.value]?.tuning?.length?parts[+track.value].tuning:[64,59,55,50,45,40]
- const start=Math.max(0,Math.min(12,low-4)),step=60,H=37+strings*26
- let svg='<svg viewBox="0 0 820 '+H+'" width="100%" text-anchor="middle" font-size="14" font-family="system-ui">'
- svg+='<rect x="'+(37+(low-start)*step)+'" y="22" width="'+((high-low+1)*step)+'" height="'+(H-27)+'" fill="#123d40" stroke="'+shade+'" rx="8"/>'
+ const start=Math.max(0,Math.min(12,low-4)),step=84,H=33+strings*24
+ const deg=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
+ ui.grade.innerHTML=red?[...new Set([0,2,4,5,7,9,11,(n.m+4)%12])].sort((a,b)=>a-b).map(d=>'<i class="'+((n.m+4)%12===d?'lit':'')+'">'+deg[d]+'</i>').join(''):''
+ 
+ let svg='<svg viewBox="0 0 1130 '+H+'" width="100%" text-anchor="middle" font-size="14" font-family="system-ui">'
+ svg+='<defs><linearGradient id="rw" x2="0" y2="1"><stop stop-color="#33231c"/><stop offset=".45" stop-color="#523b2b"/><stop offset="1" stop-color="#261a14"/></linearGradient><radialGradient id="lit"><stop stop-color="#ffbe4e" stop-opacity=".86"/><stop offset="1" stop-color="#ffb34d" stop-opacity="0"/></radialGradient></defs><rect x="2" y="23" width="1126" height="'+(H-26)+'" fill="url(#rw)" rx="5"/>'
+ for(let i=0;i<64;i++)svg+='<path stroke="#150804" opacity=".19" d="M3 '+(25+i*2.25)+'q410 '+(Math.sin(i)*5)+' 1123 0"/>'
+ svg+='<rect x="'+(37+(low-start)*step)+'" y="22" width="'+((high-low+1)*step)+'" height="'+(H-27)+'" fill="#48baa5" fill-opacity=".14" stroke="'+shade+'" rx="8"/>'
  for(let k=0;k<13;k++){
-  const a=67+k*step
-  svg+='<text x="'+a+'" y="16" fill="#adc6d6">'+(start+k)+'</text><path stroke="#395263" d="M'+(a+30)+' 26V'+(H-7)+'"/>'
+  const a=79+k*step
+  svg+='<text x="'+a+'" y="16" fill="#adc6d6">'+(start+k)+'</text><path stroke="#af9f88" d="M'+(a+42)+' 26V'+(H-7)+'"/>'
  }
  for(let s=1;s<=strings;s++){
-  let y=14+s*26
-  svg+='<text x="16" y="'+(y+5)+'" fill="#abc6d6">'+flat[tuning[s-1]%12]+'</text><path stroke="#56707f" d="M37 '+y+'H817"/>'
+  let y=13+s*24
+  svg+='<text x="16" y="'+(y+5)+'" fill="#abc6d6">'+flat[tuning[s-1]%12]+'</text><path stroke="#d5c5a9" stroke-width="NaN" d="M37 '+y+'H1126"/>'
   for(let k=0;k<13;k++){
-   let a=67+k*step,p=(tuning[s-1]+start+k)%12,on=f.hit.some(n=>n.s===s&&n.f===start+k)
+   let a=79+k*step,p=(tuning[s-1]+start+k)%12,on=f.hit.some(n=>n.s===s&&n.f===start+k)
    if(!on&&!c.tones.includes(p))continue
-   let fill=on?gold:p===c.root?shade:'#0d202e'
-   svg+='<circle cx="'+a+'" cy="'+y+'" r="12" fill="'+fill+'" stroke="'+(on?gold:shade)+'"/><text x="'+a+'" y="'+(y+4)+'" fill="'+(on||p===c.root?'#071924':shade)+'">'+flat[p]+'</text>'
+   if(on)svg+='<circle fill="url(#lit)" r="32" cx="'+a+'" cy="'+y+'"/>'
+   let fill=on?gold:p===c.root?'#e2b773':'#281e18'
+   svg+='<circle cx="'+a+'" cy="'+y+'" r="12" fill="'+fill+'" stroke="'+(on?gold:'#ccb592')+'"/><text x="'+a+'" y="'+(y+4)+'" fill="'+(on||p===c.root?'#171111':'#ebd6b4')+'">'+flat[p]+'</text>'
   }
  }
- ui.neck.innerHTML=svg+'</svg>'
+ ui.neck.innerHTML=svg.replace('<svg ','<svg preserveAspectRatio="none" ')+'</svg>';ui.neck.scrollLeft=Math.max(0,(79+(n.f-start)*84)/1130*ui.neck.scrollWidth-ui.neck.clientWidth/2)
 }
 window.addEventListener('resize',()=>{if(frames.length)study()})
+
+

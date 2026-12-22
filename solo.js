@@ -1,7 +1,7 @@
-const backing=new Audio('red-swan.mp3')
+let backing=new Audio('red-swan.mp3')
 backing.preservesPitch=true
 let red=false
-const original=()=>red&&ui.mix.selectedIndex===0
+const original=()=>red&&ui.mix.selectedIndex!==1
 // Seconds in the supplied mix. Pitches approximate bends by their target.
 const phrases=[
  [[156.68,76],[156.94,80],[157.22,79],[157.43,80],[158.36,79],[159.12,80],[159.28,82],[159.73,80]],
@@ -20,11 +20,11 @@ function openRed(){
  parts=[{notes,name:'主音',tuning:[64,59,55,50,45,40]}]
  retime();track.replaceChildren(new Option('主音吉他','0'))
  ui.mix.hidden=false;ui.song.textContent='Red Swan · YOSHIKI feat. HYDE'
- ui.status.textContent='02:36 – 03:05　起音校准初稿　第三、五句有伴奏重叠，推弦按目标音简化'
+ ui.status.textContent='02:36 – 03:05　分轨听辨初稿　第三、五句有伴奏重叠，推弦按目标音简化'
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.red.onclick=openRed
-ui.mix.onchange=()=>{backing.pause();jump(t)}
+ui.mix.onchange=()=>{backing.pause();backing=new Audio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');jump(t)}
 function syncAudio(){
  if(!original())return
  backing.playbackRate=+ui.speed.value

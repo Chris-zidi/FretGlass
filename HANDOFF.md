@@ -2,3 +2,6 @@ D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 由 Chrome ap
 
 新版默认入口为 solo.js 的 openRed，依赖本地 red-swan.mp3（未纳入 Git，原 WAV 从 156 秒截 29 秒，192 kbps）。fretting.js 负责把位和连续插值。node build.cjs 后 node look.cjs 查看默认曲目，再 node check.cjs 检查导入。缺少音频可选谱音对照。
 六线谱跟练版以 study.js 绘制 TAB 和把位。align.py 用 numpy 和 ffmpeg 从本地 MP3 生成 timing.json，旧时间保留在 solo.js。tone.js 为本机文件 A/B。node build.cjs 后 node look.cjs，node check.cjs。
+
+双谱演示版 · 先读本节。目录 D:\项目库\1. Tool\FretGlass，桌面快捷方式打开 index.html。node build.cjs 后 node showcheck.cjs、node pianocheck.cjs、node check.cjs、node look.cjs。全屏自动播放，空格暂停，Esc 退出。show.js 控制视频，stage.css 控制演示，piano.js 用 alphaTab 的 Bravura 字体，clock.js 预排合成音。不要移动 node_modules 字体或本地音频。
+原声 red-swan.mp3 与 lead.mp3、本地 WAV、分析中间文件未入库。用相邻 hotel-california-chord-trainer/backend/.venv/Scripts/python.exe -B trainer.py 及 trainer.py btc 生成 .local-work 的 WAV、BP 和 BTC JSON。python prepare.py 根据此录音人工选定的候选生成 lead.json 和 lead.mp3；只适用于当前录音。使用 .local-work/audio/Scripts/python.exe review.py 做 DTW 复核，node wavecheck.cjs 完成后再 python verify.py 和独立环境 plot.py。禁止用旧版 56 音测试数据核对新版。实录对比和原曲精准度要分开验收。
