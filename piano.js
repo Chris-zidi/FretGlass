@@ -31,16 +31,16 @@ function pianoScore(){
     const notes=f.hit.filter(n=>n.h===h).sort((a,b)=>a.m-b.m)
     const ys=[]
     for(const [k,n] of notes.entries()){
-     const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=[0,0,1,1,2,3,3,4,4,5,5,6][pc],sharp=[1,3,6,8,10].includes(pc)
+     const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=[0,1,1,2,2,3,4,4,5,5,6,6][pc],sharp=[1,3,6,8,10].includes(pc)
      let y=(h?190:277)-5*(7*oct+step-(h?30:18))
      const numY=(h?44:94)+(notes.length-1-2*k)*Math.min(9,22/notes.length)
-     const deg=(sharp?'♯':'')+(step+1)
+     const deg=(sharp?'♭':'')+(step+1)
      text(x,numY,deg,15)
      for(let a=0;a<Math.min(3,Math.abs(oct-4));a++)text(x+8+a*3,numY+(oct>4?-9:4),'•',8)
      const top=h?150:237
      for(let z=top-10;z>=y;z-=10)line(x-10,z,x+10,z,'white')
      for(let z=top+50;z<=y;z+=10)line(x-10,z,x+10,z,'white')
-     if(sharp)text(x-13,y,'\ue262',31,'white','Bravura')
+     if(sharp)text(x-13,y,'\ue260',31,'white','Bravura')
      const q=n.beats??1
      const xx=ys.some(z=>Math.abs(z-y)===5)?x+10:x
      text(xx,y,q>=3.8?'\ue0a2':q>=1.9?'\ue0a3':'\ue0a4',40,'white','Bravura')

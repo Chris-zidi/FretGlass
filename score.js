@@ -1,3 +1,4 @@
+import small from './small.json'
 let parts=[],frames=[],t=0,index=-1,end=0,playing=false,ctx,voices=[],A=0,B=0,last=0
 const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),note=m=>names[m%12]+(Math.floor(m/12)-1)
 function parse(bytes,name){
@@ -20,7 +21,7 @@ function parse(bytes,name){
  let t=start+beat.playbackStart*step
  for(let n of beat.notes){
  let s=st.tuning.length+1-n.string
- notes.push({t,e:t+beat.playbackDuration*step,beats:beat.playbackDuration/960,m:n.realValue,bar:j+1,h:k.staves.length>1?h===0?1:0:undefined,s:n.string>0?s:null,f:n.fret,label:beat.chord?.name})
+ notes.push({t,e:t+beat.playbackDuration*step,beats:beat.playbackDuration/960,bend:n.bendPoints?.map(p=>[p.offset/60,p.value/2]),m:n.realValue,bar:j+1,h:k.staves.length>1?h===0?1:0:undefined,s:n.string>0?s:null,f:n.fret,label:beat.chord?.name})
  }
  }
  }))
@@ -67,7 +68,7 @@ function setup(){
  }
  let active=[]
  frames=Array.from(map,([at,hit])=>{
- active=active.filter(n=>n.e>at+.005&&!hit.some(k=>piano?k.m===n.m:k.s===n.s)).concat(hit)
+ active=active.filter(n=>n.e>at+.005&&!hit.some(k=>piano?k.m===n.m||k.h===n.h&&(k.finger===n.finger||Math.abs(k.m-n.m)>13):k.s===n.s)).concat(hit)
  return {at,hit,ns:active,bar:hit[0].bar}
  })
  end=ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
@@ -94,9 +95,9 @@ function lesson(f){
  let help=f.ns.length===0?"休止，双手放松。":found?.[1]|| (pcs.length===2?'两音相距 '+Math.abs(f.ns[0].m-f.ns.find(n=>n.m%12!==pcs[0]).m)+' 个半音，先听它们叠在一起的声音。':'先唱出音名，再找到对应位置。')
  if(piano){
  const groups=[0,1].map(h=>f.ns.filter(n=>n.h===h))
- ui.notes.textContent=groups.map((g,h)=>(h?'右手　':'左手　')+(g.map(n=>(n.t<f.at?'保持 ':'按下 ')+note(n.m)+(n.finger?'（'+n.finger+'指）':'（需重新分手）')).join('、')||'休息')).join('　　 ')
+ ui.notes.textContent=groups.map((g,h)=>(h?'右手　':'左手　')+(g.map(n=>(n.t<f.at?'保持 ':'按下 ')+flat[n.m%12]+(Math.floor(n.m/12)-1)+(n.finger?'（'+n.finger+'指）':'（需重新分手）')).join('、')||'休息')).join('　　 ')
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0].h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
- }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)+' '+(n.f?(fingers[n.finger]||'需横按'):'空弦')).join('　')
+ }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)+(n.bend?.length?(red?' 推弦建议':' 推弦'):'')+' '+(n.f?(fingers[n.finger]||'需横按'):'空弦')).join('　')
  ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 A♯ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 G♯ 回到 G 后如何上行到 A♯。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
 }
 function mute(){for(let o of voices)o.stop();voices=[]}
@@ -129,13 +130,13 @@ ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B
 function tick(now){
  requestAnimationFrame(tick)
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&t>=B)jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
- if(playing&&!piano)leftFrame();syncFilm()
+ if(playing&&!piano)leftFrame();syncFilm();presentHands()
  r.render(world,cam)
 }
 function load(bytes,name){
  let input=parse(bytes,name)
  if(!input.length)throw Error('没有找到音符')
- ui.solo.selectedIndex=0;red=false;ui.mix.hidden=true;parts=input;ui.song.textContent=name
+ ui.status.textContent='';ui.solo.selectedIndex=0;red=false;ui.mix.hidden=true;parts=input;ui.song.textContent=name
  track.replaceChildren(...parts.map((k,i)=>new Option(k.name,i)))
  if(parts.length>1)track.add(new Option('合并声部','all'))
  mode.selectedIndex=/\.gp[345x]?$/i.test(name)?0:1
@@ -152,7 +153,18 @@ ui.file.onchange=async()=>{
  catch(e){ui.status.textContent='无法读取谱面，建议导出 MusicXML 或 MIDI。'+e.message}
  finally{ui.busy.hidden=true;ui.file.value=''}
 }
-openRed();requestAnimationFrame(tick)
+
+ui.love.onclick=()=>{
+ stop();red=false;ui.mix.hidden=true;ui.solo.selectedIndex=0;mode.selectedIndex=1
+ parts=[{notes:small,name:'双谱表'}]
+ track.replaceChildren(new Option('双谱表','0'))
+ ui.song.textContent='Small Happiness · 情书'
+ ui.status.textContent='视频演奏版 · 自动转谱初稿 · 小节和指法为估算 · 简谱 1=C'
+ setup()
+}
+ui.love.click();requestAnimationFrame(tick)
+
+
 
 
 

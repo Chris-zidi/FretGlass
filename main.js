@@ -58,7 +58,7 @@ function build(){
  box(base,0xb7bfc9,fret(i),0,0,i?.09:.3,strings,.15)
  if([3,5,7,9,12,15,17,19,21,24].includes(i))for(let y of i%12?[0]:[-1,1])mesh(base,new T.SphereGeometry(.21),0xeee2c5,fx(i),y,0)
  }
- for(let s=1;s<=strings;s++)box(base,0xd0c3a9,3,sy(s),.21,50,.036+s*.012,.05)
+ for(let s=1;s<=strings;s++)wires[s]=[0,1].map(()=>box(base,0xd0c3a9,3,sy(s),.21,1,.036+s*.012,.05))
  }
 }
 function camera(){
@@ -80,15 +80,15 @@ function pose(ns){
  for(let m of Object.values(keys)){m.material.color.setHex(m.userData.c);m.position.y=m.userData.black?1.65:0}
  for(let h of [0,1]){
  let group=ns.filter(n=>n.h===h&&keys[n.m]).sort((a,b)=>a.m-b.m),targets=[]
- let x=group.length?group.reduce((a,n)=>a+keys[n.m].position.x,0)/group.length:h?rightX:focus
- if(group.length===1)x-=(group[0].finger-3)*(h?1:-1)*.83
+ let x=group.length?group.reduce((a,n)=>a+keys[n.m].position.x-(h?1:-1)*((n.finger||3)-3)*.91,0)/group.length:h?rightX:focus
+ 
  if(h)rightX=x;else focus=x
  group.forEach((n,i)=>{
  let key=keys[n.m],b=key.userData.black
  key.material.color.setHex(h?R:L);key.position.y-=.2
  targets[n.finger-1]=v(key.position.x,b?.6:-1.65,b?1:.5)
  })
- glassHand(x,h,targets)
+ if(!readyHands)glassHand(x,h,targets)
  }
  }else{
  leftFrame()

@@ -4,7 +4,7 @@ try{
 const p=await b.newPage({viewport:{width:1280,height:720}})
 p.on('pageerror',e=>console.log(e.message))
 await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
-await p.click('#demo');await p.click('#show')
+await p.click('#love');await p.click('#show')
 await p.waitForTimeout(200)
 console.log(await p.innerText('#time'),await p.innerText('#notes'))
 await p.screenshot({path:'piano.png'})

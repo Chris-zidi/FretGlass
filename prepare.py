@@ -29,3 +29,4 @@ with wave.open(str(root/'lead.wav')) as f:
 Path('lead.json').write_text(json.dumps(dict(rows=rows,changes=changes,env=np.rint(env/env.max()*100).astype(int).tolist()),ensure_ascii=False),encoding='utf8')
 subprocess.run(['ffmpeg','-y','-v','error','-i',str(root/'lead.wav'),'-b:a','192k','lead.mp3'],check=True)
 print(len(rows),len(changes))
+

@@ -2,6 +2,7 @@
   "dependencies": {
     "@coderline/alphatab": "^1.9.0",
     "@tonejs/midi": "^2.0.28",
+    "@webxr-input-profiles/assets": "^1.0.20",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.1",
     "three": "^0.188.0"

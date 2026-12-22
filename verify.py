@@ -4,7 +4,10 @@ d=json.loads(Path('.local-work/test.json').read_text())
 v=d['checks']
 sr,origin,offset=v[0][6:9]
 frames=json.loads(Path('lead.json').read_text(encoding='utf8'))['rows']
-x=np.array(d['audioSamples'])[:,1:].flatten()
+blocks=np.array(d['audioSamples'])
+assert np.all(np.diff(blocks[:,0])==128)
+x=np.pad(blocks[:,1:].flatten(),(int(blocks[0,0]),0))
+print('continuous blocks',len(blocks))
 idx=np.flatnonzero(abs(x)>.025)
 edges=idx[np.r_[True,np.diff(idx)>.012*sr]]
 print('samples,frames,events',len(x),len(v),len(edges))
@@ -18,3 +21,4 @@ if len(edges)==len(t):
  print('wave vs score ms',np.percentile(abs(wave-t)*1000,[50,95,100]))
  print('first rendered vs waveform ms',np.nanpercentile(abs(visual-wave)*1000,[50,95,100]))
  np.savetxt('sync.csv',np.c_[t,wave,visual,(visual-wave)*1000],delimiter=',',header='score_s,synth_s,first_frame_s,delta_ms',fmt='%.5f')
+

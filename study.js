@@ -8,7 +8,11 @@ function retime(){
  const s=m>=79?1:m>=74?2:3
  return {m,t:+(sec-156).toFixed(3),s,f:m-[0,64,59,55][s],bar:i+1}
  })):lead.rows.map((n,i)=>({...n,t:edits[i]??n.t}))
- parts[0].notes.forEach((n,j)=>n.e=parts[0].notes[j+1]?.t??29)
+ parts[0].notes.forEach((n,j)=>{
+  n.e=parts[0].notes[j+1]?.t??29
+  const bend=!ui.version.selectedIndex&&bends.get(revised[j])
+  if(bend){n.bend=bend;const delta=Math.round(Math.max(...bend.map(p=>p[1])));n.f-=delta;n.m-=delta}
+ })
 }
 function reloadTiming(){
  const prev=t
@@ -46,10 +50,10 @@ function resetStudy(){
  if(red)for(const [sec,root,name] of changes){
   let btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>jump(Math.max(frames[0].at,sec));ui.progression.append(btn)
  }
- ui.roll.style.height=62+strings*21+'px'
+ ui.roll.style.height=101+strings*21+'px'
 }
 function drawTab(){
- const c=ui.timeline,w=c.clientWidth,h=62+strings*21,scale=devicePixelRatio
+ const c=ui.timeline,w=c.clientWidth,h=101+strings*21,scale=devicePixelRatio
  if(c.width!==Math.round(w*scale)||c.height!==Math.round(h*scale)){c.width=Math.round(w*scale);c.height=Math.round(h*scale)}
  const g=c.getContext('2d')
  g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,w,h)
@@ -59,17 +63,18 @@ function drawTab(){
   for(let j=Math.max(0,Math.floor((t-cursor/pixels)*100));j<lead.env.length&&x(j/100)<w;j++)g.fillRect(x(j/100),23-lead.env[j]*.21,1.5,lead.env[j]*.21)
  }
  g.font='bold 15px system-ui';g.textAlign='center'
- for(let s=1;s<=strings;s++){g.fillStyle='#718392';g.fillRect(0,16+s*21,w,1)}
+ for(let s=1;s<=strings;s++){g.fillStyle='#718392';g.fillRect(0,55+s*21,w,1)}
  for(let j=Math.floor(t-cursor/pixels);x(j)<w;j++){
   if(j<0)continue
   g.fillStyle='#304453';g.fillRect(x(j),21,1,h-21);g.fillStyle='#91a9bc';if(!red||!changes.some(([a])=>Math.abs(a-j)<.22))g.fillText(j+'s',x(j),16)
  }
  if(red)for(const [at,,name] of changes){g.fillStyle=shade;g.fillRect(x(at),19,2,h-19);g.fillText(name,x(at)+19,15)}
- for(let i=index;i>=0&&x(frames[i].at)>-80;i--)draw(i)
+ for(let i=index;i>=0&&(i===index||x(frames[i].at)>-80);i--)draw(i)
  for(let i=index+1;i<frames.length&&x(frames[i].at)<w+20;i++)draw(i)
  function draw(i){
   for(let n of frames[i].hit){
-   let a=x(n.t),b=x(n.e),y=16+n.s*21
+   let a=x(n.t),b=x(n.e),y=55+n.s*21
+   if(n.bend?.length)drawCurve(g,n,x,y)
    if(i===index&&t<n.e){g.fillStyle='#ffd375';g.fillRect(a,y-1,b-a,2)}
    g.fillStyle=i===index?gold:'#98afbd'
    const foot=h-13
@@ -83,8 +88,8 @@ function drawTab(){
  g.font='bold 15px system-ui';g.fillStyle=shade
  for(let j=0;j<3;j++)g.fillText('TAB'[j],15,h/2-19+j*22)
  const tuning=parts[+track.value]?.tuning?.length?parts[+track.value].tuning:[64,59,55,50,45,40]
- for(let j=0;j<strings;j++)g.fillText(note(tuning[j]),42,42+j*21)
- g.fillRect(62,37,2,21*(strings-1)+1)
+ for(let j=0;j<strings;j++)g.fillText(note(tuning[j]),42,81+j*21)
+ g.fillRect(62,76,2,21*(strings-1)+1)
 }
 ui.timeline.onclick=e=>{
  if(e.offsetX<64)return
@@ -101,7 +106,7 @@ function study(){
  ui.zone.textContent=(low?'第 '+low+' 把位':'开放把位')+'　'+low+' – '+high+' 品'
  ui.harmony.textContent=c.name+'　'+c.tones.map(p=>flat[p]).join(' · ')
  const n=f.hit[0],role=['根音','三音','五音'][c.tones.indexOf(n.m%12)]||'和弦外音'
- ui.detail.textContent=c.type+'　'+(red?flat[n.m%12]+' 是'+role:'')
+ ui.detail.textContent=n.bend?.length?'推弦 · '+flat[n.m%12]+' → '+flat[(n.m+Math.round(Math.max(...n.bend.map(p=>p[1]))))%12]:c.type+'　'+(red?flat[n.m%12]+' 是'+role:'')
  ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&!ui.version.selectedIndex&&[38,39].includes(index)?' · 泛音重叠，需复核':'')
  Array.from(ui.progression.children).forEach((b,j)=>b.classList.toggle('on',changes[j][0]===c.start))
  const tuning=parts[+track.value]?.tuning?.length?parts[+track.value].tuning:[64,59,55,50,45,40]
@@ -131,5 +136,6 @@ function study(){
  ui.neck.innerHTML=svg.replace('<svg ','<svg preserveAspectRatio="none" ')+'</svg>';ui.neck.scrollLeft=Math.max(0,(79+(n.f-start)*84)/1130*ui.neck.scrollWidth-ui.neck.clientWidth/2)
 }
 window.addEventListener('resize',()=>{if(frames.length)study()})
+
 
 

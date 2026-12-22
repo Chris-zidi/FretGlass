@@ -57,6 +57,7 @@ function makeRig(){
   const ring=mesh(rig,new T.TorusGeometry(.45,.058,10,36),0xffce72,0,0,.3)
   digits.push({curve,tube,tip,nail,ring})
  }
+ if(readyHands)for(const m of rig.children)m.visible=false
  for(let s=1;s<=strings;s++)markers.push(mesh(rig,new T.SphereGeometry(.18),M,0,sy(s),.35))
 }
 function bendDigit(d,i,root,end){
@@ -89,25 +90,28 @@ function leftFrame(){
  if(view===1){cam.position.x+=center-orbit.target.x;orbit.target.x=center;orbit.update()}
  palm.position.x=center
  thumb.position.set(center-1,-.1,-1.48);thumb.rotation.z=.27
+ drawStrings(f)
+ const points=[v(center-1.26,.3,-1.55)]
  const find=(q,i)=>q.ns.find(n=>n.finger===i+1&&n.f>0)
  for(let i=0;i<4;i++){
   const d=digits[i],n=find(f,i),m=find(next,i)
   let from=n&&n.e>t?n:null
   
   function target(q,note){
-   return note?v(fx(note.f),sy(note.s),.56):v(mid(q)+(i-1.5)*1.19+.22*Math.sin(q.at+i),[.55,.94,.24,-.94][i]+.22*Math.cos(q.at+i),[1.48,1.89,2.15,1.88][i])
+   return note?v(fx(note.f),sy(note.s)+stretch(note),.56):v(mid(q)+(i-1.5)*1.19+.22*Math.sin(q.at+i),[.55,.94,.24,-.94][i]+.22*Math.cos(q.at+i),[1.48,1.89,2.15,1.88][i])
   }
   const end=from?target(f,from):target(f,null).lerp(target(next,m),mix)
   if(!from&&!m)end.y+=.12*Math.sin(4*t+i)
   if(!from&&m)end.z+=Math.sin(mix*Math.PI)*.7
   let root=v(center+(i-1.5)*1.08,-3.59+[0,.29,.16,-.2][i],.33)
-  bendDigit(d,i,root,end)
+  points.push(end);if(readyHands)d.tip.position.copy(end);else bendDigit(d,i,root,end)
   d.ring.visible=!!from;d.tip.material.color.setHex(from?0xffce72:0x87c9e7)
-  if(from)d.ring.position.set(fx(from.f),sy(from.s),.37)
+  if(from)d.ring.position.set(fx(from.f),sy(from.s)+stretch(from),.37)
  }
+ articulate(0,v(center-.36,-7.35,.46),points)
  markers.forEach((mark,i)=>{
  const n=f.ns.find(n=>n.s===i+1&&n.e>t)
- mark.visible=!!n;if(n)mark.position.x=fx(n.f)
+ mark.visible=!!n;if(n)mark.position.set(fx(n.f),sy(n.s)+stretch(n),.35)
  })
 }
 function fretLabel(i){
@@ -118,4 +122,5 @@ function fretLabel(i){
  const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),transparent:true}))
  tag.position.set(fx(i),strings/2+.8,0);tag.scale.set(1.65,.825,1);base.add(tag)
 }
+
 
