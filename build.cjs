@@ -1,5 +1,5 @@
 const fs=require('fs')
-require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','fretting.js','solo.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},bundle:true,minify:true,outfile:'player.js'})
+require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','fretting.js','solo.js','study.js','tone.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},bundle:true,minify:true,outfile:'player.js'})
 const {Midi}=require('@tonejs/midi'),m=new Midi()
 let right=m.addTrack(),left=m.addTrack()
 right.name='Right';left.name='Left'
@@ -9,4 +9,5 @@ left.addNote({midi:bass,time:i*2,duration:2})
 right.addNote({midi:b,time:i*2,duration:.45})
 })
 fs.writeFileSync('Hands.mid',m.toArray())
+
 

@@ -18,9 +18,9 @@ function openRed(){
  }))
  notes.forEach((n,i)=>n.e=notes[i+1]?.t??29)
  parts=[{notes,name:'主音',tuning:[64,59,55,50,45,40]}]
- track.replaceChildren(new Option('主音吉他','0'))
+ retime();track.replaceChildren(new Option('主音吉他','0'))
  ui.mix.hidden=false;ui.song.textContent='Red Swan · YOSHIKI feat. HYDE'
- ui.status.textContent='02:36 – 03:05　原声同步 · 听辨初稿　第三、五句有伴奏重叠，推弦按目标音简化'
+ ui.status.textContent='02:36 – 03:05　起音校准初稿　第三、五句有伴奏重叠，推弦按目标音简化'
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.red.onclick=openRed

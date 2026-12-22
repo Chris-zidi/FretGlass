@@ -72,14 +72,14 @@ function setup(){
  })
  end=ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
  strip.replaceChildren()
- frames.forEach((f,i)=>{
+ if(piano)frames.forEach((f,i)=>{
  let el=document.createElement('article')
  el.style.whiteSpace='pre';el.textContent=(red?'乐句 ':'小节 ')+f.bar+'\n'+(piano?[1,0].map(h=>(h?'右 ':'左 ')+f.ns.filter(n=>n.h===h).map(n=>(n.t<f.at?'—':'')+note(n.m)).join(' ')).join('\n'):Array.from({length:strings},(_,j)=>'──'+(f.hit.find(n=>n.s===j+1)?.f??'─')+'──').join('\n'))
  el.onclick=()=>jump(f.at);strip.append(el)
  })
  ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'跟随左手'
  if(!piano)planLeft()
- build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
+ resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
 }
 function lesson(f){
  let label=f.hit.find(n=>n.label)?.label
@@ -113,12 +113,12 @@ function update(force=false){
  let f=frames[i],ns=f.ns.filter(n=>n.e>t&&n.t<=t+.0001),key=i+'-'+ns.map(n=>n.m).join()
  if(i!==index||force){
  strip.children[index]?.classList.remove('active');index=i
- let el=strip.children[i];el.classList.add('active');strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
+ let el=strip.children[i];el?.classList.add('active');if(piano)strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
  ui.pos.textContent='第 '+f.bar+(red?' 句　':' 小节　')+(i+1)+' / '+frames.length
  sound(force?ns:f.hit)
  }
  if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
- seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){mute();t=at;syncAudio();last=performance.now();update(true)}
 function stop(){backing.pause();playing=false;play.textContent='▶ 播放';mute()}
