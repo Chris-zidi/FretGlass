@@ -1,0 +1,33 @@
+const backing=new Audio('red-swan.mp3')
+backing.preservesPitch=true
+let red=false
+const original=()=>red&&ui.mix.selectedIndex===0
+// Seconds in the supplied mix. Pitches approximate bends by their target.
+const phrases=[
+ [[156.68,76],[156.94,80],[157.22,79],[157.43,80],[158.36,79],[159.12,80],[159.28,82],[159.73,80]],
+ [[161.65,79],[162.71,82],[163.26,80],[163.51,82],[163.74,80],[164.37,82],[164.87,84]],
+ [[165.69,77],[166.45,78],[166.84,79],[167.18,78],[167.47,77],[167.78,80],[168.18,79],[168.49,77],[168.72,73],[169.16,75],[169.71,80],[169.98,77],[170.24,82],[170.48,75],[170.73,73],[171.01,77],[171.25,73],[171.48,75]],
+ [[171.68,80],[172.65,79],[173.39,82],[174.08,80],[174.94,82],[175.18,80],[175.45,84]],
+ [[177.16,75],[177.88,74],[178.43,75],[179.27,77],[179.52,75],[179.96,73],[180.23,84],[180.47,82],[181.17,84],[181.72,85],[182.03,82],[182.36,80],[183.04,75],[183.49,80],[184.17,82],[184.48,79]]
+]
+function openRed(){
+ stop();red=true
+ const notes=phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
+  const s=m>=79?1:m>=74?2:3
+  return {m,t:sec-156,s,f:m-[0,64,59,55][s],bar:i+1}
+ }))
+ notes.forEach((n,i)=>n.e=notes[i+1]?.t??29)
+ parts=[{notes,name:'主音',tuning:[64,59,55,50,45,40]}]
+ track.replaceChildren(new Option('主音吉他','0'))
+ ui.mix.hidden=false;ui.song.textContent='Red Swan · YOSHIKI feat. HYDE'
+ ui.status.textContent='02:36 – 03:05　原声同步 · 听辨初稿　第三、五句有伴奏重叠，推弦按目标音简化'
+ mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
+}
+ui.red.onclick=openRed
+ui.mix.onchange=()=>{backing.pause();jump(t)}
+function syncAudio(){
+ if(!original())return
+ backing.playbackRate=+ui.speed.value
+ backing.currentTime=t
+ if(playing)backing.play().catch(e=>{if(e.name!=='AbortError'){stop();ui.status.textContent='原声无法播放，请切换到谱音或检查 red-swan.mp3'}})
+}

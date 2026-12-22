@@ -74,10 +74,12 @@ function setup(){
  strip.replaceChildren()
  frames.forEach((f,i)=>{
  let el=document.createElement('article')
- el.style.whiteSpace='pre';el.textContent='小节 '+f.bar+'\n'+(piano?[1,0].map(h=>(h?'右 ':'左 ')+f.ns.filter(n=>n.h===h).map(n=>(n.t<f.at?'—':'')+note(n.m)).join(' ')).join('\n'):Array.from({length:strings},(_,j)=>'──'+(f.hit.find(n=>n.s===j+1)?.f??'─')+'──').join('\n'))
+ el.style.whiteSpace='pre';el.textContent=(red?'乐句 ':'小节 ')+f.bar+'\n'+(piano?[1,0].map(h=>(h?'右 ':'左 ')+f.ns.filter(n=>n.h===h).map(n=>(n.t<f.at?'—':'')+note(n.m)).join(' ')).join('\n'):Array.from({length:strings},(_,j)=>'──'+(f.hit.find(n=>n.s===j+1)?.f??'─')+'──').join('\n'))
  el.onclick=()=>jump(f.at);strip.append(el)
  })
- build();view=0;camera();resetLoop();index=-1;jump(frames[0].at)
+ ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'跟随左手'
+ if(!piano)planLeft()
+ build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
 }
 function lesson(f){
  let label=f.hit.find(n=>n.label)?.label
@@ -92,12 +94,12 @@ function lesson(f){
  const groups=[0,1].map(h=>f.ns.filter(n=>n.h===h))
  ui.notes.textContent=groups.map((g,h)=>(h?'右手　':'左手　')+(g.map(n=>(n.t<f.at?'保持 ':'按下 ')+note(n.m)+(n.finger?'（'+n.finger+'指）':'（需重新分手）')).join('、')||'休息')).join('　　 ')
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0].h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
- }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)).join('　')
- ui.info.textContent=help
+ }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)+' '+(n.f?(fingers[n.finger]||'需横按'):'空弦')).join('　')
+ ui.info.textContent=red&&!piano?['先跟着原声唱出 G♯、G、G♯，只移动半音。','从 A♯ 到 C 相隔两个半音，先慢放听清上行落点。','F、F♯、G 逐品上行，再回到 F。这里用按品近似滑动音高。','对照第一句，听 G♯ 回到 G 后如何上行到 A♯。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
 }
 function mute(){for(let o of voices)o.stop();voices=[]}
 function sound(ns){
- if(!playing)return
+ if(!playing||original())return
  for(let n of ns){
  let o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime,d=Math.max(.02,(n.e-t)/+ui.speed.value)
  o.type=piano?'sine':'triangle';o.frequency.value=440*2**((n.m-69)/12)
@@ -112,14 +114,14 @@ function update(force=false){
  if(i!==index||force){
  strip.children[index]?.classList.remove('active');index=i
  let el=strip.children[i];el.classList.add('active');strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
- ui.pos.textContent='第 '+f.bar+' 小节　'+(i+1)+' / '+frames.length
+ ui.pos.textContent='第 '+f.bar+(red?' 句　':' 小节　')+(i+1)+' / '+frames.length
  sound(force?ns:f.hit)
  }
  if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
- seek.value=t;ui.time.textContent=t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
-function jump(at){mute();t=at;last=performance.now();update(true)}
-function stop(){playing=false;play.textContent='▶ 播放';mute()}
+function jump(at){mute();t=at;syncAudio();last=performance.now();update(true)}
+function stop(){backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 play.onclick=()=>{
  if(playing)return stop()
  ctx??=new AudioContext();ctx.resume();playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
@@ -133,13 +135,14 @@ ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed
 ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
 function tick(now){
  requestAnimationFrame(tick)
- if(playing){t+=(now-last)/1000*+ui.speed.value;last=now;if(B&&t>=B)jump(A);else{if(t>=end){stop();t=end}update()}}
+ if(playing){t=original()?backing.currentTime:t+(now-last)/1000*+ui.speed.value;last=now;if(B&&t>=B)jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
+ if(playing&&!piano)leftFrame()
  r.render(world,cam)
 }
 function load(bytes,name){
  let input=parse(bytes,name)
  if(!input.length)throw Error('没有找到音符')
- ui.solo.selectedIndex=0;parts=input;ui.song.textContent=name
+ ui.solo.selectedIndex=0;red=false;ui.mix.hidden=true;parts=input;ui.song.textContent=name
  track.replaceChildren(...parts.map((k,i)=>new Option(k.name,i)))
  if(parts.length>1)track.add(new Option('合并声部','all'))
  mode.selectedIndex=/\.gp[345x]?$/i.test(name)?0:1
@@ -156,7 +159,8 @@ ui.file.onchange=async()=>{
  catch(e){ui.status.textContent='无法读取谱面，建议导出 MusicXML 或 MIDI。'+e.message}
  finally{ui.busy.hidden=true;ui.file.value=''}
 }
-load(sample,'Evening.gp');requestAnimationFrame(tick)
+openRed();requestAnimationFrame(tick)
+
 
 
 

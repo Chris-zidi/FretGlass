@@ -17,7 +17,7 @@ function mesh(g,geo,c,x,y,z,o=1){
  m.position.set(x,y,z);g.add(m);return m
 }
 function box(g,c,x,y,z,w,h,d){return mesh(g,new T.BoxGeometry(w,h,d),c,x,y,z)}
-function clear(g){for(let m of g.children){m.geometry.dispose();m.material.dispose()}g.clear()}
+function clear(g){for(let m of g.children){if(!m.isSprite)m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}g.clear()}
 const v=(...a)=>new T.Vector3(...a)
 function bone(a,b,c,w){
  let d=b.clone().sub(a),m=mesh(moving,new T.CapsuleGeometry(w,d.length(),5,10),c,...a.clone().lerp(b,.5).toArray(),.46)
@@ -48,10 +48,11 @@ function build(){
  if(!black)x++
  }
  }else{
- box(base,0x623e30,0,0,-.5,42,strings+.35,.8)
- mesh(base,new T.SphereGeometry(1,48,24),0x155453,26,0,-1).scale.set(9,8,.85)
+ box(base,0x30252a,0,0,-.5,42,strings+.35,.8)
+ mesh(base,new T.SphereGeometry(1,48,24),0x154153,26,0,-1).scale.set(9,8,.85)
  box(base,0x252c38,25,0,-.1,2,strings+.5,.35)
  for(let i=0;i<=24;i++){
+ if(i)fretLabel(i)
  box(base,0xb7bfc9,fret(i),0,0,i?.09:.3,strings,.15)
  if([3,5,7,9,12,15,17,19,21,24].includes(i))for(let y of i%12?[0]:[-1,1])mesh(base,new T.SphereGeometry(.21),0xeee2c5,fx(i),y,0)
  }
@@ -60,6 +61,7 @@ function build(){
 }
 function camera(){
  let x=view===1?focus:view===2?(piano?rightX:24):piano?0:4
+ if(!piano&&view===1){orbit.target.set(x,-1.35,0);cam.position.set(x,4.2,Math.max(18,30/cam.aspect));orbit.update();return}
  orbit.target.set(x,0,0);cam.position.set(x,-6,(view?Math.max(20,16/cam.aspect):Math.max(29,99/cam.aspect)));orbit.update()
 }
 new ResizeObserver(()=>{let w=scene.clientWidth,h=r.domElement.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera()}).observe(scene)
@@ -82,16 +84,9 @@ function pose(ns){
  hand(x,-6,1,h?R:L,targets)
  }
  }else{
- let fretted=ns.filter(n=>n.f>0).sort((a,b)=>a.f-b.f||b.s-a.s),targets=[]
- focus=fx(fretted[0]?.f||1)
- fretted.forEach((n,i)=>{if(i<4)targets[i+1]=v(fx(n.f),sy(n.s),.48)})
- targets[0]=v(focus-1,1,-1.2)
- hand(focus+1,-5,1,L,targets)
- let y=sy(ns[0]?.s||3)
- hand(24,5,-1,R,[v(23.5,y+.5,1),v(24,y+.6,.9)])
- box(moving,R,23.8,y,.65,.7,.95,.12)
- for(let n of ns)mesh(moving,new T.SphereGeometry(.3),M,fx(n.f),sy(n.s),.4)
+ leftFrame()
  }
- if(view)camera()
+ if(piano&&view)camera()
 }
+
 
