@@ -18,18 +18,24 @@ function pianoScore(){
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' 316" preserveAspectRatio="none" fill="#f2f4ff">'
   const text=(x,y,s,fs=15,col='#ecedf7',font='system-ui')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
-  text(39,19,'1 = C',13);text(39,44,'右手',14,ink[1]);text(39,92,'左手',14,ink[0])
+  text(39,19,'1 = '+flat[tonic()],13);text(39,44,'右手',14,ink[1]);text(39,92,'左手',14,ink[0])
   line(8,116,W-8,116,'#363d54')
   for(let h of [0,1]){
    const top=h?150:237
    for(let k=0;k<5;k++)line(25,top+k*10,W-10,top+k*10,'#858ba0')
-   text(49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
+   if(tonic()===10){
+    text(61,h?170:267,'\ue260',28,'white','Bravura')
+    text(71,h?155:252,'\ue260',28,'white','Bravura')
+   }
+   text(tonic()===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
   }
   line(25,150,25,277,'white',2)
   svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'
+  const accidentals=new Map()
   locations=rows.map((f,j)=>{
    let x=85+(j+.5)*dx
    if(!j||rows[j-1].bar!==f.bar){
+    accidentals.clear()
     line(x-dx/2,8,x-dx/2,108,'#333c54');line(x-dx/2,150,x-dx/2,277)
     text(x-dx/2+7,132,f.bar,11,'#9ba6c4')
    }
@@ -40,13 +46,17 @@ function pianoScore(){
      const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=[0,1,1,2,2,3,4,4,5,5,6,6][pc],sharp=[1,3,6,8,10].includes(pc)
      let y=staffY(n)
      const numY=(h?44:94)+(notes.length-1-2*k)*Math.min(9,22/notes.length)
-     const deg=(sharp?'♭':'')+(step+1)
+     const deg=degrees[(pc-tonic()+12)%12]
+     const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
      text(x,numY,deg,15)
-     for(let a=0;a<Math.min(3,Math.abs(oct-4));a++)text(x+8+a*3,numY+(oct>4?-9:4),'•',8)
+     for(let a=0;a<Math.min(3,Math.abs(register));a++)text(x+8+a*3,numY+(register>0?-9:6),'•',8)
      const top=h?150:237
      for(let z=top-10;z>=y;z-=10)line(x-10,z,x+10,z,'white')
      for(let z=top+50;z<=y;z+=10)line(x-10,z,x+10,z,'white')
-     if(sharp)text(x-13,y,'\ue260',31,'white','Bravura')
+     const accidentalKey=h+'-'+oct+'-'+step
+     const wasFlat=accidentals.get(accidentalKey)??(tonic()===10&&(step===6||step===2))
+     if(sharp!==wasFlat)text(x-13,y,sharp?'\ue260':'\ue261',31,'white','Bravura')
+     accidentals.set(accidentalKey,sharp)
      const q=n.beats??1
      const xx=ys.some(z=>Math.abs(z-y)===5)?x+10:x
      noteHeads.set(n,xx)
@@ -131,7 +141,7 @@ function analyzeBars(){
    const coverage=pcs.reduce((a,x)=>a+weights[x],0)/total
    const score=coverage+(r===bass?.15:0)-.09*(steps.length-3)
    if(coverage<.56||score<=best)continue
-   best=score;b.name=flat[r]+suffix
+   best=score;b.root=r;b.suffix=suffix;b.degree=roman(r,suffix);b.name=flat[r]+suffix
    b.text=type+'　'+pcs.map(x=>flat[x]).join(' · ')+'　｜　最低音 '+flat[bass]+(bass===r?' 是根音':pcs.includes(bass)?' 是和弦内音':' 可能是经过音')
   }
  }
@@ -145,7 +155,7 @@ function barStrip(rows,dx,W){
   button.style.left=100*(85+(i-.5)*dx)/W+'%'
   button.style.width=100*(j-i)*dx/W+'%'
   button.dataset.bar=bar
-  button.textContent=bar+'　'+b.name
+  button.textContent=bar+'　'+b.name+(b.degree?' · '+b.degree:'')
   button.title='第 '+bar+' 小节 · '+b.text
   button.onclick=e=>{if(!e.detail)jump(b.at)}
   ui.bars.append(button);i=j
@@ -157,5 +167,5 @@ function highlightBar(bar){
  shownBar=bar
  for(const el of ui.bars.children)el.classList.toggle('now',el.dataset.bar===String(bar))
  const b=barMap.get(bar)
- ui.barTheory.textContent='第 '+bar+' 小节　'+b.name+'　'+b.text+'　·　整小节推测'
+ ui.barTheory.textContent='第 '+bar+' 小节　'+b.name+'　'+(b.degree||'')+'　'+b.text+(analysisMode&&b.degree?'　｜　'+functionHint(b):'　·　整小节推测')
 }

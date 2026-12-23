@@ -11,9 +11,9 @@ function keyboard(){
  let x=-26
  for(let n=21;n<=108;n++){
   const dark=[1,3,6,8,10].includes(n%12),z=dark?.59:0
-  const m=keys[n]=mesh(base,dark?black:white,dark?0x111117:0xe1dcd1,dark?x-.5:x,dark?1.58:0,z)
+  const m=keys[n]=mesh(base,dark?black:white,dark?0x12151d:0xf6f2e9,dark?x-.5:x,dark?1.58:0,z)
   m.userData={black:dark,rest:m.material.color.clone(),z}
-  m.material.roughness=dark?.32:.49
+  finishKey(m,dark,n)
   if(!dark)x++
  }
 }
@@ -104,11 +104,11 @@ function keyDepth(n){
 }
 function keyTarget(n,i){
  const m=keys[n.m],dark=m.userData.black
- return v(m.position.x,dark?.44:[-2.65,-1.74,-1.48,-1.74,-2.23][i],(dark?.99:.46)-keyDepth(n)*(dark?.13:.21))
+ return v(m.position.x,dark?.54:[-2.04,-1.26,-1.16,-1.28,-1.56][i],(dark?.99:.46)-keyDepth(n)*(dark?.13:.21))
 }
 function movingFinger(h,i,cx){
  const sign=h?1:-1,[prev,next]=pairAt(travel[h][i])
- const rest=v(cx+sign*spread[i]*1.13,[-2.45,-.36,.06,-.21,-1.04][i],1.12+.045*i)
+ const rest=v(cx+sign*[-2.48,-1.13,.03,1.09,2.06][i],[-1.97,.21,.62,.23,-.56][i],1.23+.035*i)
  if(prev&&t<=prev.up)return keyTarget(prev,i)
  const gap=next&&prev?next.t-prev.up:Infinity
  if(gap<.43){
@@ -131,7 +131,7 @@ function pianoMotion(){
   let depth=Math.max(keyDepth(a),keyDepth(b))
   if(depth===0&&data.depth===0)continue
   data.depth=depth
-  key.rotation.x=.038*depth
+  key.rotation.x=(data.black?.044:.034)*depth
   key.position.z=data.z-(data.black?2.42:4)*Math.sin(key.rotation.x)
   key.material.color.copy(data.rest)
   if(a&&(a.up??a.e)>t)key.material.color.lerp(a.h?purple:orange,.9)
@@ -143,8 +143,19 @@ function pianoMotion(){
  for(let h=0;h<2;h++){
   const cx=centers[h],dir=h?1:-1
   const targets=spread.map((_,i)=>movingFinger(h,i,cx))
-  const reach=Math.max(...targets.map(p=>p.y))
-  articulate(h+1,v(cx+.1*dir,-6.76+Math.max(0,reach+1.2)*.45,1.43+Math.max(0,reach+1)*.12),targets)
+  // Spread only airborne fingers. A fingertip on a key is an immovable anchor.
+  for(let pass=0;pass<3;pass++)for(let i=1;i<5;i++){
+   const left=targets[i-1],right=targets[i]
+   const gap=.81-dir*(right.x-left.x)
+   if(gap<=0)continue
+   const a=smooth((left.z-1)/.22),b=smooth((right.z-1)/.22)
+   const push=Math.min(.38,gap/Math.max(1,a+b))
+   left.x-=dir*push*a;right.x+=dir*push*b
+  }
+  targets.forEach((p,i)=>tips[h*5+i].copy(p))
+  // Move the wrist with black-key reaches, never with a hovering finger.
+  const reach=Math.max(0,...targets.map(p=>smooth((p.y+.95)/1.5)*smooth((1.25-p.z)/.28)))
+  articulate(h+1,v(cx+.1*dir,-7.35+reach*.46,1.38+reach*.11),targets)
  }
  const aim=view===1?focus:view===2?rightX:mix(cameraPath[index],cameraPath[index+1]??cameraPath[index])
  const delta=aim-orbit.target.x
@@ -152,3 +163,47 @@ function pianoMotion(){
 }
 const orange=new T.Color(L),purple=new T.Color(R)
 
+
+// Analytic contact shadows keep a single render pass even on integrated GPUs.
+const tips=Array.from({length:10},()=>new T.Vector3(100,100,0))
+function finishKey(m,dark,n){
+ const pc=n%12
+ m.material.roughness=dark?.29:.42
+ m.material.onBeforeCompile=s=>{
+  s.uniforms.handTips={value:tips}
+  s.uniforms.neighbors={value:new T.Vector2(+[1,3,6,8,10].includes((pc+11)%12),+[1,3,6,8,10].includes(pc+1))}
+  s.vertexShader='varying vec3 surface;varying vec3 localKey;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   localKey=position;
+   surface=(modelMatrix*vec4(position,1.)).xyz;`)
+  s.fragmentShader='varying vec3 surface;varying vec3 localKey;uniform vec3 handTips[10];uniform vec2 neighbors;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   float x=localKey.x, y=surface.y;
+   float shade=1.;
+   #ifdef EBONY
+    float shine=exp(-pow(abs(x+.13)*12.,2.));
+    outgoingLight+=vec3(.028,.034,.045)*shine*(.4+.6*smoothstep(-.8,3.,y));
+    outgoingLight+=vec3(.062,.067,.078)*(1.-smoothstep(.0,.065,abs(y+.733)));
+    shade*=.7+.3*smoothstep(-.83,-.57,y);
+   #else
+    float edge=1.-smoothstep(.32,.49,abs(x));
+    shade*=.76+.24*edge;
+    vec2 d=vec2(x+.5,.5-x);
+    vec2 occlusion=neighbors*exp(-max(d-vec2(.28),vec2(0.))*9.);
+    shade*=1.-dot(occlusion,vec2(.50,.34))*smoothstep(-1.16,-.74,y);
+    shade*=.6+.4*smoothstep(-4.,-3.78,y);
+    outgoingLight+=vec3(.12)*(1.-smoothstep(0.,.048,abs(y+3.89)));
+   #endif
+   shade*=1.-.36*smoothstep(2.9,4.,y);
+   float shadow=0.;
+   for(int i=0;i<10;i++){
+    vec3 p=handTips[i];
+    vec2 delta=surface.xy-p.xy-vec2(.08,-.27);
+    delta.y*=.54;
+    float lift=max(.0,p.z-surface.z);
+    shadow=max(shadow,(1.-smoothstep(.06,.40+.32*lift,length(delta)))*(.55-.25*min(1.,lift)));
+   }
+   outgoingLight*=shade*(1.-shadow);
+   #include <opaque_fragment>`)
+ }
+ if(dark)m.material.defines={...m.material.defines,EBONY:1}
+}

@@ -5,10 +5,11 @@ let recording=false
 const original=()=>red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0
 function selectAudio(isPiano){
  recording=isPiano
+ ui.mix.options[0].text='原声'
  backing.pause()
  ui.mix.selectedIndex=0
  ui.mix.options[2].hidden=isPiano
- backing=new Audio(isPiano?(window.localPiano||'.local-work/piano.mp3'):'red-swan.mp3')
+ backing=isPiano?pianoRecording():new Audio('red-swan.mp3')
 }
 // Seconds in the supplied mix. Pitches approximate bends by their target.
 const phrases=[

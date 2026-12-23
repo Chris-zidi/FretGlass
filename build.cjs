@@ -1,5 +1,5 @@
 const fs=require('fs')
-require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','motion.js','hands.js','bends.js','fretting.js','solo.js','study.js','tone.js','clock.js','show.js','piano.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},loader:{".glb":"binary"},bundle:true,minify:true,outfile:'player.js'})
+require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','motion.js','hands.js','bends.js','fretting.js','solo.js','study.js','tone.js','clock.js','show.js','piano.js','tonality.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},loader:{".glb":"binary"},bundle:true,minify:true,outfile:'player.js'})
 const {Midi}=require('@tonejs/midi'),m=new Midi()
 let right=m.addTrack(),left=m.addTrack()
 right.name='Right';left.name='Left'
@@ -14,7 +14,12 @@ fs.writeFileSync('Hands.mid',m.toArray())
 
 // Separate local audio from the portable build.
 fs.copyFileSync('player.js','player.web.js')
+if(fs.existsSync('.local-work/small.wav')&&!fs.existsSync('.local-work/piano-c.mp3')){
+ const result=require('node:child_process').spawnSync('ffmpeg',['-v','error','-n','-i','.local-work/small.wav','-af','rubberband=pitch=1.1224620483:transients=crisp:pitchq=quality','-b:a','160k','.local-work/piano-c.mp3'],{windowsHide:true})
+ if(result.status!==0)console.warn('C recording unavailable. Using score audio.',result.stderr?.toString())
+}
 if(fs.existsSync('.local-work/piano.mp3')){
  const audio=fs.readFileSync('.local-work/piano.mp3').toString('base64')
- fs.writeFileSync('player.js','window.localPiano="data:audio/mpeg;base64,'+audio+'";'+fs.readFileSync('player.web.js','utf8'))
+ const extra=fs.existsSync('.local-work/piano-c.mp3')?'window.localPianoC="data:audio/mpeg;base64,'+fs.readFileSync('.local-work/piano-c.mp3').toString('base64')+'";':''
+ fs.writeFileSync('player.js',extra+'window.localPiano="data:audio/mpeg;base64,'+audio+'";'+fs.readFileSync('player.web.js','utf8'))
 }

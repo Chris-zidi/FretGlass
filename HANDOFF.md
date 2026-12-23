@@ -17,3 +17,6 @@ D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 启动 node s
 ## 分段练习
 先运行 node practicecheck.cjs 测 http://127.0.0.1:48631/。score.js 的 repeatBars 与 A/B 共用起止秒数，终点取下一小节的首音。piano.js 按分页重画选区。main.js 钢琴专用 6 度视场俯视，吉他仍为 34 度。保留点按跳转和跨页选段。
 show.js 统一处理普通和全屏空格键。运行 node practicecheck.cjs 回归。
+
+## 首调、移调与手型
+从此节接手。D:\项目库\1. Tool\FretGlass，node build.cjs 后在 http://127.0.0.1:48631/ 跑 node keycheck.cjs，设置 C_MAJOR=1 跑 node motioncheck.cjs。tonality.js 控制首调和切换，score.js 克隆原谱后移调，piano.js 按小节估算和声。默认 Small Happiness 1=B♭，C 调 +2 半音。build.cjs 用本地 WAV 和 ffmpeg rubberband 生成 .local-work/piano-c.mp3。严禁提交本地录音和 player.js。motion.js 规划舒展手型和投影，hands.js 处理骨骼，避让不得移动触键点。

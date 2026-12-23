@@ -30,9 +30,18 @@ function parse(bytes,name){
 }
 function setup(){
  stop();piano=mode.selectedIndex===1
+ if(piano){ui.keyTools.append(ui.cameras);keyUI()}
+ else ui.stage.prepend(ui.cameras)
  if(recording)ui.mix.hidden=!piano||!!ui.solo.selectedIndex
  ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
  let ns=track.value==='all'?parts.flatMap((k,i)=>k.notes.map(n=>({...n,h:parts.length===2?1-i:n.h}))):part.notes.map(n=>({...n}))
+ if(piano){
+  for(const n of ns)n.h??=Number(n.m>=60)
+  if(shift()&&ns.some(n=>n.m+shift()<21||n.m+shift()>108)){
+   inC=false;keyUI();ui.status.textContent='移调后超出 88 键范围，保留原调'
+  }
+  for(const n of ns)n.m+=shift()
+ }
  if(piano&&ui.solo.selectedIndex)ns=ns.filter(n=>(n.h??Number(n.m>=60))===ui.solo.selectedIndex-1)
  strings=part.tuning?.length||6
  let tune=part.tuning?.length?part.tuning:[64,59,55,50,45,40]
@@ -144,7 +153,7 @@ function tick(now){
 function load(bytes,name){
  let input=parse(bytes,name)
  if(!input.length)throw Error('没有找到音符')
- ui.status.textContent='';ui.solo.selectedIndex=0;red=false;recording=false;ui.mix.hidden=true;parts=input;ui.song.textContent=name
+ ui.status.textContent='';ui.solo.selectedIndex=0;red=false;recording=false;inC=analysisMode=false;ui.tonic.value='0';ui.mix.hidden=true;parts=input;ui.song.textContent=name
  track.replaceChildren(...parts.map((k,i)=>new Option(k.name,i)))
  if(parts.length>1)track.add(new Option('合并声部','all'))
  mode.selectedIndex=/\.gp[345x]?$/i.test(name)?0:1
@@ -163,11 +172,11 @@ ui.file.onchange=async()=>{
 }
 
 ui.love.onclick=()=>{
- stop();red=false;selectAudio(true);ui.solo.selectedIndex=0;mode.selectedIndex=1
+ stop();red=false;inC=analysisMode=false;selectAudio(true);ui.solo.selectedIndex=0;mode.selectedIndex=1
  parts=[{notes:small,name:'双谱表'}]
  track.replaceChildren(new Option('双谱表','0'))
  ui.song.textContent='Small Happiness · 情书'
- ui.status.textContent='视频演奏版 · 自动转谱初稿 · 小节和指法为估算 · 简谱 1=C'
+ ui.status.textContent='视频演奏版 · 自动转谱初稿 · 小节和指法为估算 · 首调简谱 · 调性与和弦为推测'
  setup()
 }
 let dragBars=null,selectedBars=null

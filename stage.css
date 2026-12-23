@@ -90,3 +90,16 @@ html{scrollbar-gutter:stable}
 #bars{touch-action:none;user-select:none}
 #bars button.picked{border-bottom:3px solid #ffca73;color:#ffda8a;background-color:#392f22}
 #bars button.picked.now{background-color:#20433e}
+
+#keyTools,.keys #notes,.show #keyTools{display:none}
+.keys:not(.show) #keyTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;background:#12171e;border-bottom:1px solid #29323d}
+#keyTools #cameras{margin-left:auto;display:flex;gap:6px}
+#keyTools #cameras span{display:none}
+#keyTools button[aria-pressed=true]{background:#153933;color:#84f5de;border-color:#357c70}
+#keyName{margin-left:6px;font-size:13px}
+#keyTools #pos{font-size:13px;color:#a5b4c6;text-align:right;margin-right:6px}
+#bars button{font-size:clamp(11px,1.1vw,15px)}
+@media(max-width:850px){#keyTools #cameras{margin-left:0}#keyTools #pos{width:auto}}
+
+.keys #keyTools+#barTheory{background:#11232a;color:#ceeee9;border-left:2px solid #65edd6;font-size:14px}
+.keys.show #barTheory{display:none}
