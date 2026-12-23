@@ -115,6 +115,7 @@ function analyzeBars(){
   if(!barMap.has(f.bar))barMap.set(f.bar,{at:f.at,notes:[]})
   barMap.get(f.bar).notes.push(...f.hit)
  }
+ for(const select of [ui.barFrom,ui.barTo])select.replaceChildren(...Array.from(barMap.keys(),n=>new Option('第 '+n+' 小节',n)))
  for(const b of barMap.values()){
   const weights=Array(12).fill(0)
   const bass=Math.min(...b.notes.map(n=>n.m))%12
@@ -146,10 +147,10 @@ function barStrip(rows,dx,W){
   button.dataset.bar=bar
   button.textContent=bar+'　'+b.name
   button.title='第 '+bar+' 小节 · '+b.text
-  button.onclick=()=>jump(b.at)
+  button.onclick=e=>{if(!e.detail)jump(b.at)}
   ui.bars.append(button);i=j
  }
- shownBar=null
+ shownBar=null;markRange()
 }
 function highlightBar(bar){
  if(shownBar===bar)return

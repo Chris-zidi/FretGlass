@@ -54,11 +54,15 @@ function build(){
  }
 }
 function camera(){
+ cam.fov=piano?6:34
+ cam.updateProjectionMatrix()
  let x=view===1?focus:view===2?(piano?rightX:24):piano?0:4
  if(piano){
  const center=view===1?focus:view===2?rightX:(focus+rightX)/2
  const z=Math.max(17,((view?9:24)/cam.aspect)*1.72)
- orbit.target.set(center,-1,0);cam.position.set(center,-4,z);orbit.update();return
+ // Longer focal length keeps black-key sidewalls out of the gaps.
+ const distance=z*Math.tan(17*Math.PI/180)/Math.tan(cam.fov*Math.PI/360)
+ orbit.target.set(center,-.85,0);cam.position.set(center,-.85,distance);orbit.update();return
  }
  if(!piano&&view===1){orbit.target.set(x,-1.35,0);cam.position.set(x,4.2,Math.max(18,30/cam.aspect));orbit.update();return}
  orbit.target.set(x,0,0);cam.position.set(x,-6,(view?Math.max(20,16/cam.aspect):Math.max(29,99/cam.aspect)));orbit.update()

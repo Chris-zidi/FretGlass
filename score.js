@@ -110,7 +110,7 @@ function update(force=false){
  if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
  if(piano)pianoScore();else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
-function jump(at){mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
+function jump(at){if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 play.onclick=()=>{
  if(playing){stop();update(true);return}
@@ -119,16 +119,25 @@ play.onclick=()=>{
  ctx.resume().catch(()=>{if(!original()){stop();ui.status.textContent='音频设备未就绪，请重新点击播放'}})
  playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
 }
-seek.oninput=()=>jump(+seek.value);ui.speed.onchange=()=>jump(t)
+seek.oninput=()=>jump(+seek.value);for(let i=5;i<=40;i++)ui.speed.add(new Option((i/20).toFixed(2)+'×',String(i/20)))
+ui.speed.value='1'
+function changeRate(step){
+ ui.speed.selectedIndex=Math.max(0,Math.min(ui.speed.length-1,ui.speed.selectedIndex+step))
+ if(original())backing.playbackRate=+ui.speed.value
+ else if(playing)jump(t)
+}
+ui.speed.onchange=()=>changeRate(0)
+ui.slower.onclick=()=>changeRate(-1)
+ui.faster.onclick=()=>changeRate(1)
 ui.prev.onclick=()=>jump(frames[Math.max(0,index-1)].at)
 ui.next.onclick=()=>jump(frames[Math.min(index+1,frames.length-1)].at)
-function resetLoop(){A=B=0;ui.a.textContent='A';ui.b.textContent='B'}
-ui.clear.onclick=resetLoop
+function resetLoop(){selectedBars=null;A=B=0;ui.a.textContent='A';ui.b.textContent='B';markRange()}
+ui.clear.onclick=()=>{resetLoop();if(playing&&!original())jump(t)}
 ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed(2)}
 ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
 function tick(now){
  requestAnimationFrame(tick)
- if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&t>=B)jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
+ if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
  if(playing&&!piano)leftFrame();syncFilm();presentHands()
  readLevel();r.render(world,cam)
 }
@@ -161,6 +170,49 @@ ui.love.onclick=()=>{
  ui.status.textContent='视频演奏版 · 自动转谱初稿 · 小节和指法为估算 · 简谱 1=C'
  setup()
 }
+let dragBars=null,selectedBars=null
+function markRange(range=selectedBars){
+ ui.rangeText.textContent=range?(dragBars?'选择 ':'循环 ')+'第 '+range.join('–')+' 小节':'拖选上方和弦条循环 · 单击跳转'
+ for(const el of ui.bars.children)el.classList.toggle('picked',!!range&&+el.dataset.bar>=range[0]&&+el.dataset.bar<=range.at(-1))
+}
+function repeatBars(x,y){
+ const lo=Math.min(x,y),hi=Math.max(x,y)
+ const after=[...barMap.keys()].find(n=>n>hi)
+ A=barMap.get(lo).at;B=after==null?end:barMap.get(after).at
+ selectedBars=lo===hi?[lo]:[lo,hi]
+ ui.barFrom.value=lo;ui.barTo.value=hi
+ markRange();jump(A)
+ if(!playing)play.click()
+}
+ui.repeatOne.onclick=()=>repeatBars(frames[index].bar,frames[index].bar)
+ui.repeatRange.onclick=()=>repeatBars(+ui.barFrom.value,+ui.barTo.value)
+ui.bars.onpointerdown=e=>{
+ if(e.button!==0||!e.target.dataset.bar||dragBars)return
+ const first=+e.target.dataset.bar
+ dragBars={id:e.pointerId,first,last:first,x:e.clientX,playing}
+ ui.bars.setPointerCapture(e.pointerId)
+ if(playing)stop()
+}
+ui.bars.onpointermove=e=>{
+ if(dragBars?.id!==e.pointerId)return
+ const buttons=[...ui.bars.children]
+ const target=buttons.find(el=>el.getBoundingClientRect().right>e.clientX)||buttons.at(-1)
+ dragBars.last=+target.dataset.bar
+ markRange([dragBars.first,dragBars.last].sort((a,b)=>a-b))
+}
+ui.bars.onpointerup=e=>{
+ if(dragBars?.id!==e.pointerId)return
+ ui.bars.onpointermove(e)
+ const d=dragBars;dragBars=null
+ if(d.first!==d.last||Math.abs(e.clientX-d.x)>6)repeatBars(d.first,d.last)
+ else{jump(barMap.get(d.first).at);markRange();if(d.playing)play.click()}
+}
+ui.bars.onlostpointercapture=e=>{
+ if(dragBars?.id!==e.pointerId)return
+ const resume=dragBars.playing;dragBars=null;markRange()
+ if(resume)play.click()
+}
+
 ui.love.click();requestAnimationFrame(tick)
 
 

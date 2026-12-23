@@ -13,3 +13,6 @@ D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 启动 node s
 
 ## 小节和弦谱与声音
 先读此节。node build.cjs 生成 Git 内 player.web.js 与仅本机的 player.js。后者含 .local-work/piano.mp3，切勿提交。当前旧服务读 player.js；下次桌面启动 server.cjs 将在同一 URL 读取 player.web.js 并单独提供 MP3。音频缺失时自动退到谱音。运行 node audio-smoke.cjs 测当前网址，复测第24小节。和弦在 piano.js 按小节分析。
+
+## 分段练习
+先运行 node practicecheck.cjs 测 http://127.0.0.1:48631/。score.js 的 repeatBars 与 A/B 共用起止秒数，终点取下一小节的首音。piano.js 按分页重画选区。main.js 钢琴专用 6 度视场俯视，吉他仍为 34 度。保留点按跳转和跨页选段。

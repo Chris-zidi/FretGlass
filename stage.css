@@ -80,3 +80,13 @@ html{scrollbar-gutter:stable}
 .keys #notes{white-space:nowrap;max-width:96%;overflow-x:auto;height:39px}
 @media(max-width:760px){.keys #barTheory{height:66px}#bars button{font-size:12px}}
 #level{width:46px;height:14px;accent-color:#65edd6}
+.tempo{display:flex;align-items:center;gap:2px}
+.tempo button{padding:5px 8px}
+#speed{font-variant-numeric:tabular-nums;color:#ffda8a}
+#practice{display:none}
+.keys #practice{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 12px;background:#13151a}
+#practice select{width:112px}
+#rangeText{font-size:13px;font-weight:500;margin-left:6px}
+#bars{touch-action:none;user-select:none}
+#bars button.picked{border-bottom:3px solid #ffca73;color:#ffda8a;background-color:#392f22}
+#bars button.picked.now{background-color:#20433e}
