@@ -1,6 +1,11 @@
 // One page contains complete onset groups; both notations use the same x coordinate.
 const ink=['#ffae68','#c599ff']
 let pageKey='',locations=[]
+let litNotes=''
+function staffY(n){
+ const step=[0,1,1,2,2,3,4,4,5,5,6,6][n.m%12]
+ return (n.h?190:277)-5*(7*(Math.floor(n.m/12)-1)+step-(n.h?30:18))
+}
 function pianoScore(){
  if(!piano||index<0)return
  const size=Math.max(5,Math.min(16,Math.floor(ui.paper.clientWidth/66)))
@@ -32,7 +37,7 @@ function pianoScore(){
     const ys=[]
     for(const [k,n] of notes.entries()){
      const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=[0,1,1,2,2,3,4,4,5,5,6,6][pc],sharp=[1,3,6,8,10].includes(pc)
-     let y=(h?190:277)-5*(7*oct+step-(h?30:18))
+     let y=staffY(n)
      const numY=(h?44:94)+(notes.length-1-2*k)*Math.min(9,22/notes.length)
      const deg=(sharp?'♭':'')+(step+1)
      text(x,numY,deg,15)
@@ -56,9 +61,22 @@ function pianoScore(){
    }
    return x
   })
-  ui.staff.innerHTML=svg+'</svg>'
+  ui.staff.innerHTML=svg+'<g class="touches" pointer-events="none"/></svg>'
+  litNotes=''
  }
  const left=locations[index-first]
+ const held=frames[index].ns.filter(n=>n.t<=t&&t<(n.up??n.e))
+ const stamp=index+':'+held.map(n=>n.m).join(',')
+ if(stamp!==litNotes){
+  litNotes=stamp
+  ui.staff.querySelector('.touches').innerHTML=held.map(n=>{
+   const y=staffY(n),color=ink[n.h],carry=n.t<frames[index].at
+   const start=rows.findIndex(f=>f.hit.includes(n))
+   const from=start<0?85:locations[start]
+   const tail=carry?'<path d="M'+from+' '+y+' H'+left+'" stroke="'+color+'" stroke-width="3" opacity=".65"/>':''
+   return tail+'<circle cx="'+left+'" cy="'+y+'" r="9" stroke="'+color+'" stroke-width="2" fill="'+color+'" fill-opacity="'+(carry?.72:.18)+'"/>'
+  }).join('')
+ }
  ui.scan.style.left=(100*left/W)+'%'
 }
 ui.paper.onclick=e=>{

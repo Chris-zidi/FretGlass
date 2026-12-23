@@ -31,6 +31,7 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
   })
   actors.push({obj,wrist,chains,origin:wrist.getWorldPosition(v()),prev:null})
  }
+ if(piano)for(const key of Object.values(keys))key.material.color.copy(key.userData.rest)
  readyHands=true
  if(index>=0){makeRig();update(true)}
 },e=>{ui.status.textContent='手部模型加载失败 '+e.message})
@@ -41,7 +42,7 @@ function articulate(k,want,targets){
  const mirror=k===2?-1:1
  
  const prev=actor.prev
- if(prev&&playing&&t>=prev.t&&t-prev.t<.15)want.lerp(prev.point,Math.exp(-(t-prev.t)*22))
+ if(!k&&prev&&playing&&t>=prev.t&&t-prev.t<.15)want.lerp(prev.point,Math.exp(-(t-prev.t)*22))
  actor.prev={point:want.clone(),t}
  obj.position.copy(want).sub(origin);obj.position.x*=mirror
  obj.updateWorldMatrix(true,true)
@@ -76,20 +77,6 @@ function articulate(k,want,targets){
 }
 function presentHands(){
  actors.forEach(({obj},k)=>obj.visible=piano?k>0:k===0)
- if(!readyHands||!piano||index<0)return
- for(let h=0;h<2;h++){
-  const sign=h?1:-1,targets=[],ns=frames[index].ns.filter(n=>n.h===h&&n.e>t&&keys[n.m])
-  const center=h?rightX:focus
-  for(let i=0;i<5;i++){
-   let n=ns.find(n=>n.finger===i+1)
-   const next=frames[index+1],future=next?.hit.find(n=>n.h===h&&n.finger===i+1&&keys[n.m])
-   function keyPoint(n){const key=keys[n.m];return v(key.position.x,key.userData.black?.63:-1.8,key.userData.black?.94:.45)}
-   let p=n?keyPoint(n):v(center+sign*[-2.16,-.92,0,.92,1.77][i],[-3,-1.47,-1.1,-1.68,-2.28][i],1.23)
-   if(!n&&future&&playing){let u=T.MathUtils.clamp(1-(next.at-t)/.16,0,1);p.lerp(keyPoint(future),u*u*(3-2*u));p.z+=.39*Math.sin(u*Math.PI)}
-   targets.push(p)
-  }
-  articulate(h+1,v(center+.12*sign,-6.88,1.53),targets)
- }
+ if(readyHands&&piano)pianoMotion()
 }
-
 

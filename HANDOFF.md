@@ -7,3 +7,6 @@ D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 由 Chrome ap
 原声 red-swan.mp3 与 lead.mp3、本地 WAV、分析中间文件未入库。用相邻 hotel-california-chord-trainer/backend/.venv/Scripts/python.exe -B trainer.py 及 trainer.py btc 生成 .local-work 的 WAV、BP 和 BTC JSON。python prepare.py 根据此录音人工选定的候选生成 lead.json 和 lead.mp3；只适用于当前录音。使用 .local-work/audio/Scripts/python.exe review.py 做 DTW 复核，node wavecheck.cjs 完成后再 python verify.py 和独立环境 plot.py。禁止用旧版 56 音测试数据核对新版。实录对比和原曲精准度要分开验收。
 
 本轮入口标题为“情书 · 双谱”，默认 Small Happiness。先读 MODEL-TRACK.md。hands.js 使用 WebXR generic-hand 骨骼资产，bends.js 处理原谱推弦及四处建议动作，训练器只读调用。Small Happiness.mid、Small Happiness.musicxml 与 small.json 由 arrange.py 生成。不要覆盖 .local-work 原始模型输出。新 wavecheck.cjs 使用浏览器内本地拦截页和 AudioWorklet，成功后再运行 verify.py，旧录制格式不兼容。运行环境使用 node build.cjs，桌面唯一入口不变。
+
+## 当前入口与松键验证
+D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 启动 node server.cjs --open，http://127.0.0.1:48631/。结束进程后需重开。改动后 node build.cjs，再设 FRET_URL 为上述地址运行 node motioncheck.cjs。先复测 19.328 → 19.580 → 19.600 秒和回拖。arrange.py 生成 touch，motion.js 规划 up，piano.js 与 score.js 同步读取。禁止用踏板尾音驱动按键。尚待人工校对多声部。

@@ -73,11 +73,6 @@ function setup(){
  })
  end=ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
  strip.replaceChildren()
- if(piano)frames.forEach((f,i)=>{
- let el=document.createElement('article')
- el.style.whiteSpace='pre';el.textContent=(red?'乐句 ':'小节 ')+f.bar+'\n'+(piano?[1,0].map(h=>(h?'右 ':'左 ')+f.ns.filter(n=>n.h===h).map(n=>(n.t<f.at?'—':'')+note(n.m)).join(' ')).join('\n'):Array.from({length:strings},(_,j)=>'──'+(f.hit.find(n=>n.s===j+1)?.f??'─')+'──').join('\n'))
- el.onclick=()=>jump(f.at);strip.append(el)
- })
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
  if(piano){ui.virtual.click();focus=-4;rightX=4}
  ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'跟随左手'
@@ -104,10 +99,10 @@ function mute(){for(let o of voices)o.stop();voices=[]}
 let current=''
 function update(force=false){
  let i=frames.findLastIndex(f=>f.at<=t);i=Math.max(0,i)
- let f=frames[i],ns=f.ns.filter(n=>n.e>t&&n.t<=t),key=i+'-'+ns.map(n=>n.m).join()
+ let f=frames[i],ns=f.ns.filter(n=>(n.up??n.e)>t&&n.t<=t),key=i+'-'+ns.map(n=>n.m).join()
  if(i!==index||force){
  strip.children[index]?.classList.remove('active');index=i
- let el=strip.children[i];el?.classList.add('active');if(piano)strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
+ let el=strip.children[i];el?.classList.add('active');if(piano&&el)strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
  ui.pos.textContent='第 '+f.bar+(red?' 句　':' 小节　')+(i+1)+' / '+frames.length
  
  }
@@ -163,6 +158,7 @@ ui.love.onclick=()=>{
  setup()
 }
 ui.love.click();requestAnimationFrame(tick)
+
 
 
 

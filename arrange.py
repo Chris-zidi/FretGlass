@@ -39,6 +39,23 @@ for j,g in enumerate(groups):
 for p in pedals:
  for inst in track.instruments:
   for val,at in [(127,p['start']),(0,p['start']+p['dur'])]:inst.control_changes.append(pm.ControlChange(64,val,at))
+# The reading edition has one voice per hand. Separate physical touch
+# from pedal resonance. Never apply this inference to imported scores.
+following=[float('inf')]*2
+stop=len(result)
+for group in reversed(groups):
+ chord=result[stop-len(group):stop]
+ stop-=len(group)
+ for n,raw in zip(chord,group):
+  h=n['h']
+  candidates=[k for k in tk if k.pitch==n['m'] and abs(k.start-raw['start'])<.055]
+  k=min(candidates,key=lambda k:abs(k.start-raw['start']),default=None)
+  duration=n['e']-n['t']
+  gap=following[h]-n['t']
+  contact=min(duration,k.end-k.start if k else duration,gap-min(.028,.1*gap))
+  n['touch']=round(n['t']+max(.008,contact),3)
+  n['beats']=max(.25,round(n['beats']*contact/duration*4)/4)
+ for n in chord:following[n['h']]=n['t']
 track.write('Small Happiness.mid')
 Path('small.json').write_text(json.dumps(result,separators=(',',':')))
 def tag(p,k,v=None,**kw):

@@ -1,0 +1,151 @@
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+const spread=[-1.88,-.8,.05,.86,1.69]
+const smooth=u=>{u=T.MathUtils.clamp(u,0,1);return u*u*(3-2*u)}
+let plans=[],travel=[],keyEvents=[],cameraPath=[]
+function keyboard(){
+ const white=new RoundedBoxGeometry(.973,8,.76,2,.055)
+ const black=new RoundedBoxGeometry(.59,4.85,.64,2,.075)
+ box(base,0x171419,0,-.45,-.72,54,10.5,.65)
+ box(base,0x28191e,0,4.7,.15,54,1,.95)
+ box(base,0xa42e2e,0,4.09,.4,53,.14,.14)
+ let x=-26
+ for(let n=21;n<=108;n++){
+  const dark=[1,3,6,8,10].includes(n%12),z=dark?.59:0
+  const m=keys[n]=mesh(base,dark?black:white,dark?0x111117:0xe1dcd1,dark?x-.5:x,dark?1.58:0,z)
+  m.userData={black:dark,rest:m.material.color.clone(),z}
+  m.material.roughness=dark?.32:.49
+  if(!dark)x++
+ }
+}
+function assignFingers(){
+ // Optimize ordered finger combinations for each hand, retaining held notes when possible.
+ for(let h=0;h<2;h++){
+  const sign=h?1:-1
+  let center,held=[]
+  for(const f of frames){
+   const group=f.hit.filter(n=>n.h===h&&keys[n.m]).sort((a,b)=>sign*(a.m-b.m))
+   if(!group.length)continue
+   held=held.filter(n=>(n.touch??n.e)>f.at+.035&&!group.some(k=>k.m===n.m))
+   let best=Infinity,choice=[]
+   function choose(a,start){
+    if(a.length<Math.min(5,group.length)){
+     for(let i=start;i<=5-(Math.min(5,group.length)-a.length);i++)choose([...a,i],i+1)
+     return
+    }
+    let offsets=a.map((i,j)=>keys[group[j].m].position.x-sign*spread[i])
+    const mean=offsets.reduce((s,x)=>s+x,0)/a.length
+    let cost=offsets.reduce((s,x)=>s+(x-mean)**2,0)+.35*(mean-(center??mean))**2
+    a.forEach((i,j)=>{
+     if(keys[group[j].m].userData.black&&(i===0||i===4))cost+=.52
+     cost+=.05*Math.abs(i-2)
+     for(const n of held)if((i+1-n.finger)*(group[j].m-n.m)*sign<=0)cost+=4
+    })
+    if(cost<best){best=cost;choice=a}
+   }
+   choose([],0)
+   group.forEach((n,i)=>n.finger=i<choice.length?choice[i]+1:null)
+   held=held.filter(n=>!group.some(k=>k.finger===n.finger||Math.abs(k.m-n.m)>13)).concat(group.filter(n=>n.finger))
+   center=held.reduce((a,n)=>a+keys[n.m].position.x-sign*spread[n.finger-1],0)/held.length
+  }
+ }
+}
+function planMotion(){
+ assignFingers()
+ travel=[Array.from({length:5},()=>[]),Array.from({length:5},()=>[])]
+ keyEvents=Array.from({length:109},()=>[])
+ let active=[],centers=[null,null]
+ plans=frames.map(f=>{
+  active=active.filter(n=>{
+   if((n.touch??n.e)<=f.at)return false
+   if(f.hit.some(k=>k.m===n.m||k.h===n.h&&(k.finger===n.finger||Math.abs(k.m-n.m)>13))){
+    n.release=f.at;return false
+   }
+   return true
+  })
+  active=active.concat(f.hit.filter(n=>keys[n.m]))
+  f.ns=active
+  for(const n of f.hit){
+   if(!keys[n.m])continue
+   keyEvents[n.m].push(n)
+   if(n.finger)travel[n.h][n.finger-1].push(n)
+  }
+  for(let h=0;h<2;h++){
+   const played=active.filter(n=>n.h===h&&n.finger)
+   if(played.length)centers[h]=played.reduce((a,n)=>a+keys[n.m].position.x-(h?1:-1)*spread[n.finger-1],0)/played.length
+  }
+  return centers.slice()
+ })
+ for(let h=0;h<2;h++){
+  const first=plans.find(q=>q[h]!=null)?.[h]??(h?6:-6)
+  plans.forEach(q=>q[h]??=first)
+ }
+ // Precompute a steady view across surrounding phrases.
+ cameraPath=plans.map((q,i)=>{
+  const around=plans.slice(Math.max(0,i-10),i+11).flat()
+  return (Math.min(...around)+Math.max(...around))/2
+ })
+ for(const line of travel.flat())for(let i=0;i<line.length;i++){
+  const n=line[i],next=line[i+1]
+  n.up=Math.min(n.touch??n.e,n.release??Infinity,next?next.t-Math.min(.115,(next.t-n.t)*.38):Infinity)
+  n.up=Math.max(n.t+.008,n.up)
+ }
+}
+function pairAt(line){
+ let a=0,b=line.length
+ while(a<b){let j=(a+b)>>1;if(line[j].t<=t)a=j+1;else b=j}
+ return [line[a-1],line[a]]
+}
+function keyDepth(n){
+ if(!n)return 0
+ return smooth((t-n.t+.048)/.048)*(1-smooth((t-(n.up??n.e))/.046))
+}
+function keyTarget(n,i){
+ const m=keys[n.m],dark=m.userData.black
+ return v(m.position.x,dark?.44:[-2.65,-1.74,-1.48,-1.74,-2.23][i],(dark?.99:.46)-keyDepth(n)*(dark?.13:.21))
+}
+function movingFinger(h,i,cx){
+ const sign=h?1:-1,[prev,next]=pairAt(travel[h][i])
+ const rest=v(cx+sign*spread[i],[-2.99,-1.67,-1.29,-1.59,-2.21][i],1.17+.07*i)
+ if(prev&&t<=prev.up)return keyTarget(prev,i)
+ const gap=next&&prev?next.t-prev.up:Infinity
+ if(gap<.43){
+  const u=smooth((t-prev.up)/gap)
+  const pos=keyTarget(prev,i).lerp(keyTarget(next,i),u)
+  pos.z+=.78*Math.sin(Math.PI*u)
+  return pos
+ }
+ if(prev&&t<prev.up+.09)return keyTarget(prev,i).lerp(rest,smooth((t-prev.up)/.09))
+ if(next&&next.t-t<.25){
+  const u=smooth(1-(next.t-t)/.25)
+  rest.lerp(keyTarget(next,i),u);rest.z+=.3*Math.sin(Math.PI*u)
+ }
+ return rest
+}
+function pianoMotion(){
+ if(!piano||index<0||!plans[index])return
+ for(let m=21;m<=108;m++){
+  let key=keys[m],data=key.userData,[a,b]=pairAt(keyEvents[m])
+  let depth=Math.max(keyDepth(a),keyDepth(b))
+  if(depth===0&&data.depth===0)continue
+  data.depth=depth
+  key.rotation.x=.038*depth
+  key.position.z=data.z-(data.black?2.42:4)*Math.sin(key.rotation.x)
+  key.material.color.copy(data.rest)
+  if(a&&(a.up??a.e)>t)key.material.color.lerp(a.h?purple:orange,.9)
+ }
+ const next=frames[index+1],u=next?smooth(1-(next.at-t)/Math.min(.32,next.at-frames[index].at)):0
+ const mix=(a,b)=>a+u*(b-a)
+ const centers=plans[index].map((x,h)=>mix(x,plans[index+1]?.[h]??x))
+ ;[focus,rightX]=centers
+ for(let h=0;h<2;h++){
+  const cx=centers[h],dir=h?1:-1
+  const targets=spread.map((_,i)=>movingFinger(h,i,cx))
+  const reach=Math.max(...targets.map(p=>p.y))
+  articulate(h+1,v(cx+.1*dir,-6.76+Math.max(0,reach+1.2)*.45,1.43+Math.max(0,reach+1)*.12),targets)
+ }
+ const aim=view===1?focus:view===2?rightX:mix(cameraPath[index],cameraPath[index+1]??cameraPath[index])
+ const delta=aim-orbit.target.x
+ cam.position.x+=delta;orbit.target.x=aim;orbit.update()
+}
+const orange=new T.Color(L),purple=new T.Color(R)
+

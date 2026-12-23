@@ -1,0 +1,40 @@
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
+const types={'index.html':'text/html; charset=utf-8','player.js':'text/javascript; charset=utf-8','stage.css':'text/css; charset=utf-8','red-swan.mp3':'audio/mpeg','lead.mp3':'audio/mpeg','node_modules/@coderline/alphatab/dist/font/Bravura.woff2':'font/woff2'}
+const app=http.createServer((req,res)=>{
+ res.setHeader('Cache-Control','no-store')
+ const fail=code=>{res.writeHead(code);res.end()}
+ if(!['GET','HEAD'].includes(req.method))return fail(405)
+ const name=req.url.split('?')[0].slice(1)||'index.html'
+ if(!Object.hasOwn(types,name))return fail(404)
+ const file=path.join(__dirname,name)
+ fs.stat(file,(err,stat)=>{
+  if(err)return fail(404)
+  const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/)
+  const start=range?Number(range[1]):0,end=Math.min(stat.size-1,range?.[2]?Number(range[2]):stat.size-1)
+  if(start>end)return fail(416)
+  res.setHeader('Content-Type',types[name])
+  res.setHeader('Accept-Ranges','bytes')
+  res.setHeader('Content-Length',end-start+1)
+  if(range)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+stat.size)
+  res.writeHead(range?206:200)
+  if(req.method==='HEAD')return res.end()
+  const stream=fs.createReadStream(file,{start,end})
+  res.on('close',()=>stream.destroy())
+  stream.on('error',()=>res.destroy()).pipe(res)
+ })
+}).listen(48631,'127.0.0.1')
+
+const url='http://127.0.0.1:48631/'
+function openPage(){
+ console.log('FretGlass '+url)
+ if(process.argv.includes('--open'))require('node:child_process').execFile('C:/Program Files/Google/Chrome/Application/chrome.exe',[url],err=>{if(err)console.error(err.message)})
+}
+app.once('listening',openPage)
+app.once('error',err=>{
+ if(err.code!=='EADDRINUSE')throw err
+ http.get(url,res=>{
+  let html=''
+  res.on('data',chunk=>html+=chunk)
+  res.on('end',()=>{if(html.includes('FretGlass'))openPage();else console.error('Port in use')})
+ }).on('error',console.error)
+})
