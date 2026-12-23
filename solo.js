@@ -2,8 +2,26 @@ let backing=new Audio('red-swan.mp3')
 backing.preservesPitch=true
 let red=false
 let recording=false
+let heardHand=null,priorMix=0
+function setListening(hand){
+ if(heardHand===null)priorMix=ui.mix.selectedIndex
+ heardHand=hand
+ ui.mix.selectedIndex=hand===null?priorMix:1
+ ui.mix.disabled=hand!==null
+ for(const button of ui.listenHands.children){
+  button.setAttribute('aria-pressed',button.dataset.hand===String(hand??'both'))
+ }
+}
+ui.listenHands.onclick=e=>{
+ const value=e.target.dataset.hand
+ if(value===undefined)return
+ backing.pause()
+ setListening(value==='both'?null:Number(value))
+ jump(t)
+}
 const original=()=>red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0
 function selectAudio(isPiano){
+ setListening(null)
  recording=isPiano
  ui.mix.options[0].text='原声'
  backing.pause()

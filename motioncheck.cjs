@@ -8,7 +8,7 @@ if(playing&&piano&&readyHands){
   let tip=actors[n.h+1].chains[n.finger-1].at(-1).b.getWorldPosition(v())
   max=Math.max(max,tip.distanceTo(keyTarget(n,n.finger-1)))
  }
- window.rows.push([performance.now(),t,index,active.length,max,cam.position.x,cam.position.z])
+ window.rows.push([performance.now(),t,index,active.length,max,cam.position.x,cam.position.z,wristHeight(0),wristHeight(1)])
 }`
 const proxy={...fs,readFileSync:(n,...a)=>n==='score.js'?fs.readFileSync(n,'utf8').replace('r.render(world,cam)',probe+';r.render(world,cam)'):fs.readFileSync(n,...a)}
 new Function('require',patch)(n=>n==='fs'?proxy:require(n))
@@ -24,6 +24,11 @@ const seek=t=>p.locator('#seek').evaluate((e,t)=>{e.value=t;e.dispatchEvent(new 
 if(process.env.C_MAJOR)await p.click('#cKey')
 await seek(14.8);await p.click('#show');await p.waitForTimeout(6200)
 const rows=await p.evaluate(()=>rows)
+for(const h of [7,8]){
+ const z=rows.map(row=>row[h]),range=Math.max(...z)-Math.min(...z)
+ console.log('wrist travel',range)
+ if(!(range>.1)||rows.some(row=>row[4]>.001))throw Error('wrist or fingertip alignment')
+}
 const diff=rows.slice(1).map((a,i)=>a[0]-rows[i][0]).sort((a,b)=>a-b)
 console.log('frames',rows.length,'fps',1000*diff.length/(rows.at(-1)[0]-rows[0][0]),'p95',diff[Math.floor(diff.length*.95)],'maxTipError',Math.max(...rows.map(r=>r[4])),'simultaneous',Math.max(...rows.map(r=>r[3])),'cameraZ',[...new Set(rows.map(r=>r[6]))])
 await p.keyboard.press('Space');await seek(17.065);await p.waitForTimeout(200);await p.screenshot({path:'piano.png'})

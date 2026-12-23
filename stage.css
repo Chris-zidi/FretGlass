@@ -103,3 +103,24 @@ html{scrollbar-gutter:stable}
 
 .keys #keyTools+#barTheory{background:#11232a;color:#ceeee9;border-left:2px solid #65edd6;font-size:14px}
 .keys.show #barTheory{display:none}
+
+/* Same measure boundaries as the staff above. */
+.keys #bars{height:78px;background:#0b1220}
+#bars button{
+ height:78px;display:flex;align-items:center;justify-content:center;gap:9px;
+ border-left:2px solid #425369;background:#101b2a;border-radius:0;
+ font-variant-numeric:tabular-nums;line-height:1.15;cursor:pointer
+}
+#bars button:last-child{border-right:2px solid #425369}
+#bars button>*{pointer-events:none}
+#bars button small{color:#a8b7cb;font-size:14px;margin-right:12px}
+#bars button strong{font-size:clamp(26px,2.3vw,36px);color:inherit;letter-spacing:.01em}
+#bars button span{font-size:21px;color:inherit;font-weight:500}
+#bars button.now small{color:#91dcca}
+@media(max-width:760px){#bars button small{font-size:12px;margin-right:2px}#bars button span{font-size:17px}}
+#listenHands{display:inline-flex;gap:2px;padding-left:12px;margin-left:8px;border-left:1px solid #405063}
+#keyTools #listenHands button{font-size:13px;padding:6px 9px}
+#keyTools #listenHands [data-hand="0"][aria-pressed=true]{background:#402917;color:#ffb36b;border-color:#af6a2c}
+#keyTools #listenHands [data-hand="1"][aria-pressed=true]{background:#322443;color:#d1adff;border-color:#8a60b4}
+#mix:disabled{color:#b3c3d6;opacity:1}
+@media(max-width:760px){#listenHands{margin-left:0;padding-left:0;border:0}}

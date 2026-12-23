@@ -49,6 +49,20 @@ function assignFingers(){
   }
  }
 }
+// Wrist envelopes follow score time so seeks, repeats and slow playback are deterministic.
+let wristEvents=[[],[]]
+function wristHeight(h){
+ const [prev,next]=pairAt(wristEvents[h])
+ const elapsed=prev?t-prev.t:Infinity
+ const remaining=next?next.t-t:Infinity
+ // Smooth both sides of the strike; faster passages have less room for lift.
+ const phase=smooth(remaining/.105)
+ const down=prev?prev.press*(1-smooth((elapsed-.024)/.116)):0
+ const recoil=prev?prev.press*.62*smooth(elapsed/.17)*smooth((.38-elapsed)/.21):0
+ const prepare=next?next.lift*smooth(1-remaining/.32)*smooth(elapsed/.15):0
+ const rest=prev?smooth((t-prev.release)/.4):0
+ return (prepare+recoil+.19*rest-down)*phase-(next?next.press:0)*(1-phase)
+}
 function planMotion(){
  assignFingers()
  travel=[Array.from({length:5},()=>[]),Array.from({length:5},()=>[])]
@@ -79,6 +93,20 @@ function planMotion(){
   const first=plans.find(q=>q[h]!=null)?.[h]??(h?6:-6)
   plans.forEach(q=>q[h]??=first)
  }
+ wristEvents=[0,1].map(h=>{
+  const events=[]
+  frames.forEach((f,i)=>{
+   const hit=f.hit.filter(n=>n.h===h)
+   if(!hit.length)return
+   const last=events.at(-1)
+   const distance=last?Math.abs(plans[i][h]-last.x):0
+   const strength=Math.min(1,Math.max(...hit.map(n=>n.vel??65))/100)
+   events.push({t:f.at,x:plans[i][h],release:Math.max(...hit.map(n=>n.touch??n.e)),
+    press:.095+.15*strength+.025*Math.min(3,hit.length-1),
+    lift:(.14+Math.min(.39,distance*.088))*smooth((f.at-(last?.t??0))/.35)})
+  })
+  return events
+ })
  // Precompute a steady view across surrounding phrases.
  let stable=0
  cameraPath=plans.map((q,i)=>{
@@ -155,7 +183,8 @@ function pianoMotion(){
   targets.forEach((p,i)=>tips[h*5+i].copy(p))
   // Move the wrist with black-key reaches, never with a hovering finger.
   const reach=Math.max(0,...targets.map(p=>smooth((p.y+.95)/1.5)*smooth((1.25-p.z)/.28)))
-  articulate(h+1,v(cx+.1*dir,-7.35+reach*.46,1.38+reach*.11),targets)
+  const lift=wristHeight(h)
+  articulate(h+1,v(cx+.1*dir,-7.35+reach*.46-.56*lift,1.38+reach*.11+lift),targets)
  }
  const aim=view===1?focus:view===2?rightX:mix(cameraPath[index],cameraPath[index+1]??cameraPath[index])
  const delta=aim-orbit.target.x

@@ -30,6 +30,8 @@ function parse(bytes,name){
 }
 function setup(){
  stop();piano=mode.selectedIndex===1
+ if(!piano||ui.solo.selectedIndex)setListening(null)
+ ui.listenHands.hidden=!!ui.solo.selectedIndex
  if(piano){ui.keyTools.append(ui.cameras);keyUI()}
  else ui.stage.prepend(ui.cameras)
  if(recording)ui.mix.hidden=!piano||!!ui.solo.selectedIndex
@@ -81,6 +83,17 @@ function setup(){
  active=active.filter(n=>n.e>at+.005&&!hit.some(k=>piano?k.m===n.m||k.h===n.h&&(k.finger===n.finger||Math.abs(k.m-n.m)>13):k.s===n.s)).concat(hit)
  return {at,hit,ns:active,bar:hit[0].bar}
  })
+ // A span with no new attack still occupies a full bar. Interpolate its
+ // boundary between surrounding onsets; never synthesize a second attack.
+ if(piano)frames=frames.flatMap((f,i,all)=>{
+  const prev=all[i-1],gap=prev?f.bar-prev.bar:1
+  if(!(gap>1))return [f]
+  const empty=Array.from({length:gap-1},(_,j)=>({
+   at:prev.at+(j+1)*(f.at-prev.at)/gap,bar:prev.bar+j+1,hit:[],
+   ns:prev.ns.filter(n=>(n.touch??n.e)>prev.at+(j+1)*(f.at-prev.at)/gap)
+  }))
+  return [...empty,f]
+ })
  end=ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
@@ -101,7 +114,7 @@ function lesson(f){
  if(piano){
  const groups=[0,1].map(h=>f.ns.filter(n=>n.h===h))
  ui.notes.textContent=groups.map((g,h)=>(h?'右手　':'左手　')+(g.map(n=>(n.t<f.at?'保持 ':'按下 ')+flat[n.m%12]+(Math.floor(n.m/12)-1)+(n.finger?'（'+n.finger+'指）':'（需重新分手）')).join('、')||'休息')).join('　　 ')
- help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0].h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
+ help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0]?.h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
  }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)+(n.bend?.length?(red?' 推弦建议':' 推弦'):'')+' '+(n.f?(fingers[n.finger]||'需横按'):'空弦')).join('　')
  ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 A♯ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 G♯ 回到 G 后如何上行到 A♯。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
 }
@@ -153,7 +166,7 @@ function tick(now){
 function load(bytes,name){
  let input=parse(bytes,name)
  if(!input.length)throw Error('没有找到音符')
- ui.status.textContent='';ui.solo.selectedIndex=0;red=false;recording=false;inC=analysisMode=false;ui.tonic.value='0';ui.mix.hidden=true;parts=input;ui.song.textContent=name
+ setListening(null);ui.status.textContent='';ui.solo.selectedIndex=0;red=false;recording=false;inC=analysisMode=false;ui.tonic.value='0';ui.mix.hidden=true;parts=input;ui.song.textContent=name
  track.replaceChildren(...parts.map((k,i)=>new Option(k.name,i)))
  if(parts.length>1)track.add(new Option('合并声部','all'))
  mode.selectedIndex=/\.gp[345x]?$/i.test(name)?0:1
@@ -162,7 +175,7 @@ function load(bytes,name){
 }
 ui.demo.onclick=()=>load(midSample,'Hands.mid')
 ui.guitar.onclick=()=>load(sample,'Evening.gp')
-ui.solo.onchange=mode.onchange=track.onchange=()=>{try{ui.status.textContent='';setup()}catch(e){ui.status.textContent=e.message}}
+ui.solo.onchange=mode.onchange=track.onchange=()=>{try{setListening(null);ui.status.textContent='';setup()}catch(e){ui.status.textContent=e.message}}
 ui.file.onchange=async()=>{
  let file=ui.file.files[0];if(!file)return
  stop();ui.busy.hidden=false;ui.status.textContent='正在读取谱面…'

@@ -20,3 +20,6 @@ show.js 统一处理普通和全屏空格键。运行 node practicecheck.cjs 回
 
 ## 首调、移调与手型
 从此节接手。D:\项目库\1. Tool\FretGlass，node build.cjs 后在 http://127.0.0.1:48631/ 跑 node keycheck.cjs，设置 C_MAJOR=1 跑 node motioncheck.cjs。tonality.js 控制首调和切换，score.js 克隆原谱后移调，piano.js 按小节估算和声。默认 Small Happiness 1=B♭，C 调 +2 半音。build.cjs 用本地 WAV 和 ffmpeg rubberband 生成 .local-work/piano-c.mp3。严禁提交本地录音和 player.js。motion.js 规划舒展手型和投影，hands.js 处理骨骼，避让不得移动触键点。
+
+## 等宽小节、分手试听和 BTC
+先读本节。D:\项目库\1. Tool\FretGlass，http://127.0.0.1:48631/。node build.cjs 后跑 node barcheck.cjs、node keycheck.cjs、node practicecheck.cjs 和 node motioncheck.cjs。trainer_chords.py 调用相邻 hotel-california-chord-trainer/backend/.venv/Scripts/python.exe -B 执行，读取 .local-work/small.wav，生成 small-chords.json。harmony.js 仅为内置钢琴录音使用时间重叠投票，导入谱不套用。需要更新时手动重跑识别并构建。solo.js、clock.js 的 heardHand 只过滤音频；不改变指法。piano.js 同一布局计算谱面和和弦栏。

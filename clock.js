@@ -24,6 +24,7 @@ function audible(){
 function sound(ns,at){
  const start=origin+(at-offset)/rate
  for(const n of ns){
+  if(piano&&heardHand!==null&&n.h!==heardHand)continue
   const until=origin+(Math.min(n.up??n.e,B||end)-offset)/rate
   if(until<=start||until<=ctx.currentTime)continue
   let o=ctx.createOscillator(),g=ctx.createGain()

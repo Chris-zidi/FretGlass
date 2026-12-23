@@ -6,8 +6,8 @@ const degrees=['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7']
 function roman(root,suffix){
  const d=(root-tonic()+12)%12
  let base=['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VII','VII'][d]
- if(['m','m7','dim'].includes(suffix))base=base.toLowerCase()
- return base+({m:'',m7:'7',dim:'°'}[suffix]??suffix)
+ if(['m','m7','dim','dim7','m7♭5'].includes(suffix))base=base.toLowerCase()
+ return base+({m:'',m7:'7',dim:'°',dim7:'°7','m7♭5':'ø7'}[suffix]??suffix)
 }
 function functionHint(b){
  const d=(b.root-tonic()+12)%12
