@@ -98,8 +98,9 @@ function setup(){
  if(ensemble){
   for(const [i,at] of lilacGrid.entries()){
    const f=frames.find(f=>f.bar===i+1)
-   if(f&&f.at>at+.001)frames.push({at,hit:[],ns:[],bar:i+1})
-   else if(f&&!f.hit.length)f.at=at
+   if(f&&!f.hit.length)f.at=at
+   else if(f&&f.at>at+.001)frames.push({at,hit:[],ns:[],bar:i+1})
+
   }
   frames.sort((a,b)=>a.at-b.at)
  }
@@ -107,7 +108,7 @@ function setup(){
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
  if(piano){ui.virtual.click();focus=-4;rightX=4}
- ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'跟随左手'
+ ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'固定把位'
  if(!piano)planLeft();else analyzeBars()
  resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
 }

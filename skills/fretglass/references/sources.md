@@ -1,5 +1,7 @@
 # 曲谱与音频来源
-- 极琴 Jiqin https://piano.cmdragon.cn/ 。先用 site:piano.cmdragon.cn 加曲名和作者检索。已核对 https://piano.cmdragon.cn/en/library/1zbaygln3 的岩崎太整 Lilac，Mikebloor Dobwood 改编，2 页，页签 D，谱首两升号、4/4、四分音符 120。播放器约 1:50。首段低音约隔两小节换，录音约 119.95 秒，勿整曲匀速缩放。这里只核过首屏，并非官方谱或全曲音符核准。排除 Mrs. GREEN APPLE 同名歌。
+- 极琴 Jiqin https://piano.cmdragon.cn/ 。先用 site:piano.cmdragon.cn 加曲名和作者检索。已核对 https://piano.cmdragon.cn/en/library/1zbaygln3 的岩崎太整 Lilac，Mikebloor Dobwood 改编，2 页，页签 D，谱首两升号、4/4、四分音符 120。播放器约 1:50。首段低音约隔两小节换，录音约 119.95 秒，勿整曲匀速缩放。最初只核过首屏，并非官方谱或全曲音符核准。排除 Mrs. GREEN APPLE 同名歌。
 - 原版信息 https://www.youtube.com/watch?v=DzpUEONf2Ug 和 https://music.apple.com/us/song/1658168434 。以用户完整 WAV 为准。Lilac 混音与钢琴轨起音在 85ms 内互证，保留部分强音；吉他 175 个候选中的 95 个与钢琴同音且相差不超过 100ms，未证实独立吉他。Other 不等于纯弦乐。
 - https://www.bilibili.com/video/BV1LL4y1T7xn/ First Love 教学，150 秒观察手型，366 秒整段亮键。与 Lilac 不同曲。https://www.bilibili.com/video/BV1VY4y1a7TM/ 为 Small Happiness 演奏参考。
 - 继续登记有效网站时附直达链接、作者、版本、对齐证据、限制。不同编曲先比开头、段落转换、结尾的低音与主旋律，再采用可对应片段。未核验的谱不自动套用。
+
+更新：极琴 1zbaygln3 两页公开播放事件已核对，55 小节、437 个起音；第 7 小节录音延长，第 48 小节在 92.551 秒。改编谱和原音频有不同配器。页面匹配数字参考两套原始预测，不等于正确率。

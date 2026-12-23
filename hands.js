@@ -9,6 +9,7 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
   const obj=cloneRig(g.scene),keyboard=k>0,s=keyboard?42:54
   obj.scale.setScalar(s)
   obj.rotation.setFromRotationMatrix(new T.Matrix4().set(0,0,keyboard?-1:1,0,0,-1,0,0,keyboard?-1:1,0,0,0,0,0,0,1))
+  if(!keyboard)obj.rotateOnWorldAxis(v(1,0,0),.43)
   if(k===2){const mirror=new T.Group();mirror.scale.x=-1;mirror.add(obj);world.add(mirror)}
   else world.add(obj)
   obj.updateWorldMatrix(true,true)

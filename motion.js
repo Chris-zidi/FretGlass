@@ -21,7 +21,7 @@ function assignFingers(){
  // Optimize ordered finger combinations for each hand, retaining held notes when possible.
  for(let h=0;h<2;h++){
   const sign=h?1:-1
-  let center,held=[]
+  let center,held=[];const recent=new Map()
   for(const [fi,f] of frames.entries()){
    const group=f.hit.filter(n=>n.h===h&&keys[n.m]).sort((a,b)=>sign*(a.m-b.m))
    if(!group.length)continue
@@ -45,12 +45,16 @@ function assignFingers(){
      if(nearby&&group.length===1&&Math.abs(nearby.m-group[j].m)>=8){
       cost+=3.2*Math.abs(i-((nearby.m-group[j].m)*sign>0?0:4))
      }
+     // Keep the same finger on a repeated key unless the voicing requires a change.
+     const last=recent.get(group[j].m)
+     if(last&&f.at-last.t<1.25&&last.finger!==i+1)cost+=1.25
      for(const n of held)if((i+1-n.finger)*(group[j].m-n.m)*sign<=0)cost+=4
     })
     if(cost<best){best=cost;choice=a}
    }
    choose([],0)
    group.forEach((n,i)=>n.finger=i<choice.length?choice[i]+1:null)
+   for(const n of group)if(n.finger)recent.set(n.m,n)
    held=held.filter(n=>!group.some(k=>k.finger===n.finger||Math.abs(k.m-n.m)>13)).concat(group.filter(n=>n.finger))
    center=held.reduce((a,n)=>a+keys[n.m].position.x-sign*spread[n.finger-1],0)/held.length
   }

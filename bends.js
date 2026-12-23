@@ -39,7 +39,7 @@ function drawStrings(f){
    let wire=wires[s][k],dir=points[k+1].clone().sub(points[k])
    wire.position.lerpVectors(points[k],points[k+1],.5);wire.scale.x=dir.length()
    wire.rotation.z=Math.atan2(dir.y,dir.x)
-   wire.material.color.setHex(n?.bend?0xffd17f:0xd0c3a9)
+   wire.material.color.setHex(n?0xffd17f:0xd0c3a9)
   }
  }
 }

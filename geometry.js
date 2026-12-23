@@ -24,7 +24,7 @@ function jointPath(k,i,root,tip,measure){
  const d=T.MathUtils.clamp(distance,Math.abs(a-b)+.001,a+b-.00001)
  tip.copy(root).addScaledVector(axis,d)
  const x=(d*d+a*a-b*b)/(2*d)
- const pole=i===0?v(k?0:-1,.12,k?1:.24):v(0,-axis.z,Math.max(.1,axis.y))
+ const pole=i===0?v(k?0:-1,.12,k?1:-.5):v(0,-axis.z,Math.max(.1,axis.y))
  pole.addScaledVector(axis,-pole.dot(axis)).normalize()
  const pivot=root.clone().addScaledVector(axis,x).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-x*x)))
  const result=[root,pivot]

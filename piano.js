@@ -4,7 +4,7 @@ let pageKey='',locations=[],scoreWidth=0,pageFrames=[],firstFrame=0,barOrder=[],
 const noteHeads=new Map()
 let litNotes=''
 function staffY(n){
- const step=[0,1,1,2,2,3,4,4,5,5,6,6][n.m%12]
+ const step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[n.m%12]
  return (n.h?190:277)-5*(7*(Math.floor(n.m/12)-1)+step-(n.h?30:18))
 }
 function pianoScore(){
@@ -40,11 +40,13 @@ function pianoScore(){
   const accidentals=new Map()
   locations=rows.map((f,j)=>{
    const bar=barMap.get(f.bar),dx=barWidth/bar.frames.length
-   const x=85+(bar.order-start)*barWidth+(firstFrame+j-bar.first+.5)*dx
+   const barLeft=85+(bar.order-start)*barWidth
+   const span=ensemble?(lilacGrid[f.bar]??108.19)-bar.at:1
+   const x=barLeft+(ensemble?22+(barWidth-44)*(f.at-bar.at)/span:(firstFrame+j-bar.first+.5)*dx)
    if(!j||rows[j-1].bar!==f.bar){
     accidentals.clear()
-    line(x-dx/2,8,x-dx/2,108,'#333c54');line(x-dx/2,150,x-dx/2,277)
-    text(x-dx/2+7,132,f.bar,11,'#9ba6c4')
+    line(barLeft,8,barLeft,108,'#333c54');line(barLeft,150,barLeft,277)
+    text(barLeft+7,132,f.bar,11,'#9ba6c4')
    }
    if(!f.hit.length){
     text(x,57,f.ns.length?'延续上小节 · 保持':'休止',16,'#9fbbce')
@@ -54,7 +56,7 @@ function pianoScore(){
     const notes=f.hit.filter(n=>n.h===h).sort((a,b)=>a.m-b.m)
     const ys=[]
     for(const [k,n] of notes.entries()){
-     const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=[0,1,1,2,2,3,4,4,5,5,6,6][pc],sharp=[1,3,6,8,10].includes(pc)
+     const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc],sharp=[1,3,6,8,10].includes(pc)
      let y=staffY(n)
      const numY=(h?44:94)+(notes.length-1-2*k)*Math.min(9,22/notes.length)
      const deg=degrees[(pc-tonic()+12)%12]
@@ -66,7 +68,7 @@ function pianoScore(){
      for(let z=top+50;z<=y;z+=10)line(x-10,z,x+10,z,'white')
      const accidentalKey=h+'-'+oct+'-'+step
      const wasFlat=accidentals.get(accidentalKey)??(tonic()===10&&(step===6||step===2))
-     if(sharp!==wasFlat)text(x-13,y,sharp?'\ue260':'\ue261',31,'white','Bravura')
+     if(sharp!==wasFlat)text(x-13,y,sharp?(ensemble?'\ue262':'\ue260'):'\ue261',31,'white','Bravura')
      accidentals.set(accidentalKey,sharp)
      const q=n.beats??1
      const xx=ys.some(z=>Math.abs(z-y)===5)?x+10:x
@@ -92,7 +94,12 @@ function pianoScore(){
  }
  syncContour(barMap.get(currentBar))
  highlightBar(frames[index].bar)
- const left=locations[index-firstFrame]
+ let left=locations[index-firstFrame]
+ if(ensemble){
+  const bar=barMap.get(currentBar),w=(scoreWidth-106)/capacity
+  const fraction=(t-bar.at)/((lilacGrid[currentBar]??108.19)-bar.at)
+  left=85+(bar.order-start)*w+22+(w-44)*Math.max(0,Math.min(1,fraction))
+ }
  const held=frames[index].ns.filter(n=>n.t<=t&&t<(n.up??n.e))
  const stamp=index+':'+held.map(n=>n.m).join(',')
  if(stamp!==litNotes){

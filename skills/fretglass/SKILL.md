@@ -11,3 +11,7 @@ description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴和吉�
 - 教学视频按讲解、示范、合奏分段，确认和弦板、实拍手势和左右手节奏，先低音与柱式再八度、切分、合手。read_keys.py 与 first_chart.py 只校准 BV1LL4y1T7xn。其他视频必须重新标定。音频无画面时不得称手势来自真人捕捉。
 - 音频起音和松键决定手与谱。区分踏板余音。原调首调和级数、完整等宽小节、慢放、循环、分手采样。自然拱手、贴键、同和弦保持、跨距移腕、检查指尖和关节，吉他还要校弦品和推弦。快段以分轨逐音复核。把不确定和编配建议单独标注。
 - python -X utf8 skills/fretglass/scripts/run.py build 或 check 或 wave。先确保 node server.cjs 在 127.0.0.1:48631 在线。另跑 node bandcheck.cjs 验证 Lilac 本地音轨与刷新。检查 reachcheck 的 miss、near、cross 和波形异常，不能只看退出码。手势是建议，合成音同步不证明原曲音高准确。
+
+## 按输入选择最短路径
+- 现成 MIDI / MusicXML / GP 先导入。纯钢琴用 piano，独奏电吉他用 guitar，配乐或不确定乐器用 ensemble，教学视频先 lesson 加关键帧再针对示范段用 --start 与 --duration。只有相关差异才人工复听。详细步骤看 references/workflows.md。
+- 有参考谱运行 compare 配置.json，铺底分析用 layers 分轨目录。真实入口验证用 stagecheck。优先复用已有输出，尽量只读摘要与冲突小节。没有必要对每帧调用对话模型。

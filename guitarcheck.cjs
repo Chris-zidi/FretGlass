@@ -2,6 +2,8 @@ const fs=require('fs'),{chromium}=require('playwright-core')
 const patch=fs.readFileSync('build.cjs','utf8').split('const {Midi}')[0].replace("outfile:'player.js'","outfile:'.local-work/reach-test.js'")
 const probe=`
 window.testRig=()=>{
+ const matrix=()=>[...cam.position.toArray(),...cam.quaternion.toArray()].join()
+ const startPose=matrix()
  const fmt=p=>p.toArray().map(x=>+x.toFixed(2))
  console.log('geometry',JSON.stringify(actors[0].chains.map(chain=>chain.map(j=>fmt(j.pos.clone().sub(actors[0].origin))))))
  let worst=0,miss=0,tooLong=0,near=0,cross=0,min=Infinity,maxStep=0,when={},last=[]
@@ -35,6 +37,7 @@ window.testRig=()=>{
    })
   }
  }
+ if(startPose!==matrix())throw Error("Camera moved during playback")
  return {worst,miss,tooLong,near,cross,min,maxStep,when}
 }
 `

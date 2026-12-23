@@ -111,7 +111,7 @@ function study(){
  ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&f.hit[0].review?' · 快段听辨草稿，需复核':'')
  Array.from(ui.progression.children).forEach((b,j)=>b.classList.toggle('on',changes[j][0]===c.start))
  const tuning=parts[+track.value]?.tuning?.length?parts[+track.value].tuning:[64,59,55,50,45,40]
- const start=Math.max(0,Math.min(12,low-4)),step=84,H=33+strings*24
+ const start=neckStart,step=1092/neckColumns,H=33+strings*24
  const deg=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
  ui.grade.innerHTML=red?[...new Set([0,2,4,5,7,9,11,(n.m+4)%12])].sort((a,b)=>a-b).map(d=>'<i class="'+((n.m+4)%12===d?'lit':'')+'">'+deg[d]+'</i>').join(''):''
  
@@ -119,22 +119,22 @@ function study(){
  svg+='<defs><linearGradient id="rw" x2="0" y2="1"><stop stop-color="#33231c"/><stop offset=".45" stop-color="#523b2b"/><stop offset="1" stop-color="#261a14"/></linearGradient><radialGradient id="lit"><stop stop-color="#ffbe4e" stop-opacity=".86"/><stop offset="1" stop-color="#ffb34d" stop-opacity="0"/></radialGradient></defs><rect x="2" y="23" width="1126" height="'+(H-26)+'" fill="url(#rw)" rx="5"/>'
  for(let i=0;i<64;i++)svg+='<path stroke="#150804" opacity=".19" d="M3 '+(25+i*2.25)+'q410 '+(Math.sin(i)*5)+' 1123 0"/>'
  svg+='<rect x="'+(37+(low-start)*step)+'" y="22" width="'+((high-low+1)*step)+'" height="'+(H-27)+'" fill="#48baa5" fill-opacity=".14" stroke="'+shade+'" rx="8"/>'
- for(let k=0;k<13;k++){
-  const a=79+k*step
-  svg+='<text x="'+a+'" y="16" fill="#adc6d6">'+(start+k)+'</text><path stroke="#af9f88" d="M'+(a+42)+' 26V'+(H-7)+'"/>'
+ for(let k=0;k<neckColumns;k++){
+  const a=37+(k+.5)*step
+  svg+='<text x="'+a+'" y="16" font-weight="700" fill="#e2edf8">'+(start+k)+'</text><path stroke="#af9f88" d="M'+(a+step/2)+' 26V'+(H-7)+'"/>'
  }
  for(let s=1;s<=strings;s++){
   let y=13+s*24
-  svg+='<text x="16" y="'+(y+5)+'" fill="#abc6d6">'+flat[tuning[s-1]%12]+'</text><path stroke="#d5c5a9" stroke-width="NaN" d="M37 '+y+'H1126"/>'
-  for(let k=0;k<13;k++){
-   let a=79+k*step,p=(tuning[s-1]+start+k)%12,on=f.hit.some(n=>n.s===s&&n.f===start+k)
+  svg+='<text x="16" y="'+(y+5)+'" fill="#abc6d6">'+flat[tuning[s-1]%12]+'</text><path stroke="#d5c5a9" stroke-width="1" d="M37 '+y+'H1126"/>'
+  for(let k=0;k<neckColumns;k++){
+   let a=37+(k+.5)*step,p=(tuning[s-1]+start+k)%12,on=f.hit.some(n=>n.s===s&&n.f===start+k)
    if(!on&&!c.tones.includes(p))continue
-   if(on)svg+='<circle fill="url(#lit)" r="32" cx="'+a+'" cy="'+y+'"/>'
+   if(on)svg+='<path data-fret="'+n.f+'" stroke="#ffd77c" stroke-opacity=".62" stroke-width="2" d="M'+a+' 22V'+(H-5)+'"/><circle fill="url(#lit)" r="24" cx="'+a+'" cy="'+y+'"/>'
    let fill=on?gold:p===c.root?'#e2b773':'#281e18'
    svg+='<circle cx="'+a+'" cy="'+y+'" r="12" fill="'+fill+'" stroke="'+(on?gold:'#ccb592')+'"/><text x="'+a+'" y="'+(y+4)+'" fill="'+(on||p===c.root?'#171111':'#ebd6b4')+'">'+flat[p]+'</text>'
   }
  }
- ui.neck.innerHTML=svg.replace('<svg ','<svg preserveAspectRatio="none" ')+'</svg>';ui.neck.scrollLeft=Math.max(0,(79+(n.f-start)*84)/1130*ui.neck.scrollWidth-ui.neck.clientWidth/2)
+ ui.neck.innerHTML=svg.replace('<svg ','<svg preserveAspectRatio="none" ')+'</svg>'
 }
 window.addEventListener('resize',()=>{if(frames.length)study()})
 

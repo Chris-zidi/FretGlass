@@ -1,5 +1,6 @@
 // Preserve finger assignments across sustained notes. Favor a four-fret window.
 const fingers=['空弦','食指','中指','无名指','小指']
+let neckStart=0,neckColumns=13,neckCenter=0,neckSpan=0
 function planLeft(){
  let home=1
  frames.forEach((frame,i)=>{
@@ -22,6 +23,16 @@ function planLeft(){
    taken.add(n.finger)
   }
  })
+ // One coordinate system for the whole track, including the four-fret hand window.
+ let low=24,high=0
+ for(const f of frames){
+  low=Math.min(low,f.home,...f.hit.map(n=>n.f))
+  high=Math.max(high,Math.min(24,f.home+3),...f.hit.map(n=>n.f))
+ }
+ neckColumns=Math.min(25,Math.max(13,high-low+3))
+ neckStart=Math.max(0,Math.min(25-neckColumns,Math.floor((low+high-neckColumns+1)/2)))
+ neckCenter=(fx(low)+fx(high))/2
+ neckSpan=fx(high)-fx(low)+6
 }
 const rig=new T.Group()
 world.add(rig)
@@ -86,8 +97,7 @@ function leftFrame(){
  const mix=u*u*(3-2*u)
  const mid=q=>.65*fx(q.home+1)+.35*fx(q.home+2)
  center=T.MathUtils.lerp(mid(f),mid(next),mix)
- focus=center
- if(view===1||view===3){cam.position.x+=center-orbit.target.x;orbit.target.x=center}
+
  palm.position.x=center
  thumb.position.set(center-1,-.1,-1.48);thumb.rotation.z=.27
  drawStrings(f)
@@ -111,13 +121,16 @@ function leftFrame(){
   if(from)d.ring.position.set(fx(from.f),sy(from.s)+stretch(from),.37)
  }
  if(readyHands){
-  const hand=v(center-.36,-7.52+.32*Math.sin(Math.PI*mix)+floating,.48+.26*Math.sin(Math.PI*mix)+floating)
+  const depth=q=>Math.max(0,-sy(q.hit[0]?.s??3))
+  const hand=v(center-.35,-7.18-.55*T.MathUtils.lerp(depth(f),depth(next),mix)+.14*Math.sin(Math.PI*mix)+floating,-1.92+.1*Math.sin(Math.PI*mix))
   const actor=actors[0]
   placeWrist(actor,hand,points,weights)
+  // Oppose the thumb behind the neck, away from the four fretting fingers.
+  actor.measure[0].offset.set(-1.36,3.95,.26)
   for(let i=0;i<5;i++){
    const measure=actor.measure[i],root=hand.clone().add(measure.offset)
-   const direction=i?v((i-2.5)*.16,1,.17):v(-.28,.58,-1)
-   const neutral=root.add(direction.setLength(measure.reach*(i?.88:.99)))
+   const direction=i?v((i-2.5)*.11,1,.37):v(.44,1,.08)
+   const neutral=root.add(direction.setLength(measure.reach*(i?.71:.97)))
    if(!i||!weights[i])points[i]=neutral
    else if(weights[i]<1)points[i].lerp(neutral,1-mix)
   }
@@ -131,11 +144,11 @@ function leftFrame(){
 }
 function fretLabel(i){
  const canvas=document.createElement('canvas')
- canvas.width=128;canvas.height=64
+ canvas.width=384;canvas.height=192
  const c=canvas.getContext('2d')
- c.fillStyle='#9bb6c9';c.font='500 46px Arial';c.textAlign='center';c.fillText(i,64,49)
+ c.scale(3,3);c.fillStyle='#eaf5ff';c.font='bold 49px Arial';c.textAlign='center';c.fillText(i,64,49)
  const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),transparent:true}))
- tag.position.set(fx(i),strings/2+.8,0);tag.scale.set(1.65,.825,1);base.add(tag)
+ tag.position.set(fx(i),strings*.31+.67,0);tag.scale.set(1.65,.825,1);base.add(tag)
 }
 
 

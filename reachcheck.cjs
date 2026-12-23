@@ -5,7 +5,7 @@ window.testRig=()=>{
  const fmt=p=>p.toArray().map(x=>+x.toFixed(2))
  console.log('geometry',JSON.stringify(actors[1].chains.map(chain=>chain.map(j=>fmt(j.pos.clone().sub(actors[1].origin))))))
  let worst=0,miss=0,tooLong=0,near=0,cross=0,min=Infinity,maxStep=0,when={},last=[]
- for(let s=2.69;s<end;s+=.05){
+ for(let s=frames[0].at;s<end;s+=ensemble?.02:.05){
   t=s;index=Math.max(0,frames.findLastIndex(f=>f.at<=s));pianoMotion()
   const pts=[]
   for(let h=0;h<2;h++){
@@ -47,6 +47,11 @@ new Function('require',patch)(n=>n==='fs'?proxy:require(n))
  p.on('console',m=>{if(m.text().startsWith('geometry'))console.log(m.text())})
  await p.route('**/player.js',r=>r.fulfill({path:'.local-work/reach-test.js',contentType:'text/javascript'}))
  await p.goto('http://127.0.0.1:48631/')
+ if(process.argv.includes('--lilac')){
+  await p.route('**/analysis.json',r=>r.fulfill({path:'.local-work/lilac/analysis.json',contentType:'application/json'}))
+  await p.click('#lilac')
+  await p.waitForSelector('#barAudit',{timeout:4000})
+ }
  await p.waitForTimeout(300)
  console.log(await p.evaluate(()=>testRig()))
  }finally{await b.close()}

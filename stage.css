@@ -161,3 +161,27 @@ html{scrollbar-gutter:stable}
 #band,#course{padding:9px 12px;background:#101826;border-top:2px solid #61edd5;line-height:2.4}
 #band a,#course a{color:#63ead6}#pulse{display:inline-block;min-width:12em;text-align:center}
 .show #band,.show #course{display:none}
+body:not(.keys) #stage>#cameras{position:static;padding:6px 12px;background:#101015}
+body:not(.keys) #pos{min-width:12em;font-variant-numeric:tabular-nums}
+#zone{min-width:13em;font-variant-numeric:tabular-nums}
+#neck svg{min-width:0}
+#neck text{font-weight:600}
+#bandHint{min-height:2.4em}
+#band details{margin:0;line-height:1.6}
+#band summary{cursor:pointer;color:#65edd6}
+@media(min-width:950px){
+ #study>div:first-child{display:grid;grid-template-columns:14em 16em minmax(12em,1fr) auto;gap:6px}
+ #progression{grid-column:1/-1;margin:0}
+ #detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+#study #harmony,#study #zone,#study #detail,#study #progression button{line-height:22px;white-space:nowrap}
+#study #grade{min-width:202px}
+@media(max-width:949px){
+ #study>div:first-child{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ #study #progression{grid-column:1/-1}
+ #study #detail{overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:510px){
+ #study>div:first-child{grid-template-columns:1fr}
+}
+body:not(.keys) #lesson>.row:has(#chord){display:none}

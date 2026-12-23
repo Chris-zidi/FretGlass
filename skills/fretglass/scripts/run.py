@@ -7,7 +7,7 @@ trainer=root.parent/'hotel-california-chord-trainer'/'backend'
 py=trainer/'.venv/Scripts/python.exe'
 audio=root/'.local-work/audio/Scripts/python.exe'
 parser=argparse.ArgumentParser()
-parser.add_argument('task',choices=['ensemble','inspect','piano','guitar','lesson','build','check','wave'])
+parser.add_argument('task',choices=['compare','layers','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
 parser.add_argument('source',nargs='?')
 parser.add_argument('--start',type=float,default=0)
 parser.add_argument('--duration',type=float)
@@ -17,6 +17,10 @@ task=args.task
 def run(*cmd,cwd=root):
  print('>',Path(cmd[0]).name,flush=True)
  subprocess.run(cmd,cwd=cwd,check=True)
+if task=='stagecheck':
+ for cmd in [('auditcheck.cjs',),('bandcheck.cjs',),('guitarcheck.cjs',),('reachcheck.cjs','--lilac')]:
+  run('node',*cmd)
+ sys.exit()
 if task in ('build','check','wave'):
  run('node','build.cjs')
  if task=='check':
@@ -27,10 +31,14 @@ if task in ('build','check','wave'):
   run(audio,'-X','utf8','verify.py')
  sys.exit()
 if not args.source:parser.error('source required')
+if task in ('compare','layers'):
+ run(audio,'-X','utf8',Path(__file__).with_name('review.py').resolve(),task,Path(args.source).resolve(strict=True))
+ sys.exit()
 src=args.source
 url=src.startswith(('https://','http://'))
 if not url:
  src=Path(src).resolve(strict=True)
+if args.start==0:args.start=0
 key=str(src) if url else str((src,src.stat().st_size,src.stat().st_mtime_ns))
 def folder(key):
  path=root/'.local-work/jobs'/hashlib.sha256(key.encode()).hexdigest()[:20]
@@ -46,6 +54,12 @@ if task=='inspect':
  run('ffprobe','-v','error','-show_entries','format=duration:stream=codec_name,width,height,sample_rate',src)
  sys.exit()
 if task=='ensemble':
+ receipt=folder(str((key,args.start,args.duration,'ensemble',1)))/'result.txt'
+ if receipt.exists():
+  path=Path(receipt.read_text(encoding='utf8'))
+  if all((path/name).is_file() for name in ('analysis.json','Piano.mid','mix.mp3','piano.mp3','other.mp3','guitar.mp3')):
+   print('Cached',path)
+   sys.exit()
  def process(mode,source,options):
   result=subprocess.check_output([sys.executable,'-X','utf8',__file__,mode,str(source),*options],cwd=root,encoding='utf8',errors='replace')
   return Path(result.strip().splitlines()[-1].removeprefix('Cached ')).parent/'.local-work'
@@ -57,6 +71,7 @@ if task=='ensemble':
  print('3/3 Piano stem',flush=True)
  piano=process('piano',next(stems.glob('*Piano*.wav')),[])
  run(audio,'-X','utf8',root/'ensemble.py',stems,mix,piano)
+ receipt.write_text(str(stems.parent/'ensemble'),encoding='utf8')
  sys.exit()
 job=folder(str((key,args.start,args.duration,args.lang,task,2)))
 w=job/'.local-work'
