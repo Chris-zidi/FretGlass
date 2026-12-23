@@ -152,6 +152,18 @@ function movingFinger(h,i,cx){
  }
  return rest
 }
+// Wall time keeps the resting gesture alive while the transport is paused.
+const quietHands=[0,0]
+let lastBreath=0
+function restingMotion(h,now,dt){
+ const [before,after]=pairAt(wristEvents[h])
+ const lull=smooth((t-(before?.t??-1))/.55)*smooth(((after?.t??Infinity)-t)/.32)
+ quietHands[h]+=((playing?lull:1)-quietHands[h])*(1-Math.exp(-dt*4))
+ const weight=.14+.86*quietHands[h],phase=now*1.58+h*.52+.21*Math.sin(now*.83)
+ const lift=weight*(Math.sin(phase)*.142+.032*Math.sin(phase*2.14+h))
+ const drift=weight*.071*Math.sin(phase*.74+h)
+ return {lift,drift,phase,weight}
+}
 function pianoMotion(){
  if(!piano||index<0||!plans[index])return
  for(let m=21;m<=108;m++){
@@ -166,11 +178,22 @@ function pianoMotion(){
  }
  const next=frames[index+1],u=next?smooth(1-(next.at-t)/Math.min(.32,next.at-frames[index].at)):0
  const mix=(a,b)=>a+u*(b-a)
+ const now=performance.now()/1000,dt=Math.min(.1,now-lastBreath)
+ lastBreath=now
  const centers=plans[index].map((x,h)=>mix(x,plans[index+1]?.[h]??x))
  ;[focus,rightX]=centers
  for(let h=0;h<2;h++){
   const cx=centers[h],dir=h?1:-1
-  const targets=spread.map((_,i)=>movingFinger(h,i,cx))
+  const breath=restingMotion(h,now,dt)
+  const targets=spread.map((_,i)=>{
+   const p=movingFinger(h,i,cx)
+   const free=smooth((p.z-1.01)/.22)
+   const flutter=breath.weight*.045*Math.sin(breath.phase*1.22+i*.66)
+   p.x+=free*breath.drift
+   p.y+=free*(breath.lift*.65+flutter)
+   p.z+=free*(breath.lift*.49+flutter)
+   return p
+  })
   // Spread only airborne fingers. A fingertip on a key is an immovable anchor.
   for(let pass=0;pass<3;pass++)for(let i=1;i<5;i++){
    const left=targets[i-1],right=targets[i]
@@ -184,7 +207,7 @@ function pianoMotion(){
   // Move the wrist with black-key reaches, never with a hovering finger.
   const reach=Math.max(0,...targets.map(p=>smooth((p.y+.95)/1.5)*smooth((1.25-p.z)/.28)))
   const lift=wristHeight(h)
-  articulate(h+1,v(cx+.1*dir,-7.35+reach*.46-.56*lift,1.38+reach*.11+lift),targets)
+  articulate(h+1,v(cx+.1*dir+breath.drift,-7.35+reach*.46-.56*lift+.82*breath.lift,1.38+reach*.11+lift+breath.lift),targets)
  }
  const aim=view===1?focus:view===2?rightX:mix(cameraPath[index],cameraPath[index+1]??cameraPath[index])
  const delta=aim-orbit.target.x

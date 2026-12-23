@@ -124,3 +124,15 @@ html{scrollbar-gutter:stable}
 #keyTools #listenHands [data-hand="1"][aria-pressed=true]{background:#322443;color:#d1adff;border-color:#8a60b4}
 #mix:disabled{color:#b3c3d6;opacity:1}
 @media(max-width:760px){#listenHands{margin-left:0;padding-left:0;border:0}}
+
+.keys #bars,#bars button{height:96px}
+#bars button{flex-wrap:wrap;align-content:center;row-gap:2px}
+#bars button .listenCue{flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:12px;color:#d2dae7;font:14px/24px system-ui}
+.listenCue b{color:#c9b4ff;font-weight:650}
+[data-tone=home] .listenCue b{color:#87f0da}
+[data-tone=pull] .listenCue b{color:#ffd081}
+[data-tone=away] .listenCue b{color:#96ccff}
+.listenCue em{font:600 14px system-ui;color:#afbdd2}
+#bars button.now .listenCue{color:#effffb}
+@media(max-width:520px){#bars button .listenCue{gap:6px;font-size:12px}.listenCue em{font-size:12px}}
+@media(max-width:350px){.listenCue em{display:none}}

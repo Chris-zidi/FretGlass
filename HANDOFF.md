@@ -23,3 +23,6 @@ show.js 统一处理普通和全屏空格键。运行 node practicecheck.cjs 回
 
 ## 等宽小节、分手试听和 BTC
 先读本节。D:\项目库\1. Tool\FretGlass，http://127.0.0.1:48631/。node build.cjs 后跑 node barcheck.cjs、node keycheck.cjs、node practicecheck.cjs 和 node motioncheck.cjs。trainer_chords.py 调用相邻 hotel-california-chord-trainer/backend/.venv/Scripts/python.exe -B 执行，读取 .local-work/small.wav，生成 small-chords.json。harmony.js 仅为内置钢琴录音使用时间重叠投票，导入谱不套用。需要更新时手动重跑识别并构建。solo.js、clock.js 的 heardHand 只过滤音频；不改变指法。piano.js 同一布局计算谱面和和弦栏。
+
+## 和声听感与暂停手势
+先看 harmony.js 的 colorBars 以及 motion.js 的 restingMotion。node build.cjs 后在 http://127.0.0.1:48631/ 跑 node barcheck.cjs、node motioncheck.cjs、node keycheck.cjs，听第 15–18 小节。静止按键不可随腕移位。

@@ -142,6 +142,7 @@ function analyzeBars(){
  barOrder=[...barMap.values()]
  for(const select of [ui.barFrom,ui.barTo])select.replaceChildren(...barOrder.map(b=>new Option('第 '+b.bar+' 小节',b.bar)))
  barOrder.forEach((b,i)=>estimateBar(b,barOrder[i+1]?.at??frames.at(-1).hit.reduce((e,n)=>Math.max(e,n.e),0)))
+ colorBars(barOrder)
 }
 function barStrip(page,barWidth,W){
  ui.bars.replaceChildren()
@@ -154,7 +155,11 @@ function barStrip(page,barWidth,W){
   number.textContent='第 '+bar+' 小节'
   name.textContent=b.name
   degree.textContent=b.degree?' · '+b.degree:''
-  button.append(number,name,degree)
+  const cue=document.createElement('div'),role=document.createElement('b'),to=document.createElement('em')
+  cue.className='listenCue';role.textContent=b.cue.role;to.textContent=b.cue.next
+  button.dataset.tone=b.cue.tone
+  cue.append(role,document.createTextNode(b.cue.feel),to)
+  button.append(number,name,degree,cue)
   button.title='第 '+bar+' 小节 · '+b.source+' · '+b.text
   button.onclick=e=>{if(!e.detail)jump(b.at)}
   ui.bars.append(button)
