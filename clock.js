@@ -27,6 +27,9 @@ function sound(ns,at){
   if(piano&&heardHand!==null&&n.h!==heardHand)continue
   const until=origin+(Math.min(n.up??n.e,B||end)-offset)/rate
   if(until<=start||until<=ctx.currentTime)continue
+  if(piano&&(heardHand!==null||ui.solo.selectedIndex||!recording)){
+   sampledPiano(n,start,until);continue
+  }
   let o=ctx.createOscillator(),g=ctx.createGain()
   o.type=piano?'sine':'triangle';o.frequency.value=440*2**((n.m-69)/12)
   if(n.bend?.length){

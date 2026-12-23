@@ -1,0 +1,107 @@
+"""Local FretGlass job runner. One cache per source, edit and language."""
+import argparse, hashlib, json, os, subprocess, sys
+from pathlib import Path
+
+root=Path(os.getenv('FRETGLASS_ROOT',r'D:\项目库\1. Tool\FretGlass'))
+trainer=root.parent/'hotel-california-chord-trainer'/'backend'
+py=trainer/'.venv/Scripts/python.exe'
+audio=root/'.local-work/audio/Scripts/python.exe'
+parser=argparse.ArgumentParser()
+parser.add_argument('task',choices=['ensemble','inspect','piano','guitar','lesson','build','check','wave'])
+parser.add_argument('source',nargs='?')
+parser.add_argument('--start',type=float,default=0)
+parser.add_argument('--duration',type=float)
+parser.add_argument('--lang')
+args=parser.parse_args()
+task=args.task
+def run(*cmd,cwd=root):
+ print('>',Path(cmd[0]).name,flush=True)
+ subprocess.run(cmd,cwd=cwd,check=True)
+if task in ('build','check','wave'):
+ run('node','build.cjs')
+ if task=='check':
+  for name in ['coursecheck','reachcheck','guitarcheck','barcheck','motioncheck']:
+   run('node',name+'.cjs')
+ if task=='wave':
+  run('node','wavecheck.cjs')
+  run(audio,'-X','utf8','verify.py')
+ sys.exit()
+if not args.source:parser.error('source required')
+src=args.source
+url=src.startswith(('https://','http://'))
+if not url:
+ src=Path(src).resolve(strict=True)
+key=str(src) if url else str((src,src.stat().st_size,src.stat().st_mtime_ns))
+def folder(key):
+ path=root/'.local-work/jobs'/hashlib.sha256(key.encode()).hexdigest()[:20]
+ path.mkdir(parents=True,exist_ok=True)
+ return path
+if url:
+ path=folder(key)
+ src=path/'source.mp4'
+ if not src.exists():
+  run('yt-dlp','--no-playlist','-f','b[ext=mp4]/bv*+ba/b','--remux-video','mp4','-o','source.%(ext)s',args.source,cwd=path)
+ if not src.exists():raise FileNotFoundError(src)
+if task=='inspect':
+ run('ffprobe','-v','error','-show_entries','format=duration:stream=codec_name,width,height,sample_rate',src)
+ sys.exit()
+if task=='ensemble':
+ def process(mode,source,options):
+  result=subprocess.check_output([sys.executable,'-X','utf8',__file__,mode,str(source),*options],cwd=root,encoding='utf8',errors='replace')
+  return Path(result.strip().splitlines()[-1].removeprefix('Cached ')).parent/'.local-work'
+ opts=(['--start',str(args.start)] if args.start else [])+(['--duration',str(args.duration)] if args.duration else [])
+ print('1/3 Demucs + Basic Pitch + BTC',flush=True)
+ stems=process('guitar',src,opts)
+ print('2/3 Piano mix',flush=True)
+ mix=process('piano',src,opts)
+ print('3/3 Piano stem',flush=True)
+ piano=process('piano',next(stems.glob('*Piano*.wav')),[])
+ run(audio,'-X','utf8',root/'ensemble.py',stems,mix,piano)
+ sys.exit()
+job=folder(str((key,args.start,args.duration,args.lang,task,2)))
+w=job/'.local-work'
+w.mkdir(exist_ok=True)
+print('Output',job,flush=True)
+out=job/('speech.txt' if task=='lesson' else 'Practice.mid')
+if out.exists() and out.stat().st_size:
+ print('Cached',out)
+ sys.exit()
+def extract(dest,*opts):
+ tmp=dest.with_name('new'+dest.suffix)
+ run('ffmpeg','-v','error','-y','-ss',str(args.start),'-i',src,*(['-t',str(args.duration)] if args.duration else []),'-vn',*opts,tmp)
+ tmp.replace(dest)
+if task=='lesson':
+ extract(w/'talk.wav','-ar','16000','-ac','1')
+ run(sys.executable,'-X','utf8',root/'lesson_speech.py',w/'talk.wav',job/'speech.tmp',*([args.lang] if args.lang else []))
+ (job/'speech.tmp').replace(out)
+else:
+ os.environ['PYTHONPATH']=str(trainer)
+ if task=='guitar':
+  extract(w/'mix.wav','-ar','44100','-ac','2')
+  import shutil
+  shutil.copyfile(root/'trainer.py',job/'trainer.py')
+  run(py,'-X','utf8','trainer.py',cwd=job)
+  import wave
+  with wave.open(str(w/'mix.wav')) as f:duration=f.getnframes()/f.getframerate()
+  if duration>10:run(py,'-X','utf8','trainer.py','btc',cwd=job)
+  else:print('BTC skipped: clip <=10s')
+ else:
+  extract(w/'small.m4a','-c:a','aac','-b:a','192k')
+  run(py,'-X','utf8',root/'transcribe_piano.py',cwd=job)
+ run(audio,'-X','utf8','-c',"""
+import json,pretty_midi as pm,sys
+guitar=sys.argv[1]=='guitar'
+a=json.load(open('.local-work/'+('bp' if guitar else 'small')+'.json'))
+notes=a['notes'] if guitar else a[0]
+if not notes:raise ValueError('No notes detected')
+m=pm.PrettyMIDI()
+track=pm.Instrument(29 if guitar else 0)
+for n in notes:
+ if n['dur']>0:track.notes.append(pm.Note(max(1,min(127,int(n['vel']))),int(n['midi']),n['start'],n['start']+n['dur']))
+m.instruments.append(track)
+m.write('Practice.tmp')
+print('notes',len(track.notes))
+""",task,cwd=job)
+ (job/'Practice.tmp').replace(out)
+print(out)
+

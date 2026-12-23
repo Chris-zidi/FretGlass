@@ -82,16 +82,17 @@ function bendDigit(d,i,root,end){
 function leftFrame(){
  if(piano||index<0)return
  const f=frames[index],next=frames[index+1]||f
- const u=playing&&next!==f?Math.max(0,Math.min(1,1-(next.at-t)/Math.min(.17,(next.at-f.at)*.62))):0
+ const u=next!==f?Math.max(0,Math.min(1,1-(next.at-t)/Math.min(.17,(next.at-f.at)*.62))):0
  const mix=u*u*(3-2*u)
  const mid=q=>.65*fx(q.home+1)+.35*fx(q.home+2)
  center=T.MathUtils.lerp(mid(f),mid(next),mix)
  focus=center
- if(view===1){cam.position.x+=center-orbit.target.x;orbit.target.x=center;orbit.update()}
+ if(view===1||view===3){cam.position.x+=center-orbit.target.x;orbit.target.x=center}
  palm.position.x=center
  thumb.position.set(center-1,-.1,-1.48);thumb.rotation.z=.27
  drawStrings(f)
- const points=[v(center-1.26,.3,-1.55)]
+ const floating=Math.sin(performance.now()*.00165)*.062
+ const points=[v(center-2.6,-1.56,-1.55)],weights=[0]
  const find=(q,i)=>q.ns.find(n=>n.finger===i+1&&n.f>0)
  for(let i=0;i<4;i++){
   const d=digits[i],n=find(f,i),m=find(next,i)
@@ -101,6 +102,7 @@ function leftFrame(){
    return note?v(fx(note.f),sy(note.s)+stretch(note),.56):v(mid(q)+(i-1.5)*1.19+.22*Math.sin(q.at+i),[.55,.94,.24,-.94][i]+.22*Math.cos(q.at+i),[1.48,1.89,2.15,1.88][i])
   }
   const end=from?target(f,from):target(f,null).lerp(target(next,m),mix)
+  weights.push(from?1:mix**3)
   if(!from&&!m)end.y+=.12*Math.sin(4*t+i)
   if(!from&&m)end.z+=Math.sin(mix*Math.PI)*.7
   let root=v(center+(i-1.5)*1.08,-3.59+[0,.29,.16,-.2][i],.33)
@@ -108,7 +110,20 @@ function leftFrame(){
   d.ring.visible=!!from;d.tip.material.color.setHex(from?0xffce72:0x87c9e7)
   if(from)d.ring.position.set(fx(from.f),sy(from.s)+stretch(from),.37)
  }
- articulate(0,v(center-.36,-7.35,.46),points)
+ if(readyHands){
+  const hand=v(center-.36,-7.52+.32*Math.sin(Math.PI*mix)+floating,.48+.26*Math.sin(Math.PI*mix)+floating)
+  const actor=actors[0]
+  placeWrist(actor,hand,points,weights)
+  for(let i=0;i<5;i++){
+   const measure=actor.measure[i],root=hand.clone().add(measure.offset)
+   const direction=i?v((i-2.5)*.16,1,.17):v(-.28,.58,-1)
+   const neutral=root.add(direction.setLength(measure.reach*(i?.88:.99)))
+   if(!i||!weights[i])points[i]=neutral
+   else if(weights[i]<1)points[i].lerp(neutral,1-mix)
+  }
+  spreadTips([{targets:points,weights,side:1}])
+  articulate(0,hand,points,weights.map(w=>+(w===1)))
+ }
  markers.forEach((mark,i)=>{
  const n=f.ns.find(n=>n.s===i+1&&n.e>t)
  mark.visible=!!n;if(n)mark.position.set(fx(n.f),sy(n.s)+stretch(n),.35)

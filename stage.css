@@ -136,3 +136,28 @@ html{scrollbar-gutter:stable}
 #bars button.now .listenCue{color:#effffb}
 @media(max-width:520px){#bars button .listenCue{gap:6px;font-size:12px}.listenCue em{font-size:12px}}
 @media(max-width:350px){.listenCue em{display:none}}
+
+#mood{display:none}
+.keys:not(.show) #mood{display:block;background:#0b1220}
+#moodZoom,#moodPlot{position:relative;height:48px;overflow:hidden}
+#moodLocal,#moodGraph,#moodWindow{position:absolute;inset:0}
+#mood svg{display:block;width:100%;height:100%}
+#moodLocal span{position:absolute;top:4px;margin-left:8px;font:600 13px/21px system-ui;padding:0 6px;background:#0b1220df;border-radius:4px}
+#moodPlot{height:80px;margin:0 14px;cursor:crosshair;border-bottom:1px solid #364359}
+#moodWindow{background:#ffffff15;border-inline:1px solid #fff8}
+#mood i{position:absolute;top:0;bottom:0;width:2px;background:white;box-shadow:0 0 7px #fff9;pointer-events:none}
+#moodTitle{display:flex;align-items:center;gap:16px;padding:7px 14px;min-height:46px;border-top:1px solid #354155}
+#moodTitle strong{color:#eef3ff;font-size:16px}
+#moodTitle span{font-size:13px}
+#moodPeak{margin-left:auto;color:#ffbb81;background:#2b211e;border-color:#634835}
+#moodSeek{position:absolute;width:1px;min-width:1px;opacity:0}
+#mood:focus-within #moodPlot{outline:1px solid #7acee0}
+@media(max-width:820px){#moodTitle span{display:none}#moodTitle{font-size:12px;gap:8px;padding-inline:6px}#moodPeak{font-size:12px;padding:4px}#moodTitle strong{font-size:13px}}
+#bars .numericDegree{font:600 16px/1.45 system-ui;color:#c3d6ef;padding:0 7px;border-radius:5px;background:#ffffff10}
+#bars .now .numericDegree{color:#a2f4df}
+.numericDegree:empty{display:none}
+#moodTicks{margin:0 14px;display:flex;justify-content:space-between;line-height:22px;font:12px/22px system-ui}
+@media(max-width:540px){#bars .numericDegree{font-size:13px;padding:0 4px}#bars button{column-gap:5px}#bars button strong{font-size:21px}}
+#band,#course{padding:9px 12px;background:#101826;border-top:2px solid #61edd5;line-height:2.4}
+#band a,#course a{color:#63ead6}#pulse{display:inline-block;min-width:12em;text-align:center}
+.show #band,.show #course{display:none}

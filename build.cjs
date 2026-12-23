@@ -1,5 +1,6 @@
 const fs=require('fs')
-require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','motion.js','hands.js','bends.js','fretting.js','solo.js','study.js','tone.js','clock.js','show.js','harmony.js','piano.js','tonality.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},loader:{".glb":"binary"},bundle:true,minify:true,outfile:'player.js'})
+require('./bank.cjs')
+require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','motion.js','geometry.js','hands.js','bends.js','fretting.js','solo.js','study.js','tone.js','sampler.js','clock.js','show.js','harmony.js','contour.js','piano.js','tonality.js','course.js','band.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},loader:{".glb":"binary"},bundle:true,minify:true,outfile:'player.js'})
 const {Midi}=require('@tonejs/midi'),m=new Midi()
 let right=m.addTrack(),left=m.addTrack()
 right.name='Right';left.name='Left'
@@ -22,4 +23,14 @@ if(fs.existsSync('.local-work/piano.mp3')){
  const audio=fs.readFileSync('.local-work/piano.mp3').toString('base64')
  const extra=fs.existsSync('.local-work/piano-c.mp3')?'window.localPianoC="data:audio/mpeg;base64,'+fs.readFileSync('.local-work/piano-c.mp3').toString('base64')+'";':''
  fs.writeFileSync('player.js',extra+'window.localPiano="data:audio/mpeg;base64,'+audio+'";'+fs.readFileSync('player.web.js','utf8'))
+}
+// Compatibility with the original local server which only allows player.js.
+// Local media must never be written to player.web.js.
+if(fs.existsSync('.local-work/lilac/analysis.json')){
+ const files={}
+ for(const f of ['analysis.json','Piano.mid','mix.mp3','piano.mp3','other.mp3','guitar.mp3']){
+  const mime=f.endsWith('json')?'application/json':f.endsWith('mid')?'audio/midi':'audio/mpeg'
+  files[f]='data:'+mime+';base64,'+fs.readFileSync('.local-work/lilac/'+f).toString('base64')
+ }
+ fs.writeFileSync('player.js','window.bandFiles='+JSON.stringify(files)+';'+fs.readFileSync('player.js','utf8'))
 }

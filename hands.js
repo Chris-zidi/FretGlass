@@ -35,32 +35,23 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
  readyHands=true
  if(index>=0){makeRig();update(true)}
 },e=>{ui.status.textContent='手部模型加载失败 '+e.message})
-function articulate(k,want,targets){
+function articulate(k,want,targets,weights){
  const actor=actors[k]
  if(!actor)return
  const {obj,wrist,chains,origin}=actor
  const mirror=k===2?-1:1
  
- const prev=actor.prev
- if(!k&&prev&&playing&&t>=prev.t&&t-prev.t<.15)want.lerp(prev.point,Math.exp(-(t-prev.t)*22))
- actor.prev={point:want.clone(),t}
+ if(!weights)weights=targets.map((p,i)=>+(i!==0&&p.z<1))
+ placeWrist(actor,want,targets,weights)
  obj.position.copy(want).sub(origin);obj.position.x*=mirror
  obj.updateWorldMatrix(true,true)
+ const paths=actor.measure.map((measure,i)=>{
+  const root=want.clone().add(measure.offset)
+  return jointPath(k,i,root,targets[i],measure)
+ })
+ clearKnuckles(paths)
  for(let i=0;i<5;i++){
-  const joints=chains[i],end=targets[i].clone();
-  const root=joints[1].pos.clone().sub(origin).add(want)
-  const thumb=i===0
-  const free=k?smooth((end.z-.99)/.18):0
-  const arc=thumb?.46:k?.43-.26*free:1.64
-  const points=[root]
-  if(!thumb){
-   let a=root.clone().lerp(end,.44),b=root.clone().lerp(end,.8)
-   a.z+=arc;b.z+=arc*.67
-   a.y+=k?.07*(1-free):.54;b.y+=k?.09*(1-free):.56
-   a.x+=(i-2.5)*(k?-.04:.14)
-   points.push(a,b)
-  }else points.push(root.clone().lerp(end,.57).add(v(k?(k===2?-1:1)*.13:-.45,k?.035:.14,k?.14:-.35)))
-  points.push(end)
+  const joints=chains[i],points=paths[i]
   // Aim each joint in parent space; retain the mesh's rest twist.
   for(let j=1;j<joints.length;j++){
    const {b,rest}=joints[j],parent=b.parent

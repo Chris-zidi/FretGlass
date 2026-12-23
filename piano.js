@@ -90,6 +90,7 @@ function pianoScore(){
   ui.staff.innerHTML=svg+'<g class="touches" pointer-events="none"/></svg>'
   litNotes=''
  }
+ syncContour(barMap.get(currentBar))
  highlightBar(frames[index].bar)
  const left=locations[index-firstFrame]
  const held=frames[index].ns.filter(n=>n.t<=t&&t<(n.up??n.e))
@@ -142,9 +143,12 @@ function analyzeBars(){
  barOrder=[...barMap.values()]
  for(const select of [ui.barFrom,ui.barTo])select.replaceChildren(...barOrder.map(b=>new Option('第 '+b.bar+' 小节',b.bar)))
  barOrder.forEach((b,i)=>estimateBar(b,barOrder[i+1]?.at??frames.at(-1).hit.reduce((e,n)=>Math.max(e,n.e),0)))
- colorBars(barOrder)
+ if(ensemble)barOrder.forEach(bandHarmony)
+ if(teaching)barOrder.forEach(courseHarmony)
+ colorBars(barOrder);buildContour()
 }
 function barStrip(page,barWidth,W){
+ pageContour(page,barWidth,W)
  ui.bars.replaceChildren()
  page.forEach((b,i)=>{
   const bar=b.bar,button=document.createElement('button')
@@ -159,7 +163,10 @@ function barStrip(page,barWidth,W){
   cue.className='listenCue';role.textContent=b.cue.role;to.textContent=b.cue.next
   button.dataset.tone=b.cue.tone
   cue.append(role,document.createTextNode(b.cue.feel),to)
-  button.append(number,name,degree,cue)
+  const rank=document.createElement('em')
+  rank.className='numericDegree'
+  if(b.degree)rank.textContent=degrees[(b.root-tonic()+12)%12].replace('♭','降')+'级'
+  button.append(number,name,degree,rank,cue)
   button.title='第 '+bar+' 小节 · '+b.source+' · '+b.text
   button.onclick=e=>{if(!e.detail)jump(b.at)}
   ui.bars.append(button)

@@ -22,10 +22,13 @@ function assignFingers(){
  for(let h=0;h<2;h++){
   const sign=h?1:-1
   let center,held=[]
-  for(const f of frames){
+  for(const [fi,f] of frames.entries()){
    const group=f.hit.filter(n=>n.h===h&&keys[n.m]).sort((a,b)=>sign*(a.m-b.m))
    if(!group.length)continue
    held=held.filter(n=>(n.touch??n.e)>f.at+.035&&!group.some(k=>k.m===n.m))
+   const nearby=frames.slice(fi+1,fi+4).filter(q=>q.at-f.at<.16).flatMap(q=>q.hit).find(n=>n.h===h&&keys[n.m])
+   const phrase=frames.slice(fi,fi+6).filter(q=>q.at-f.at<.85).flatMap(q=>q.hit).concat(held).filter(n=>n.h===h).map(n=>n.m*sign)
+   const lo=Math.min(...phrase),hi=Math.max(...phrase)
    let best=Infinity,choice=[]
    function choose(a,start){
     if(a.length<Math.min(5,group.length)){
@@ -37,7 +40,11 @@ function assignFingers(){
     let cost=offsets.reduce((s,x)=>s+(x-mean)**2,0)+.35*(mean-(center??mean))**2
     a.forEach((i,j)=>{
      if(keys[group[j].m].userData.black&&(i===0||i===4))cost+=.52
+     if(hi-lo>=10&&hi-lo<=13)cost+=1.8*(i-4*((group[j].m*sign-lo)/(hi-lo))**(teaching?1.32:1))**2
      cost+=.05*Math.abs(i-2)
+     if(nearby&&group.length===1&&Math.abs(nearby.m-group[j].m)>=8){
+      cost+=3.2*Math.abs(i-((nearby.m-group[j].m)*sign>0?0:4))
+     }
      for(const n of held)if((i+1-n.finger)*(group[j].m-n.m)*sign<=0)cost+=4
     })
     if(cost<best){best=cost;choice=a}
@@ -101,7 +108,7 @@ function planMotion(){
    const last=events.at(-1)
    const distance=last?Math.abs(plans[i][h]-last.x):0
    const strength=Math.min(1,Math.max(...hit.map(n=>n.vel??65))/100)
-   events.push({t:f.at,x:plans[i][h],release:Math.max(...hit.map(n=>n.touch??n.e)),
+   events.push({frame:f,t:f.at,x:plans[i][h],release:Math.max(...hit.map(n=>n.touch??n.e)),
     press:.095+.15*strength+.025*Math.min(3,hit.length-1),
     lift:(.14+Math.min(.39,distance*.088))*smooth((f.at-(last?.t??0))/.35)})
   })
@@ -118,8 +125,40 @@ function planMotion(){
  for(const line of travel.flat())for(let i=0;i<line.length;i++){
   const n=line[i],next=line[i+1]
   n.up=Math.min(n.touch??n.e,n.release??Infinity,next?next.t-Math.min(.115,(next.t-n.t)*.38):Infinity)
+  // Leave travel time before a leap even when a different finger plays next.
+  const events=wristEvents[n.h]
+  const e=events.find(q=>q.t>n.t)
+  if(e){
+   const distance=Math.abs(e.x-keys[n.m].position.x+(n.h?1:-1)*spread[n.finger-1])
+   if(distance>2.4)n.up=Math.min(n.up,e.t-Math.min(.42,.045+.025*distance,.65*(e.t-n.t)))
+  }
+  if(e&&e.frame.hit.some(q=>q.h===n.h&&q.finger!==n.finger)){
+   const repeated=e.frame.hit.some(q=>q.h===n.h&&q.m===n.m)
+   const limit=Math.min(.11,(e.t-n.t)*.37)
+   if(repeated||e.frame.hit.filter(q=>q.h===n.h).length>1)n.up=Math.min(n.up,e.t-limit)
+  }
   n.up=Math.max(n.t+.008,n.up)
  }
+}
+function wristPath(h){
+ const [a,b]=pairAt(wristEvents[h])
+ function knot(event){
+  if(event.pose)return event.pose
+  const targets=Array(5),weights=Array(5).fill(0)
+  for(const n of event.frame.ns){
+   if(n.h!==h||!n.finger||n.up<=event.t)continue
+   const i=n.finger-1
+   targets[i]=keyTarget(n,i,1);weights[i]=1
+  }
+  event.pose=v(event.x+(h?1:-1)*.1,-7.85,1.91)
+  placeWrist(actors[h+1],event.pose,targets,weights)
+  return event.pose
+ }
+ if(!a&&!b)return v(h?6:-6,-7.85,1.91)
+ if(!a||!b)return knot(a||b).clone()
+ const p=knot(a),q=knot(b)
+ const span=Math.min(b.t-a.t,.48,.17+.024*p.distanceTo(q))
+ return p.clone().lerp(q,smooth(1-(b.t-t)/span))
 }
 function pairAt(line){
  let a=0,b=line.length
@@ -130,27 +169,57 @@ function keyDepth(n){
  if(!n)return 0
  return smooth((t-n.t+.048)/.048)*(1-smooth((t-(n.up??n.e))/.046))
 }
-function keyTarget(n,i){
+function keyTarget(n,i,depth=keyDepth(n)){
  const m=keys[n.m],dark=m.userData.black
- return v(m.position.x,dark?.54:[-2.04,-1.26,-1.16,-1.28,-1.56][i],(dark?.99:.46)-keyDepth(n)*(dark?.13:.21))
+ return v(m.position.x,dark?(i===0?-.34:i===4?.05:.54):(teaching?[-2.54,-1.23,-1.12,-1.29,-1.85]:[-2.04,-1.26,-1.16,-1.28,-1.56])[i],(dark?.99:.46)-depth*(dark?.13:.21))
 }
-function movingFinger(h,i,cx){
- const sign=h?1:-1,[prev,next]=pairAt(travel[h][i])
- const rest=v(cx+sign*[-2.48,-1.13,.03,1.09,2.06][i],[-1.97,.21,.62,.23,-.56][i],1.23+.035*i)
- if(prev&&t<=prev.up)return keyTarget(prev,i)
- const gap=next&&prev?next.t-prev.up:Infinity
- if(gap<.43){
-  const u=smooth((t-prev.up)/gap)
-  const pos=keyTarget(prev,i).lerp(keyTarget(next,i),u)
-  pos.z+=.78*Math.sin(Math.PI*u)
-  return pos
+function hoveringTarget(h,i,root,measure,breath){
+ const dir=h?1:-1
+ // Relaxed arc over adjacent keys. Move with the palm into the black keys.
+ const target=root.clone()
+ target.x+=dir*[-.56,-.04,.03,.26,.56][i]
+ target.y+=[1.42,2.66,2.91,2.82,2.33][i]
+ const aboveBlack=smooth((target.y+1.48)/.65)
+ target.z=.77+.53*aboveBlack+.25*breath.lift+.035*breath.weight*Math.sin(breath.phase+i*.45)
+ return target
+}
+function handPose(h,wrist,breath){
+ const actor=actors[h+1]
+ const weights=[],targets=[],pre=[]
+ wrist.x+=breath.drift;wrist.y+=.72*breath.lift
+ wrist.z+=breath.lift+wristHeight(h)
+ for(let i=0;i<5;i++){
+  const [a,b]=pairAt(travel[h][i])
+  const gap=a&&b?Math.max(.001,b.t-a.up):Infinity
+  const from=a?1-smooth((t-a.up)/Math.min(.096,gap*.48)):0
+  const to=b?smooth(1-(b.t-t)/Math.min(.143,gap*.52)):0
+  weights[i]=from+to
+  const note=from>0?a:to>0?b:null
+  targets[i]=note?keyTarget(note,i):null
+  pre[i]=1-(1-weights[i])**(1/9)
  }
- if(prev&&t<prev.up+.09)return keyTarget(prev,i).lerp(rest,smooth((t-prev.up)/.09))
- if(next&&next.t-t<.25){
-  const u=smooth(1-(next.t-t)/.25)
-  rest.lerp(keyTarget(next,i),u);rest.z+=.3*Math.sin(Math.PI*u)
+ placeWrist(actor,wrist,targets,pre)
+ for(let i=0;i<5;i++){
+  const measure=actor.measure[i],root=wrist.clone().add(measure.offset)
+  const rest=hoveringTarget(h,i,root,measure,breath)
+  const [last,next]=pairAt(travel[h][i])
+  // Keep a repeated chord under the pads during the release.
+  if(last&&next&&last.m===next.m&&next.t-last.up<1.4){
+   const key=keyTarget(next,i,0)
+   key.z+=.32
+   const reach=key.distanceTo(root)/measure.reach
+   rest.lerp(key,smooth((1.08-reach)/.14))
+  }
+  // Keep resting fingertips near the key fronts even during a wide reach.
+  rest.y=Math.min(rest.y,[-2.15,-1.21,-1.08,-1.24,-1.6][i]+smooth((wrist.y+7.6)/1.8)*1.35)
+  const amount=weights[i]
+  if(amount===0)targets[i]=rest
+  else if(amount<1){
+   targets[i].lerp(rest,1-amount)
+   targets[i].z+=.29*Math.sin(Math.PI*amount)
+  }
  }
- return rest
+ return {wrist,targets,weights}
 }
 // Wall time keeps the resting gesture alive while the transport is paused.
 const quietHands=[0,0]
@@ -180,34 +249,15 @@ function pianoMotion(){
  const mix=(a,b)=>a+u*(b-a)
  const now=performance.now()/1000,dt=Math.min(.1,now-lastBreath)
  lastBreath=now
- const centers=plans[index].map((x,h)=>mix(x,plans[index+1]?.[h]??x))
- ;[focus,rightX]=centers
- for(let h=0;h<2;h++){
-  const cx=centers[h],dir=h?1:-1
-  const breath=restingMotion(h,now,dt)
-  const targets=spread.map((_,i)=>{
-   const p=movingFinger(h,i,cx)
-   const free=smooth((p.z-1.01)/.22)
-   const flutter=breath.weight*.045*Math.sin(breath.phase*1.22+i*.66)
-   p.x+=free*breath.drift
-   p.y+=free*(breath.lift*.65+flutter)
-   p.z+=free*(breath.lift*.49+flutter)
-   return p
-  })
-  // Spread only airborne fingers. A fingertip on a key is an immovable anchor.
-  for(let pass=0;pass<3;pass++)for(let i=1;i<5;i++){
-   const left=targets[i-1],right=targets[i]
-   const gap=.81-dir*(right.x-left.x)
-   if(gap<=0)continue
-   const a=smooth((left.z-1)/.22),b=smooth((right.z-1)/.22)
-   const push=Math.min(.38,gap/Math.max(1,a+b))
-   left.x-=dir*push*a;right.x+=dir*push*b
-  }
+ const wrists=[wristPath(0),wristPath(1)]
+ const separation=Math.max(0,(5.58-(wrists[1].x-wrists[0].x))/2)
+ wrists[0].x-=separation;wrists[1].x+=separation
+ focus=wrists[0].x;rightX=wrists[1].x
+ const poses=wrists.map((w,h)=>handPose(h,w,restingMotion(h,now,dt)))
+ spreadTips(poses)
+ for(const [h,{wrist,weights,targets}] of poses.entries()){
+  articulate(h+1,wrist,targets,weights.map(x=>+(x>=.99999)))
   targets.forEach((p,i)=>tips[h*5+i].copy(p))
-  // Move the wrist with black-key reaches, never with a hovering finger.
-  const reach=Math.max(0,...targets.map(p=>smooth((p.y+.95)/1.5)*smooth((1.25-p.z)/.28)))
-  const lift=wristHeight(h)
-  articulate(h+1,v(cx+.1*dir+breath.drift,-7.35+reach*.46-.56*lift+.82*breath.lift,1.38+reach*.11+lift+breath.lift),targets)
  }
  const aim=view===1?focus:view===2?rightX:mix(cameraPath[index],cameraPath[index+1]??cameraPath[index])
  const delta=aim-orbit.target.x

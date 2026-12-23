@@ -30,12 +30,13 @@ function parse(bytes,name){
 }
 function setup(){
  stop();piano=mode.selectedIndex===1
+ if(!piano)leaveCourse()
  if(!piano||ui.solo.selectedIndex)setListening(null)
  ui.listenHands.hidden=!!ui.solo.selectedIndex
  if(piano){ui.keyTools.append(ui.cameras);keyUI()}
  else ui.stage.prepend(ui.cameras)
  if(recording)ui.mix.hidden=!piano||!!ui.solo.selectedIndex
- ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
+ ui.playerView.hidden=ui.resetView.hidden=piano;ui.runLoop.hidden=!red;ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
  let ns=track.value==='all'?parts.flatMap((k,i)=>k.notes.map(n=>({...n,h:parts.length===2?1-i:n.h}))):part.notes.map(n=>({...n}))
  if(piano){
   for(const n of ns)n.h??=Number(n.m>=60)
@@ -94,7 +95,15 @@ function setup(){
   }))
   return [...empty,f]
  })
- end=ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
+ if(ensemble){
+  for(const [i,at] of lilacGrid.entries()){
+   const f=frames.find(f=>f.bar===i+1)
+   if(f&&f.at>at+.001)frames.push({at,hit:[],ns:[],bar:i+1})
+   else if(f&&!f.hit.length)f.at=at
+  }
+  frames.sort((a,b)=>a.at-b.at)
+ }
+ end=ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
  if(piano){ui.virtual.click();focus=-4;rightX=4}
@@ -117,6 +126,7 @@ function lesson(f){
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0]?.h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
  }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)+(n.bend?.length?(red?' 推弦建议':' 推弦'):'')+' '+(n.f?(fingers[n.finger]||'需横按'):'空弦')).join('　')
  ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 A♯ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 G♯ 回到 G 后如何上行到 A♯。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
+ if(red&&f.hit.some(n=>n.review))ui.info.textContent="快段候选 · 伴奏有重叠，请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
 }
 function mute(){for(let o of voices)o.stop();voices=[]}
 let current=''
@@ -130,7 +140,7 @@ function update(force=false){
  
  }
  if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
- if(piano)pianoScore();else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ if(piano){pianoScore();if(teaching)syncCourse();if(ensemble)ensembleHint()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){backing.pause();playing=false;play.textContent='▶ 播放';mute()}
@@ -160,10 +170,11 @@ ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B
 function tick(now){
  requestAnimationFrame(tick)
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
- if(playing&&!piano)leftFrame();syncFilm();presentHands()
+ if(!piano&&readyHands)leftFrame();syncFilm();presentHands()
  readLevel();r.render(world,cam)
 }
 function load(bytes,name){
+ leaveCourse()
  let input=parse(bytes,name)
  if(!input.length)throw Error('没有找到音符')
  setListening(null);ui.status.textContent='';ui.solo.selectedIndex=0;red=false;recording=false;inC=analysisMode=false;ui.tonic.value='0';ui.mix.hidden=true;parts=input;ui.song.textContent=name
@@ -185,6 +196,7 @@ ui.file.onchange=async()=>{
 }
 
 ui.love.onclick=()=>{
+ leaveCourse()
  stop();red=false;inC=analysisMode=false;selectAudio(true);ui.solo.selectedIndex=0;mode.selectedIndex=1
  parts=[{notes:small,name:'双谱表'}]
  track.replaceChildren(new Option('双谱表','0'))
@@ -236,6 +248,7 @@ ui.bars.onlostpointercapture=e=>{
 }
 
 ui.love.click();requestAnimationFrame(tick)
+if(new URLSearchParams(location.search).get('song')==='lilac')ui.lilac.click()
 
 
 

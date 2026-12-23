@@ -54,6 +54,14 @@ function build(){
  }
 }
 function camera(){
+ orbit.enabled=piano
+ cam.up.set(0,1,0)
+ if(!piano&&view===3){
+  cam.fov=42;cam.updateProjectionMatrix()
+  orbit.target.set(focus,-.8,0)
+  cam.position.set(focus+4,-12,10)
+  cam.lookAt(orbit.target);return
+ }
  cam.fov=piano?6:34
  cam.updateProjectionMatrix()
  let x=view===1?focus:view===2?(piano?rightX:24):piano?0:4
@@ -95,3 +103,36 @@ function pose(ns){
 
 
 
+
+// Rotate about camera-local axes; a spherical polar clamp would stop at the poles.
+ui.playerView.onclick=()=>{view=3;camera()}
+ui.resetView.onclick=()=>{view=1;camera()}
+ui.runLoop.onclick=()=>{
+ if(!red)return
+ ui.speed.value='0.5';A=11.46;B=15.48
+ ui.a.textContent='A 11.46';ui.b.textContent='B 15.48';jump(A)
+ if(!playing)play.click()
+}
+let orbitDrag=null
+const surface=r.domElement
+surface.addEventListener('pointerdown',e=>{
+ if(piano||e.button!==0)return
+ orbitDrag={id:e.pointerId,x:e.clientX,y:e.clientY}
+ surface.setPointerCapture(e.pointerId)
+})
+surface.addEventListener('pointermove',e=>{
+ if(piano||orbitDrag?.id!==e.pointerId)return
+ const dx=e.clientX-orbitDrag.x,dy=e.clientY-orbitDrag.y
+ orbitDrag.x=e.clientX;orbitDrag.y=e.clientY
+ const delta=new T.Quaternion().setFromEuler(new T.Euler(-dy*.008,-dx*.008,0,'YXZ'))
+ const distance=cam.position.distanceTo(orbit.target)
+ cam.quaternion.multiply(delta).normalize()
+ cam.position.set(0,0,distance).applyQuaternion(cam.quaternion).add(orbit.target)
+})
+surface.addEventListener('lostpointercapture',()=>orbitDrag=null)
+surface.addEventListener('wheel',e=>{
+ if(piano)return
+ e.preventDefault()
+ const d=T.MathUtils.clamp(cam.position.distanceTo(orbit.target)*Math.exp(e.deltaY*.001),3,150)
+ cam.position.sub(orbit.target).setLength(d).add(orbit.target)
+},{passive:false})

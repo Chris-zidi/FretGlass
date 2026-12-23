@@ -26,3 +26,7 @@ show.js 统一处理普通和全屏空格键。运行 node practicecheck.cjs 回
 
 ## 和声听感与暂停手势
 先看 harmony.js 的 colorBars 以及 motion.js 的 restingMotion。node build.cjs 后在 http://127.0.0.1:48631/ 跑 node barcheck.cjs、node motioncheck.cjs、node keycheck.cjs，听第 15–18 小节。静止按键不可随腕移位。
+
+## 当前交接 · Lilac
+D:\项目库\1. Tool\FretGlass，node server.cjs --open，http://127.0.0.1:48631/?song=lilac 。先查 node build.cjs、node bandcheck.cjs、node coursecheck.cjs 与 skills/fretglass/scripts/run.py check、wave（用 python -X utf8 运行）。旧实例读取 player.js 内嵌本地音频，新服务读取 player.web.js 和白名单音频。不能提交 player.js、.local-work 或个人录音。
+band.js 负责本曲时间锚和教学，course.js 是 First Love，motion.js 和 geometry.js 是腕轨迹与指骨，clock.js 和 sampler.js 为声音。ensemble.py 输出在独立 job。当前 .local-work/lilac 来自 jobs/4effaf8a4de67bd28cdd/ensemble，勿自动覆盖。新机器缺本地包时先用技能 ensemble 处理用户授权文件。复核小节后再发布。曲谱来源见 skills/fretglass/references/sources.md。禁止让网上谱覆盖实录时间轴。

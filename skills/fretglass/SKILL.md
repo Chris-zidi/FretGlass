@@ -1,0 +1,13 @@
+---
+name: fretglass
+description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴和吉他虚拟手、分轨合奏、乐理与节奏教学，排查琴谱音画同步时使用。
+---
+
+先按曲名、作曲者、剧名多语言检索参考谱，读 references/sources.md。核对谱面而非只看页面调名。把新增有用网站和实际验证范围写回项目及本机同名索引。不要把用户录音上传到搜索站。
+项目 D:\项目库\1. Tool\FretGlass。在该目录运行以下固定命令，其他目录用本技能 scripts/run.py 绝对路径。
+- python -X utf8 skills/fretglass/scripts/run.py inspect "音频或视频路径"
+- 同命令把 inspect 换为 piano（ByteDance 钢琴 MIDI）、guitar（Demucs 六轨、Basic Pitch、超过 10 秒时 BTC）、ensemble（完整分轨、两次钢琴对照、练习 MIDI 和证据 JSON）、lesson（Whisper small 本地口播时间轴，可加 --lang ja）。可选 --start 秒 --duration 秒，或给可公开访问的 URL。遇到登录限制请用户给本地文件，不读取 cookies。
+- 无需重复转写。按文件路径、时间、大小、片段和语言缓存到 .local-work/jobs。只回传摘要与冲突窗口，避免贴大 JSON、音频和打包 JS。新曲优先运行 ensemble 后核对生成目录，切勿覆盖内置曲。直接导入 Practice.mid 或 Piano.mid 可预览。自动命令不负责逐曲的人工校谱与教学编排。
+- 教学视频按讲解、示范、合奏分段，确认和弦板、实拍手势和左右手节奏，先低音与柱式再八度、切分、合手。read_keys.py 与 first_chart.py 只校准 BV1LL4y1T7xn。其他视频必须重新标定。音频无画面时不得称手势来自真人捕捉。
+- 音频起音和松键决定手与谱。区分踏板余音。原调首调和级数、完整等宽小节、慢放、循环、分手采样。自然拱手、贴键、同和弦保持、跨距移腕、检查指尖和关节，吉他还要校弦品和推弦。快段以分轨逐音复核。把不确定和编配建议单独标注。
+- python -X utf8 skills/fretglass/scripts/run.py build 或 check 或 wave。先确保 node server.cjs 在 127.0.0.1:48631 在线。另跑 node bandcheck.cjs 验证 Lilac 本地音轨与刷新。检查 reachcheck 的 miss、near、cross 和波形异常，不能只看退出码。手势是建议，合成音同步不证明原曲音高准确。

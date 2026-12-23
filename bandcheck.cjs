@@ -1,0 +1,36 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome'})
+ try{
+ const p=await b.newPage()
+ p.setDefaultTimeout(6000)
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message.slice(0,100)))
+ await p.addInitScript(()=>{const A=Audio;window.Audio=function(src){return window.media=new A(src)}})
+ await p.goto('http://127.0.0.1:48631/')
+ await p.goto('http://127.0.0.1:48631/?song=lilac')
+ await p.waitForSelector('#bandHint')
+ await p.reload()
+ await p.waitForSelector('#bandHint')
+ await p.click('#love')
+ await p.click('#lilac')
+ await p.waitForSelector('#bandHint')
+ console.log(await p.textContent('#status'),await p.locator('#barFrom option').count())
+ await p.click('#play')
+ for(const [i,k] of ['mix','piano','other','guitar','score'].entries()){
+  await p.selectOption('#lilacPart',{index:i})
+  await p.selectOption('#layer',k)
+  const start=+await p.inputValue('#seek')
+  await p.waitForFunction(s=>Number(document.getElementById('seek').value)>s+.18,start)
+  assert(await p.evaluate(()=>document.querySelector('#level').value>0))
+  console.log(k,start,await p.evaluate(()=>[media.readyState,document.querySelector('#level').value]))
+  assert.equal(await p.inputValue('#layer'),k)
+ }
+ await p.click('#play')
+ await p.screenshot({path:'.local-work/lilac-proof.png'})
+ const exported=await Promise.all([p.waitForEvent('download'),p.click('#bandExport')])
+ console.log(exported[0].suggestedFilename())
+ await p.click('#love');assert(await p.isHidden('#band'))
+ assert.deepEqual(errors,[])
+ }finally{await b.close()}
+})()

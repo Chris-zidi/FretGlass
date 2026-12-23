@@ -6,6 +6,7 @@ let heardHand=null,priorMix=0
 function setListening(hand){
  if(heardHand===null)priorMix=ui.mix.selectedIndex
  heardHand=hand
+ ui.mix.options[1].text=hand===null?'谱音对照':'钢琴采样'
  ui.mix.selectedIndex=hand===null?priorMix:1
  ui.mix.disabled=hand!==null
  for(const button of ui.listenHands.children){
@@ -19,7 +20,7 @@ ui.listenHands.onclick=e=>{
  setListening(value==='both'?null:Number(value))
  jump(t)
 }
-const original=()=>red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0
+const original=()=>ensemble?ensembleAudio():red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0
 function selectAudio(isPiano){
  setListening(null)
  recording=isPiano
@@ -38,6 +39,7 @@ const phrases=[
  [[177.16,75],[177.88,74],[178.43,75],[179.27,77],[179.52,75],[179.96,73],[180.23,84],[180.47,82],[181.17,84],[181.72,85],[182.03,82],[182.36,80],[183.04,75],[183.49,80],[184.17,82],[184.48,79]]
 ]
 function openRed(){
+ leaveCourse()
  stop();red=true;selectAudio(false)
  const notes=phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
   const s=m>=79?1:m>=74?2:3
@@ -68,7 +70,7 @@ function syncAudio(){
  }
  if(playing)source.play().catch(e=>{
   if(source!==backing||!playing||!original()||e.name==='AbortError')return
-  source.pause();ui.mix.selectedIndex=1
+  source.pause();if(ensemble)ui.layer.value="score";ui.mix.selectedIndex=1
   ui.status.textContent='原声不可用，已切换到谱音对照'
   jump(t)
  })

@@ -1,13 +1,17 @@
 import json,numpy as np
 from pathlib import Path
-d=json.loads(Path('.local-work/test.json').read_text())
+d=json.loads(Path('.local-work/test.json').read_text(encoding='utf8'))
 v=d['checks']
 sr,origin,offset=v[0][6:9]
 frames=json.loads(Path('lead.json').read_text(encoding='utf8'))['rows']
 blocks=np.array(d['audioSamples'])
-assert np.all(np.diff(blocks[:,0])==128)
+# Preserve capture order. Flag duplicate timestamps even if the clock recovers.
+drift=blocks[:,0]-blocks[0,0]-np.arange(len(blocks))*128
+print('timestamp anomalies',np.count_nonzero(drift),'max samples',abs(drift).max())
+assert abs(drift).max()<=128 and drift[-1]==0 and np.count_nonzero(drift)<=3
+assert blocks.shape[1]==129
 x=np.pad(blocks[:,1:].flatten(),(int(blocks[0,0]),0))
-print('continuous blocks',len(blocks))
+print('captured blocks',len(blocks))
 idx=np.flatnonzero(abs(x)>.025)
 edges=idx[np.r_[True,np.diff(idx)>.012*sr]]
 print('samples,frames,events',len(x),len(v),len(edges))

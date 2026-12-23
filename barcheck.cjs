@@ -5,15 +5,17 @@ starts.splice(16,0,{bar:17,t:42.54})
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
+ const zones=require("./piano-bank.json")
  const p=await b.newPage({viewport:{width:1440,height:960}})
- await p.addInitScript(()=>{
-  const start=OscillatorNode.prototype.start
+ await p.addInitScript(zones=>{
+  const start=AudioBufferSourceNode.prototype.start
   window.sounding=[]
-  OscillatorNode.prototype.start=function(...args){
-   window.sounding.push(Math.round(69+12*Math.log2(this.frequency.value/440)))
+  AudioBufferSourceNode.prototype.start=function(...args){
+   const z=zones.find(z=>z.rate===this.buffer.sampleRate&&z.start===Math.round(this.loopStart*z.rate))
+   window.sounding.push(Math.round(z.root-z.cents/100+12*Math.log2(this.playbackRate.value)))
    return start.apply(this,args)
   }
- })
+ },zones)
  await p.goto('http://127.0.0.1:48631/')
  const scan=()=>p.evaluate(starts=>{
   const seek=document.querySelector('#seek'),report=[]
@@ -27,6 +29,11 @@ starts.splice(16,0,{bar:17,t:42.54})
     const r=button.getBoundingClientRect()
     if(Math.abs(r.width-buttons[0].getBoundingClientRect().width)>.05||Math.abs(lines[i].getBoundingClientRect().left-r.left)>1||Math.abs(lines[i+1].getBoundingClientRect().left-r.right)>1)throw Error('staff alignment '+n.bar)
    })
+   const local=document.querySelector('#moodLocal').getBoundingClientRect()
+   if(Math.abs(local.left-buttons[0].getBoundingClientRect().left)>1||Math.abs(local.right-buttons.at(-1).getBoundingClientRect().right)>1)throw Error('curve alignment '+n.bar)
+   const expectedRank={12:'降6级',15:'4级',16:'5级',18:'1级'}
+   if(expectedRank[n.bar]&&active.querySelector('.numericDegree').textContent!==expectedRank[n.bar])throw Error('degree '+n.bar)
+   if(!document.querySelector('#moodNow').textContent.startsWith('第 '+n.bar+' /'))throw Error('curve index '+n.bar)
    const cue=active.querySelector('.listenCue')
    if(!cue?.textContent||cue.scrollWidth>cue.clientWidth+1||active.scrollHeight>active.clientHeight+1)throw Error('cue layout '+n.bar)
    const expected={15:'出去',16:'想回家',17:'悬着',18:'回家'}

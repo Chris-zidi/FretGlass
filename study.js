@@ -2,15 +2,16 @@ import lead from './lead.json'
 const changes=lead.changes,revised=lead.rows.map(n=>n.t)
 const flat='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' ')
 const shade='#60e5cf',gold='#ffd375'
-const edits=JSON.parse(localStorage.getItem('red-lead-v2')||'{}')
+const priorEdits=JSON.parse(localStorage.getItem('red-lead-v2')||'{}')
+const edits=JSON.parse(localStorage.getItem('red-lead-v3')||'{}')
 function retime(){
- parts[0].notes=ui.version.selectedIndex?phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
+ parts[0].notes=ui.version.selectedIndex===1?lead.prior.map((n,i)=>({...n,t:priorEdits[i]??n.t})):ui.version.selectedIndex===2?phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
  const s=m>=79?1:m>=74?2:3
  return {m,t:+(sec-156).toFixed(3),s,f:m-[0,64,59,55][s],bar:i+1}
  })):lead.rows.map((n,i)=>({...n,t:edits[i]??n.t}))
  parts[0].notes.forEach((n,j)=>{
   n.e=parts[0].notes[j+1]?.t??29
-  const bend=!ui.version.selectedIndex&&bends.get(revised[j])
+  const bend=ui.version.selectedIndex!==2&&bends.get(ui.version.selectedIndex?lead.prior[j].t:revised[j])
   if(bend){n.bend=bend;const delta=Math.round(Math.max(...bend.map(p=>p[1])));n.f-=delta;n.m-=delta}
  })
 }
@@ -27,7 +28,7 @@ for(const delta of [-.02,.02,0]){
   const at=delta?frames[index].at+delta:revised[index]
   if(at<0||at<=(frames[index-1]?.at??-1)+.045||at>=(frames[index+1]?.at??29)-.045)return
   edits[index]=+at.toFixed(3)
-  localStorage.setItem('red-lead-v2',JSON.stringify(edits));reloadTiming()
+  localStorage.setItem('red-lead-v3',JSON.stringify(edits));reloadTiming()
  }
  ui.adjust.append(btn)
 }
@@ -107,7 +108,7 @@ function study(){
  ui.harmony.textContent=c.name+'　'+c.tones.map(p=>flat[p]).join(' · ')
  const n=f.hit[0],role=['根音','三音','五音'][c.tones.indexOf(n.m%12)]||'和弦外音'
  ui.detail.textContent=n.bend?.length?'推弦 · '+flat[n.m%12]+' → '+flat[(n.m+Math.round(Math.max(...n.bend.map(p=>p[1]))))%12]:c.type+'　'+(red?flat[n.m%12]+' 是'+role:'')
- ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&!ui.version.selectedIndex&&[38,39].includes(index)?' · 泛音重叠，需复核':'')
+ ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&f.hit[0].review?' · 快段听辨草稿，需复核':'')
  Array.from(ui.progression.children).forEach((b,j)=>b.classList.toggle('on',changes[j][0]===c.start))
  const tuning=parts[+track.value]?.tuning?.length?parts[+track.value].tuning:[64,59,55,50,45,40]
  const start=Math.max(0,Math.min(12,low-4)),step=84,H=33+strings*24

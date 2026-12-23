@@ -8,7 +8,7 @@ const {chromium}=require('playwright-core'),fs=require('fs')
   window.audioSamples=[];window.checks=[]
   const connect=AudioNode.prototype.connect
   AudioNode.prototype.connect=function(dest,...rest){
-   if(dest===this.context.destination&&this instanceof GainNode){
+   if(dest===this.context.destination&&this instanceof AnalyserNode){
     connect.call(this,window.tap)
    }
    return connect.call(this,dest,...rest)
