@@ -1,6 +1,7 @@
 // One page contains complete onset groups; both notations use the same x coordinate.
 const ink=['#ffae68','#c599ff']
 let pageKey='',locations=[]
+const noteHeads=new Map()
 let litNotes=''
 function staffY(n){
  const step=[0,1,1,2,2,3,4,4,5,5,6,6][n.m%12]
@@ -13,7 +14,7 @@ function pianoScore(){
  const W=Math.max(740,ui.paper.clientWidth),dx=(W-106)/size
  const key=[W,first,size].join('-')
  if(pageKey!==key){
-  pageKey=key
+  noteHeads.clear();pageKey=key;barStrip(rows,dx,W)
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' 316" preserveAspectRatio="none" fill="#f2f4ff">'
   const text=(x,y,s,fs=15,col='#ecedf7',font='system-ui')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
@@ -48,6 +49,7 @@ function pianoScore(){
      if(sharp)text(x-13,y,'\ue260',31,'white','Bravura')
      const q=n.beats??1
      const xx=ys.some(z=>Math.abs(z-y)===5)?x+10:x
+     noteHeads.set(n,xx)
      text(xx,y,q>=3.8?'\ue0a2':q>=1.9?'\ue0a3':'\ue0a4',40,'white','Bravura')
      ys.push(y)
     }
@@ -64,17 +66,16 @@ function pianoScore(){
   ui.staff.innerHTML=svg+'<g class="touches" pointer-events="none"/></svg>'
   litNotes=''
  }
+ highlightBar(frames[index].bar)
  const left=locations[index-first]
  const held=frames[index].ns.filter(n=>n.t<=t&&t<(n.up??n.e))
  const stamp=index+':'+held.map(n=>n.m).join(',')
  if(stamp!==litNotes){
   litNotes=stamp
   ui.staff.querySelector('.touches').innerHTML=held.map(n=>{
-   const y=staffY(n),color=ink[n.h],carry=n.t<frames[index].at
-   const start=rows.findIndex(f=>f.hit.includes(n))
-   const from=start<0?85:locations[start]
-   const tail=carry?'<path d="M'+from+' '+y+' H'+left+'" stroke="'+color+'" stroke-width="3" opacity=".65"/>':''
-   return tail+'<circle cx="'+left+'" cy="'+y+'" r="9" stroke="'+color+'" stroke-width="2" fill="'+color+'" fill-opacity="'+(carry?.72:.18)+'"/>'
+   if(!noteHeads.has(n))return ''
+   const y=staffY(n),color=ink[n.h]
+   return '<circle cx="'+noteHeads.get(n)+'" cy="'+y+'" r="9" stroke="'+color+'" stroke-width="2" fill="'+color+'" fill-opacity=".14"/>'
   }).join('')
  }
  ui.scan.style.left=(100*left/W)+'%'
@@ -104,4 +105,56 @@ function glassHand(x,h,targets){
   oval(end.x,end.y,end.z,radius,radius,radius)
   if(targets[i])mesh(moving,new T.TorusGeometry(.35,.034,8,32),h?R:L,end.x,end.y,end.z+.2)
  }
+}
+
+const barMap=new Map()
+let shownBar=null
+function analyzeBars(){
+ barMap.clear();shownBar=null
+ for(const f of frames){
+  if(!barMap.has(f.bar))barMap.set(f.bar,{at:f.at,notes:[]})
+  barMap.get(f.bar).notes.push(...f.hit)
+ }
+ for(const b of barMap.values()){
+  const weights=Array(12).fill(0)
+  const bass=Math.min(...b.notes.map(n=>n.m))%12
+  for(const n of b.notes)weights[n.m%12]+=(n.h?1:1.35)*Math.min(1.5,.6+(n.touch??n.e)-n.t)
+  const total=weights.reduce((a,b)=>a+b)
+  let best=0
+  b.name='待定';b.text='和弦证据不足，先听最低音 '+flat[bass]+' 和旋律的关系。'
+  for(let r=0;r<12;r++)for(const [suffix,type,steps] of [
+   ['','大三和弦',[0,4,7]],['m','小三和弦',[0,3,7]],['dim','减三和弦',[0,3,6]],
+   ['7','属七和弦',[0,4,7,10]],['m7','小七和弦',[0,3,7,10]],['maj7','大七和弦',[0,4,7,11]]]){
+   const pcs=steps.map(d=>(r+d)%12)
+   if(!pcs.every(x=>weights[x]))continue
+   const coverage=pcs.reduce((a,x)=>a+weights[x],0)/total
+   const score=coverage+(r===bass?.15:0)-.09*(steps.length-3)
+   if(coverage<.56||score<=best)continue
+   best=score;b.name=flat[r]+suffix
+   b.text=type+'　'+pcs.map(x=>flat[x]).join(' · ')+'　｜　最低音 '+flat[bass]+(bass===r?' 是根音':pcs.includes(bass)?' 是和弦内音':' 可能是经过音')
+  }
+ }
+}
+function barStrip(rows,dx,W){
+ ui.bars.replaceChildren()
+ for(let i=0;i<rows.length;){
+  const bar=rows[i].bar,b=barMap.get(bar),button=document.createElement('button')
+  let j=i+1
+  while(j<rows.length&&rows[j].bar===bar)j++
+  button.style.left=100*(85+(i-.5)*dx)/W+'%'
+  button.style.width=100*(j-i)*dx/W+'%'
+  button.dataset.bar=bar
+  button.textContent=bar+'　'+b.name
+  button.title='第 '+bar+' 小节 · '+b.text
+  button.onclick=()=>jump(b.at)
+  ui.bars.append(button);i=j
+ }
+ shownBar=null
+}
+function highlightBar(bar){
+ if(shownBar===bar)return
+ shownBar=bar
+ for(const el of ui.bars.children)el.classList.toggle('now',el.dataset.bar===String(bar))
+ const b=barMap.get(bar)
+ ui.barTheory.textContent='第 '+bar+' 小节　'+b.name+'　'+b.text+'　·　整小节推测'
 }

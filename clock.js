@@ -5,7 +5,7 @@ function arm(at){
  queue=frames.findIndex(f=>f.at>=at)
  if(queue<0)queue=frames.length
  const prev=frames[queue-1]
- if(prev)sound(prev.ns.filter(n=>n.e>at),at)
+ if(prev)sound(prev.ns.filter(n=>(n.up??n.e)>at),at)
  schedule()
 }
 function schedule(){
@@ -24,7 +24,7 @@ function audible(){
 function sound(ns,at){
  const start=origin+(at-offset)/rate
  for(const n of ns){
-  const until=origin+(Math.min(n.e,B||end)-offset)/rate
+  const until=origin+(Math.min(n.up??n.e,B||end)-offset)/rate
   if(until<=start||until<=ctx.currentTime)continue
   let o=ctx.createOscillator(),g=ctx.createGain()
   o.type=piano?'sine':'triangle';o.frequency.value=440*2**((n.m-69)/12)
@@ -35,7 +35,17 @@ function sound(ns,at){
   }
   g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.075*(n.vel??80)/80,start+.002)
   g.gain.exponentialRampToValueAtTime(.001,until)
-  o.connect(g).connect(ctx.destination);o.start(start);o.stop(until);voices.push(o)
+  o.connect(g).connect(levelNode);o.start(start);o.stop(until);voices.push(o)
   o.onended=()=>voices=voices.filter(x=>x!==o)
  }
+}
+
+let levelNode
+const samples=new Float32Array(1024)
+function readLevel(){
+ if(!playing||!levelNode){if(ui.level.value)ui.level.value=0;return}
+ levelNode.getFloatTimeDomainData(samples)
+ let peak=0
+ for(const x of samples)peak=Math.max(peak,Math.abs(x))
+ ui.level.value=Math.max(ui.level.value*.85,Math.sqrt(peak))
 }

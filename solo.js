@@ -1,7 +1,15 @@
 let backing=new Audio('red-swan.mp3')
 backing.preservesPitch=true
 let red=false
-const original=()=>red&&ui.mix.selectedIndex!==1
+let recording=false
+const original=()=>red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0
+function selectAudio(isPiano){
+ recording=isPiano
+ backing.pause()
+ ui.mix.selectedIndex=0
+ ui.mix.options[2].hidden=isPiano
+ backing=new Audio(isPiano?(window.localPiano||'.local-work/piano.mp3'):'red-swan.mp3')
+}
 // Seconds in the supplied mix. Pitches approximate bends by their target.
 const phrases=[
  [[156.68,76],[156.94,80],[157.22,79],[157.43,80],[158.36,79],[159.12,80],[159.28,82],[159.73,80]],
@@ -11,7 +19,7 @@ const phrases=[
  [[177.16,75],[177.88,74],[178.43,75],[179.27,77],[179.52,75],[179.96,73],[180.23,84],[180.47,82],[181.17,84],[181.72,85],[182.03,82],[182.36,80],[183.04,75],[183.49,80],[184.17,82],[184.48,79]]
 ]
 function openRed(){
- stop();red=true
+ stop();red=true;selectAudio(false)
  const notes=phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
   const s=m>=79?1:m>=74?2:3
   return {m,t:sec-156,s,f:m-[0,64,59,55][s],bar:i+1}
@@ -24,10 +32,25 @@ function openRed(){
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.red.onclick=openRed
-ui.mix.onchange=()=>{backing.pause();backing=new Audio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');jump(t)}
+ui.mix.onchange=()=>{backing.pause();if(red)backing=new Audio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');jump(t)}
 function syncAudio(){
  if(!original())return
  backing.playbackRate=+ui.speed.value
  backing.currentTime=t
- if(playing)backing.play().catch(e=>{if(e.name!=='AbortError'){stop();ui.status.textContent='原声无法播放，请切换到谱音或检查 red-swan.mp3'}})
+ const source=backing
+ if(playing){
+  source.muted=false
+  if((location.protocol!=='file:'||source.src.startsWith('data:'))&&!source.bus){
+   try{
+    source.bus=ctx.createMediaElementSource(source)
+    source.bus.connect(levelNode)
+   }catch(e){console.warn('Direct playback',e)}
+  }
+ }
+ if(playing)source.play().catch(e=>{
+  if(source!==backing||!playing||!original()||e.name==='AbortError')return
+  source.pause();ui.mix.selectedIndex=1
+  ui.status.textContent='原声不可用，已切换到谱音对照'
+  jump(t)
+ })
 }

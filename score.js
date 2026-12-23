@@ -30,6 +30,7 @@ function parse(bytes,name){
 }
 function setup(){
  stop();piano=mode.selectedIndex===1
+ if(recording)ui.mix.hidden=!piano||!!ui.solo.selectedIndex
  ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
  let ns=track.value==='all'?parts.flatMap((k,i)=>k.notes.map(n=>({...n,h:parts.length===2?1-i:n.h}))):part.notes.map(n=>({...n}))
  if(piano&&ui.solo.selectedIndex)ns=ns.filter(n=>(n.h??Number(n.m>=60))===ui.solo.selectedIndex-1)
@@ -76,7 +77,7 @@ function setup(){
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
  if(piano){ui.virtual.click();focus=-4;rightX=4}
  ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'跟随左手'
- if(!piano)planLeft()
+ if(!piano)planLeft();else analyzeBars()
  resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
 }
 function lesson(f){
@@ -109,11 +110,14 @@ function update(force=false){
  if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
  if(piano)pianoScore();else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
-function jump(at){mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(at);syncAudio();last=performance.now();update(true)}
+function jump(at){mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 play.onclick=()=>{
  if(playing){stop();update(true);return}
- ctx??=new AudioContext();ctx.resume();playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
+ if(!ctx||ctx.state==='closed')ctx=new AudioContext()
+ if(!levelNode||levelNode.context!==ctx){levelNode=ctx.createAnalyser();levelNode.fftSize=1024;levelNode.connect(ctx.destination)}
+ ctx.resume().catch(()=>{if(!original()){stop();ui.status.textContent='音频设备未就绪，请重新点击播放'}})
+ playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
 }
 seek.oninput=()=>jump(+seek.value);ui.speed.onchange=()=>jump(t)
 ui.prev.onclick=()=>jump(frames[Math.max(0,index-1)].at)
@@ -126,12 +130,12 @@ function tick(now){
  requestAnimationFrame(tick)
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&t>=B)jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
  if(playing&&!piano)leftFrame();syncFilm();presentHands()
- r.render(world,cam)
+ readLevel();r.render(world,cam)
 }
 function load(bytes,name){
  let input=parse(bytes,name)
  if(!input.length)throw Error('没有找到音符')
- ui.status.textContent='';ui.solo.selectedIndex=0;red=false;ui.mix.hidden=true;parts=input;ui.song.textContent=name
+ ui.status.textContent='';ui.solo.selectedIndex=0;red=false;recording=false;ui.mix.hidden=true;parts=input;ui.song.textContent=name
  track.replaceChildren(...parts.map((k,i)=>new Option(k.name,i)))
  if(parts.length>1)track.add(new Option('合并声部','all'))
  mode.selectedIndex=/\.gp[345x]?$/i.test(name)?0:1
@@ -150,7 +154,7 @@ ui.file.onchange=async()=>{
 }
 
 ui.love.onclick=()=>{
- stop();red=false;ui.mix.hidden=true;ui.solo.selectedIndex=0;mode.selectedIndex=1
+ stop();red=false;selectAudio(true);ui.solo.selectedIndex=0;mode.selectedIndex=1
  parts=[{notes:small,name:'双谱表'}]
  track.replaceChildren(new Option('双谱表','0'))
  ui.song.textContent='Small Happiness · 情书'

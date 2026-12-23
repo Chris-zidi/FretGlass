@@ -1,12 +1,12 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
-const types={'index.html':'text/html; charset=utf-8','player.js':'text/javascript; charset=utf-8','stage.css':'text/css; charset=utf-8','red-swan.mp3':'audio/mpeg','lead.mp3':'audio/mpeg','node_modules/@coderline/alphatab/dist/font/Bravura.woff2':'font/woff2'}
+const types={'index.html':'text/html; charset=utf-8','player.js':'text/javascript; charset=utf-8','stage.css':'text/css; charset=utf-8','red-swan.mp3':'audio/mpeg','lead.mp3':'audio/mpeg','.local-work/piano.mp3':'audio/mpeg','node_modules/@coderline/alphatab/dist/font/Bravura.woff2':'font/woff2'}
 const app=http.createServer((req,res)=>{
  res.setHeader('Cache-Control','no-store')
  const fail=code=>{res.writeHead(code);res.end()}
  if(!['GET','HEAD'].includes(req.method))return fail(405)
  const name=req.url.split('?')[0].slice(1)||'index.html'
  if(!Object.hasOwn(types,name))return fail(404)
- const file=path.join(__dirname,name)
+ const file=path.join(__dirname,name==="player.js"?"player.web.js":name)
  fs.stat(file,(err,stat)=>{
   if(err)return fail(404)
   const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/)

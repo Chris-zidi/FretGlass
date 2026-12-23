@@ -50,15 +50,16 @@ function articulate(k,want,targets){
   const joints=chains[i],end=targets[i].clone();
   const root=joints[1].pos.clone().sub(origin).add(want)
   const thumb=i===0
-  const arc=thumb?.46:k?.86:1.64
+  const free=k?smooth((end.z-.99)/.18):0
+  const arc=thumb?.46:k?.76-.46*free:1.64
   const points=[root]
   if(!thumb){
    let a=root.clone().lerp(end,.44),b=root.clone().lerp(end,.8)
    a.z+=arc;b.z+=arc*.67
-   a.y+=k?.27:.54;b.y+=k?.38:.56
+   a.y+=k?.23*(1-free):.54;b.y+=k?.28*(1-free):.56
    a.x+=(i-2.5)*(k?-.13:.14)
    points.push(a,b)
-  }else points.push(root.clone().lerp(end,.57).add(v(k?.33:-.45,.14,k?.33:-.35)))
+  }else points.push(root.clone().lerp(end,.57).add(v(k?(k===2?-1:1)*.28:-.45,.14,k?.24:-.35)))
   points.push(end)
   // Aim each joint in parent space; retain the mesh's rest twist.
   for(let j=1;j<joints.length;j++){

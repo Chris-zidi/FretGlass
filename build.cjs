@@ -11,3 +11,10 @@ right.addNote({midi:b,time:i*2,duration:.45})
 fs.writeFileSync('Hands.mid',m.toArray())
 
 
+
+// Separate local audio from the portable build.
+fs.copyFileSync('player.js','player.web.js')
+if(fs.existsSync('.local-work/piano.mp3')){
+ const audio=fs.readFileSync('.local-work/piano.mp3').toString('base64')
+ fs.writeFileSync('player.js','window.localPiano="data:audio/mpeg;base64,'+audio+'";'+fs.readFileSync('player.web.js','utf8'))
+}

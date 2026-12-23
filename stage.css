@@ -65,3 +65,18 @@ body.show{margin:0;max-width:none;padding:0;overflow:hidden;height:100vh;backgro
 .keys #stage>.row{opacity:.16}
 .keys #stage:hover>.row{opacity:1}
 .keys #notes{font-size:13px}
+
+html{scrollbar-gutter:stable}
+#time,#pos{font-variant-numeric:tabular-nums;white-space:nowrap}
+#time{width:148px;text-align:center}
+#pos{width:168px}
+#play{width:82px;white-space:nowrap}
+#bars,#barTheory,.keys #lesson>.row,.keys #info{display:none}
+.keys #lesson{padding:0}
+.keys #bars{display:block;position:relative;height:42px;background:#101723}
+#bars button{position:absolute;top:0;height:42px;border:0;border-left:1px solid #45526a;border-radius:0;background:transparent;color:#c2cce0;white-space:nowrap;overflow:hidden;padding:0 3px;font:600 15px system-ui}
+#bars button.now,#bars button:hover{background:#17332f;color:#77f5d9;box-shadow:inset 0 2px #65edd6}
+.keys #barTheory{display:block;height:44px;padding:10px 14px;color:#e5eaf3;overflow:auto;line-height:22px}
+.keys #notes{white-space:nowrap;max-width:96%;overflow-x:auto;height:39px}
+@media(max-width:760px){.keys #barTheory{height:66px}#bars button{font-size:12px}}
+#level{width:46px;height:14px;accent-color:#65edd6}

@@ -10,3 +10,6 @@ D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 由 Chrome ap
 
 ## 当前入口与松键验证
 D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 启动 node server.cjs --open，http://127.0.0.1:48631/。结束进程后需重开。改动后 node build.cjs，再设 FRET_URL 为上述地址运行 node motioncheck.cjs。先复测 19.328 → 19.580 → 19.600 秒和回拖。arrange.py 生成 touch，motion.js 规划 up，piano.js 与 score.js 同步读取。禁止用踏板尾音驱动按键。尚待人工校对多声部。
+
+## 小节和弦谱与声音
+先读此节。node build.cjs 生成 Git 内 player.web.js 与仅本机的 player.js。后者含 .local-work/piano.mp3，切勿提交。当前旧服务读 player.js；下次桌面启动 server.cjs 将在同一 URL 读取 player.web.js 并单独提供 MP3。音频缺失时自动退到谱音。运行 node audio-smoke.cjs 测当前网址，复测第24小节。和弦在 piano.js 按小节分析。

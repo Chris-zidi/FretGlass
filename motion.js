@@ -80,9 +80,12 @@ function planMotion(){
   plans.forEach(q=>q[h]??=first)
  }
  // Precompute a steady view across surrounding phrases.
+ let stable=0
  cameraPath=plans.map((q,i)=>{
   const around=plans.slice(Math.max(0,i-10),i+11).flat()
-  return (Math.min(...around)+Math.max(...around))/2
+  const center=(Math.min(...around)+Math.max(...around))/2
+  if(!i||Math.abs(center-stable)>3)stable=center
+  return stable
  })
  for(const line of travel.flat())for(let i=0;i<line.length;i++){
   const n=line[i],next=line[i+1]
@@ -105,7 +108,7 @@ function keyTarget(n,i){
 }
 function movingFinger(h,i,cx){
  const sign=h?1:-1,[prev,next]=pairAt(travel[h][i])
- const rest=v(cx+sign*spread[i],[-2.99,-1.67,-1.29,-1.59,-2.21][i],1.17+.07*i)
+ const rest=v(cx+sign*spread[i]*1.13,[-2.45,-.36,.06,-.21,-1.04][i],1.12+.045*i)
  if(prev&&t<=prev.up)return keyTarget(prev,i)
  const gap=next&&prev?next.t-prev.up:Infinity
  if(gap<.43){
