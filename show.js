@@ -25,9 +25,15 @@ ui.show.onclick=()=>{
 }
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)leave()})
 document.addEventListener('keydown',e=>{
+ if(e.code==='Space'||e.key===' '){
+  if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target.isContentEditable||
+     e.target.matches('textarea,input:not([type=range]),audio,video'))return
+  e.preventDefault()
+  if(!e.repeat)play.click()
+  return
+ }
  if(!document.body.classList.contains('show'))return
  if(e.code==='Escape')leave()
- if(e.code==='Space'){e.preventDefault();play.click()}
  if(e.code==='ArrowRight')ui.next.click()
  if(e.code==='ArrowLeft')ui.prev.click()
 })
