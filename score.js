@@ -110,7 +110,7 @@ function setup(){
  if(piano){ui.virtual.click();focus=-4;rightX=4}
  ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'固定把位'
  if(!piano)planLeft();else analyzeBars()
- resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
+ planPractice();resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
 }
 function lesson(f){
  let label=f.hit.find(n=>n.label)?.label

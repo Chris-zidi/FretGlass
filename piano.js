@@ -183,6 +183,7 @@ function barStrip(page,barWidth,W){
 function highlightBar(bar){
  if(shownBar===bar)return
  shownBar=bar
+ showPractice(bar)
  for(const el of ui.bars.children)el.classList.toggle('now',el.dataset.bar===String(bar))
  const b=barMap.get(bar)
  ui.barTheory.textContent='第 '+bar+' 小节　'+b.name+'　'+(b.degree||'')+'　'+b.text+'　·　'+b.source+' 推测'+(analysisMode&&b.degree?'　｜　'+functionHint(b):'')

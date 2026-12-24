@@ -7,7 +7,7 @@ trainer=root.parent/'hotel-california-chord-trainer'/'backend'
 py=trainer/'.venv/Scripts/python.exe'
 audio=root/'.local-work/audio/Scripts/python.exe'
 parser=argparse.ArgumentParser()
-parser.add_argument('task',choices=['compare','layers','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
+parser.add_argument('task',choices=['preflight','golden','dual','compare','layers','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
 parser.add_argument('source',nargs='?')
 parser.add_argument('--start',type=float,default=0)
 parser.add_argument('--duration',type=float)
@@ -17,6 +17,11 @@ task=args.task
 def run(*cmd,cwd=root):
  print('>',Path(cmd[0]).name,flush=True)
  subprocess.run(cmd,cwd=cwd,check=True)
+if task=='golden':
+ run(audio,'-X','utf8',root/'golden.py')
+ run('node','reachcheck.cjs','--golden')
+ run('node','coachcheck.cjs')
+ sys.exit()
 if task=='stagecheck':
  for cmd in [('auditcheck.cjs',),('bandcheck.cjs',),('guitarcheck.cjs',),('reachcheck.cjs','--lilac')]:
   run('node',*cmd)
@@ -31,6 +36,11 @@ if task in ('build','check','wave'):
   run(audio,'-X','utf8','verify.py')
  sys.exit()
 if not args.source:parser.error('source required')
+if task=='preflight':
+ source=Path(args.source).resolve(strict=True)
+ report=root/'.local-work'/('preflight-'+hashlib.sha256(source.read_bytes()).hexdigest()[:12]+'.json')
+ run('node','preflight.cjs',source,report)
+ sys.exit()
 if task in ('compare','layers'):
  run(audio,'-X','utf8',Path(__file__).with_name('review.py').resolve(),task,Path(args.source).resolve(strict=True))
  sys.exit()
@@ -78,6 +88,25 @@ w=job/'.local-work'
 w.mkdir(exist_ok=True)
 print('Output',job,flush=True)
 out=job/('speech.txt' if task=='lesson' else 'Practice.mid')
+if task=='dual':
+ # Use the same primary predictions as piano; Transkun only runs once per clip.
+ primary=folder(str((key,args.start,args.duration,args.lang,'piano',2)))/'.local-work'
+ if not (primary/'small.json').exists():
+  opts=['--start',str(args.start)]+(['--duration',str(args.duration)] if args.duration else [])
+  if args.lang:opts+=['--lang',args.lang]
+  run(sys.executable,'-X','utf8',Path(__file__).resolve(),'piano',src,*opts)
+ import shutil
+ shutil.copyfile(primary/'small.json',w/'small.json')
+ if not (w/'small.mid').exists():
+  extract_cmd=['ffmpeg','-v','error','-y','-ss',str(args.start),'-i',src]
+  if args.duration:extract_cmd+=['-t',str(args.duration)]
+  run(*extract_cmd,'-vn','-ac','1','-ar','44100',w/'small.wav')
+  tk=trainer.parent/'ai_transcription_lab/envs/transkun-venv/Scripts/transkun.exe'
+  run(tk,w/'small.wav',w/'pending.mid','--device',os.getenv('FRETGLASS_DEVICE','cuda'))
+  (w/'pending.mid').replace(w/'small.mid')
+ run(audio,'-X','utf8',root/'arrange.py','--practice',cwd=job)
+ print(job/'practice.json')
+ sys.exit()
 if out.exists() and out.stat().st_size:
  print('Cached',out)
  sys.exit()

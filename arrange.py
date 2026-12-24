@@ -1,6 +1,12 @@
 """Prepare a performance MIDI and a separately quantized two-staff reading edition."""
 from pathlib import Path
 import json,pretty_midi as pm,numpy as np,xml.etree.ElementTree as ET
+import argparse
+parser=argparse.ArgumentParser()
+parser.add_argument('--practice',action='store_true',help='Isolated new-song output, no inherited title or key')
+parser.add_argument('--tempo',type=float,default=112)
+args=parser.parse_args()
+title='Practice' if args.practice else 'Small Happiness'
 notes,pedals=json.loads(Path('.local-work/small.json').read_text())
 tk=[n for inst in pm.PrettyMIDI('.local-work/small.mid').instruments for n in inst.notes]
 groups=[]
@@ -10,7 +16,7 @@ for n in notes:
  if not groups or n['start']-groups[-1][0]['start']>.062:groups.append([])
  groups[-1].append(n)
 starts=[float(np.median([n['start'] for n in g])) for g in groups]
-track=pm.PrettyMIDI(initial_tempo=112)
+track=pm.PrettyMIDI(initial_tempo=args.tempo)
 track.instruments=[pm.Instrument(0,name=name) for name in ['Right','Left']]
 result=[];tick=0;blocks=[]
 for j,g in enumerate(groups):
@@ -56,24 +62,25 @@ for group in reversed(groups):
   n['touch']=round(n['t']+max(.008,contact),3)
   n['beats']=max(.25,round(n['beats']*contact/duration*4)/4)
  for n in chord:following[n['h']]=n['t']
-track.write('Small Happiness.mid')
-Path('small.json').write_text(json.dumps(result,separators=(',',':')))
+track.write(title+'.mid')
+Path('practice.json' if args.practice else 'small.json').write_text(json.dumps(result,separators=(',',':')))
 def tag(p,k,v=None,**kw):
  e=ET.SubElement(p,k,kw)
  if v is not None:e.text=str(v)
  return e
 root=ET.Element('score-partwise',version='4.0')
-tag(tag(root,'work'),'work-title','Small Happiness · Love Letter (transcription draft)')
+tag(tag(root,'work'),'work-title','Practice (estimated 4/4)' if args.practice else 'Small Happiness · Love Letter (transcription draft)')
 tag(tag(tag(root,'part-list'),'score-part',id='P1'),'part-name','Piano')
 part=tag(root,'part',id='P1')
 for b in range(tick//16+1):
  measure=tag(part,'measure',number=str(b+1))
  if b==0:
-  a=tag(measure,'attributes');tag(a,'divisions',4);tag(tag(a,'key'),'fifths',-2)
+  a=tag(measure,'attributes');tag(a,'divisions',4)
+  if not args.practice:tag(tag(a,'key'),'fifths',-2)
   ts=tag(a,'time');tag(ts,'beats',4);tag(ts,'beat-type',4);tag(a,'staves',2)
   for num,sign,line in [('1','G',2),('2','F',4)]:
    c=tag(a,'clef',number=num);tag(c,'sign',sign);tag(c,'line',line)
-  tag(measure,'sound',tempo='112')
+  tag(measure,'sound',tempo=f'{args.tempo:g}')
  for h in [1,0]:
   if not h:tag(tag(measure,'backup'),'duration',16)
   events={a%16:g[h] for a,g in blocks if a//16==b and g[h]}
@@ -99,5 +106,5 @@ for b in range(tick//16+1):
       if remaining!=e-s:tag(notation,'tied',type='stop')
       if remaining>d:tag(notation,'tied',type='start')
     remaining-=d
-ET.ElementTree(root).write('Small Happiness.musicxml',encoding='UTF-8',xml_declaration=True)
+ET.ElementTree(root).write(title+'.musicxml',encoding='UTF-8',xml_declaration=True)
 print(len(result),len(groups),tick//16+1,starts[-1])

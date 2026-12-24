@@ -1,0 +1,25 @@
+{
+  "revision": "37293853de981a1e1539a6f99af5c73cf32677ef",
+  "files": {
+    "small.json": "5549a6bc1c4f4575df4548497a684a1683d4daa887b5d847e490a35c8400277c",
+    "small-chords.json": "b74dca96ffdbc874e3921fd4ca2f7dfbc2b9943318cd99f5b7239d672c17bc49",
+    "Small Happiness.mid": "54730f23fb6443bbac2350b91edd322d196c1cf7238a026b7de2066dcd9d0c0a",
+    "Small Happiness.musicxml": "a6440f07b75c489a673e8d932e3c44eaa3e9de793776f9bca1379baee411c2a7",
+    "index.html": "65b277eaa00cb642ec411e9ffb5ebe5a4068467c7984eb843ac864e50ed9c516",
+    "stage.css": "c33b21009d35d026b8250ac3a2b504cd763a9d8ee3fbacb5f33afe3f193874c8",
+    "player.js": "cf52868cec574f7ce425f99eff79459dac30215858bb0e88af6dc080486a9bc8",
+    "server.cjs": "5de56e068c695dc8e2af23abd9c98f36472350d38ae8f93ef3d68f6b32c4e8e6",
+    "player.web.js": "a5647b4055c5523a0b0c5b002fb55e4d94926e80734b62bbdfe122e2ba7ce6db",
+    "node_modules/@coderline/alphatab/dist/font/Bravura.woff2": "181e0e7c4889f9ad57dde0a11988fa61b941617aa499ecdb9dfd4713896c2b19",
+    "arrange.py": "8f51fa4765810575cd1f597f674868232573cabaf8580d1c459322f8ba605e10",
+    "transcribe_piano.py": "0d7679390fd0866812ce8e3811fb23bea34247cc3ba2c13be80f0e9f34e57b47",
+    "trainer_chords.py": "0db6e293b0a0efca5049c0f96d5ed3a66375dfc85e501ca02e322d551dd95eb2",
+    ".local-work/small.wav": "3c62b5c5cbf7e92baca0f770734abeba49be7cf2a75979be64970c0be4b7c7a6",
+    ".local-work/small.m4a": "d1eba87a76d51c6158259a80e852832fcdaccf26cb26fa49f315a6b263692dec",
+    ".local-work/small.json": "3c10740f3d3a7f5f7103ba3740b99f8194345c7cb9d8d9763a0c1626f83be881",
+    ".local-work/small.mid": "2cb060e2504c7bf96859e07e32eb226b7e602989a28db85943b9952aa0d3ecbf",
+    ".local-work/piano.mp3": "a01942c85341629ff8f20836e60eb2a4dd1a689cb9013c62f64a8bb12f7c025c",
+    ".local-work/piano-c.mp3": "0d8c73cf41b5da9c1bd05fdfc5ff82d8bf0707f6ee1a74ab46856ff09824304e"
+  },
+  "fingerprint": "e8f3b7c4a9c872de7e07df9eab10a8c790803d1bad44ccafbd81c0841a9bf0d5"
+}

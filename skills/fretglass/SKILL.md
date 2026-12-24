@@ -15,3 +15,6 @@ description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴和吉�
 ## 按输入选择最短路径
 - 现成 MIDI / MusicXML / GP 先导入。纯钢琴用 piano，独奏电吉他用 guitar，配乐或不确定乐器用 ensemble，教学视频先 lesson 加关键帧再针对示范段用 --start 与 --duration。只有相关差异才人工复听。详细步骤看 references/workflows.md。
 - 有参考谱运行 compare 配置.json，铺底分析用 layers 分轨目录。真实入口验证用 stagecheck。优先复用已有输出，尽量只读摘要与冲突小节。没有必要对每帧调用对话模型。
+
+## 钢琴练习难点
+每首钢琴曲先读 references/piano-practice.md。用户偏爱《Small Happiness》的对齐，质量优先用 dual 文件路径生成 practice.json，preflight 分手JSON路径输出难点摘要，golden 校验用户认可版本。网页自动预警，重点是双手分工转移、同手旋律与伴奏分层、交替和八度。输出候选并安排三小节练习，不以起音密度断言旋律。

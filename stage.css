@@ -185,3 +185,11 @@ body:not(.keys) #pos{min-width:12em;font-variant-numeric:tabular-nums}
  #study>div:first-child{grid-template-columns:1fr}
 }
 body:not(.keys) #lesson>.row:has(#chord){display:none}
+#coach{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#101b25;border-top:1px solid #2e5053;padding:7px 12px}
+#coach>div:first-child{height:48px;line-height:23px;overflow:auto}
+#coach>div:last-child{display:flex;gap:6px;flex-shrink:0}
+#drillTip{display:block;color:#d7e2eb}
+#drillPlay{color:#74edd5}
+#drillPick{max-width:55vw}
+@media(max-width:930px){#coach{align-items:flex-start;flex-direction:column}#coach>div:first-child{height:70px}}
+.show #coach{display:none}

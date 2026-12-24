@@ -1,6 +1,7 @@
 const fs=require('fs'),{chromium}=require('playwright-core')
 const patch=fs.readFileSync('build.cjs','utf8').split('const {Midi}')[0].replace("outfile:'player.js'","outfile:'.local-work/reach-test.js'")
 const probe=`
+window.pianoSignature=()=>frames.flatMap(f=>f.hit.map(n=>[f.bar,n.t,n.m,n.h,n.finger,+n.up.toFixed(5)]))
 window.testRig=()=>{
  const fmt=p=>p.toArray().map(x=>+x.toFixed(2))
  console.log('geometry',JSON.stringify(actors[1].chains.map(chain=>chain.map(j=>fmt(j.pos.clone().sub(actors[1].origin))))))
@@ -53,6 +54,27 @@ new Function('require',patch)(n=>n==='fs'?proxy:require(n))
   await p.waitForSelector('#barAudit',{timeout:4000})
  }
  await p.waitForTimeout(300)
- console.log(await p.evaluate(()=>testRig()))
+ const result=await p.evaluate(()=>testRig())
+ console.log(result)
+ if(process.argv.includes('--golden')){
+  const crypto=require('node:crypto'),assert=require('node:assert/strict')
+  const signature=await p.evaluate(()=>pianoSignature())
+  assert.equal(signature.length,1218)
+  const digest=crypto.createHash('sha256').update(JSON.stringify(signature)).digest('hex')
+  console.log('fingerprint',digest)
+  assert.equal(digest,require('./small-baseline.json').fingerprint)
+  assert(result.worst<=1.06501&&result.miss<.001&&!result.near&&!result.cross)
+  const saved=await b.newPage()
+  await saved.route('**/*',route=>{
+   const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
+   if(!Object.hasOwn(require('./small-baseline.json').files,file))return route.abort()
+   return route.fulfill({path:'.local-work/baselines/small-v1/'+file})
+  })
+  await saved.goto('http://127.0.0.1:48631/')
+  await saved.click('#love',{timeout:5000})
+  await saved.click('#play')
+  await saved.waitForFunction(()=>+document.querySelector('#seek').value>3&&document.querySelector('#level').value>0,null,{timeout:6500})
+  console.log('Snapshot playback OK')
+ }
  }finally{await b.close()}
 })()

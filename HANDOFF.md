@@ -33,3 +33,6 @@ band.js 负责本曲时间锚和教学，course.js 是 First Love，motion.js �
 
 ## 当前交接 · 55 小节校对版
 沿用 D:\项目库\1. Tool\FretGlass 与 http://127.0.0.1:48631/?song=lilac 。先读 skills/fretglass/references/workflows.md，再用 python -X utf8 skills/fretglass/scripts/run.py stagecheck。align_lilac.py 依赖本机 .local-work/ref-play、原始 job 和已发布的 lilac 文件夹，初版备份为 .orig。新版本 analysis.json 必须含 rows，不能直接用 ensemble 初稿覆盖。先校谱再 node build.cjs。逐小节证据表 .local-work/lilac-audit.csv。继续核 41、43、45、47 小节并听辨铺底。不要恢复逐音追踪镜头。
+
+## 当前交接 · Small Happiness 基准及难点预检
+D:\项目库\1. Tool\FretGlass，原端口 48631，node server.cjs。先读 skills/fretglass/references/piano-practice.md，再运行 python -X utf8 skills/fretglass/scripts/run.py golden。代码标签 fretglass-small-v1 指向 3729385，冻结的 19 个文件仅在 .local-work/baselines/small-v1。small-baseline.json 记录校验值。恢复时只在新目录验证副本，勿强制重置其他曲目。texture.cjs 是浏览器和命令行共用逻辑，coach.js 显示提示。dual 输出位于独立 job，preflight 读取 practice.json 或 small.json。不要重写基准以让测试通过。
