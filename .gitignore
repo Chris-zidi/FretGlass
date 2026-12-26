@@ -9,3 +9,6 @@ sync.csv
 review.csv
 wave-report.png
 /player.js
+
+/player.web.js
+/player.web.tmp

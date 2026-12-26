@@ -14,7 +14,7 @@ fs.writeFileSync('Hands.mid',m.toArray())
 
 
 // Separate local audio from the portable build.
-fs.copyFileSync('player.js','player.web.js')
+fs.copyFileSync('player.js','player.portable.js')
 if(fs.existsSync('.local-work/small.wav')&&!fs.existsSync('.local-work/piano-c.mp3')){
  const result=require('node:child_process').spawnSync('ffmpeg',['-v','error','-n','-i','.local-work/small.wav','-af','rubberband=pitch=1.1224620483:transients=crisp:pitchq=quality','-b:a','160k','.local-work/piano-c.mp3'],{windowsHide:true})
  if(result.status!==0)console.warn('C recording unavailable. Using score audio.',result.stderr?.toString())
@@ -22,10 +22,10 @@ if(fs.existsSync('.local-work/small.wav')&&!fs.existsSync('.local-work/piano-c.m
 if(fs.existsSync('.local-work/piano.mp3')){
  const audio=fs.readFileSync('.local-work/piano.mp3').toString('base64')
  const extra=fs.existsSync('.local-work/piano-c.mp3')?'window.localPianoC="data:audio/mpeg;base64,'+fs.readFileSync('.local-work/piano-c.mp3').toString('base64')+'";':''
- fs.writeFileSync('player.js',extra+'window.localPiano="data:audio/mpeg;base64,'+audio+'";'+fs.readFileSync('player.web.js','utf8'))
+ fs.writeFileSync('player.js',extra+'window.localPiano="data:audio/mpeg;base64,'+audio+'";'+fs.readFileSync('player.portable.js','utf8'))
 }
 // Compatibility with the original local server which only allows player.js.
-// Local media must never be written to player.web.js.
+// Local media must never be written to player.portable.js.
 if(fs.existsSync('.local-work/lilac/analysis.json')){
  const files={}
  for(const f of ['analysis.json','Piano.mid','mix.mp3','piano.mp3','other.mp3','guitar.mp3']){
@@ -34,3 +34,13 @@ if(fs.existsSync('.local-work/lilac/analysis.json')){
  }
  fs.writeFileSync('player.js','window.bandFiles='+JSON.stringify(files)+';'+fs.readFileSync('player.js','utf8'))
 }
+// Legacy running servers load this ignored local bundle. New servers stream files on demand.
+const localHands={}
+for(const song of ['small','lilac'])for(const hand of ['left','right','low','high'])for(const key of ['','-c']){
+ const id=song+'/'+hand+key,path='.local-work/hands/'+id+'.mp3'
+ if(fs.existsSync(path))localHands[id]='data:audio/mpeg;base64,'+fs.readFileSync(path).toString('base64')
+}
+const handAudio='window.localHands='+JSON.stringify(localHands)+';'
+fs.writeFileSync('player.web.tmp',handAudio+fs.readFileSync('player.portable.js','utf8'))
+fs.renameSync('player.web.tmp','player.web.js')
+fs.appendFileSync('player.js','\n'+handAudio)

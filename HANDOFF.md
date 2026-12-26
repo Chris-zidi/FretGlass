@@ -36,3 +36,7 @@ band.js 负责本曲时间锚和教学，course.js 是 First Love，motion.js �
 
 ## 当前交接 · Small Happiness 基准及难点预检
 D:\项目库\1. Tool\FretGlass，原端口 48631，node server.cjs。先读 skills/fretglass/references/piano-practice.md，再运行 python -X utf8 skills/fretglass/scripts/run.py golden。代码标签 fretglass-small-v1 指向 3729385，冻结的 19 个文件仅在 .local-work/baselines/small-v1。small-baseline.json 记录校验值。恢复时只在新目录验证副本，勿强制重置其他曲目。texture.cjs 是浏览器和命令行共用逻辑，coach.js 显示提示。dual 输出位于独立 job，preflight 读取 practice.json 或 small.json。不要重写基准以让测试通过。
+
+
+### 原声分离与吉他把位
+D:\项目库\1. Tool\FretGlass，node build.cjs 后 node server.cjs --open，http://127.0.0.1:48631/ 。先跑 node handaudio.cjs 和 node auditcheck.cjs。新服务按需读 player.portable.js 和本地 mp3。旧进程用含音频的 player.web.js 兼容包，禁止提交该包、player.js 和录音。生成步骤见 skills/fretglass/references/piano-practice.md。study.js 只移动亮区，保留品号坐标。

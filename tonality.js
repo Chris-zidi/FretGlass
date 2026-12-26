@@ -33,7 +33,6 @@ function switchKey(next){
  const state={at:t,running:playing,A,B,selectedBars,view,from:ui.barFrom.value,to:ui.barTo.value,a:ui.a.textContent,b:ui.b.textContent}
  stop()
  inC=next
- if(recording)backing=pianoRecording()
  setup()
  A=state.A;B=state.B;selectedBars=state.selectedBars
  ui.a.textContent=state.a;ui.b.textContent=state.b

@@ -10,3 +10,17 @@
 - 预检：按小节输出双手起音次数、同步与交替、重复支点音、跨度、可能的旋律线和不确定点。只列角色转换和代表段，先查前后各一小节，排除分手错误、踏板和和弦齐奏误判。
 - 教学：对每个难点写一条提前一小节能看懂的动作提示，再写两步练法和一个听觉验收标准。先去掉重复音哼旋律，再轻补伴奏；旋律归属存疑时给两种弹法供试听。禁止把最高音一律认作旋律。
 - 校验：比较原调与移调、单双手、起落键、实际循环入口和选段，记录新旧差异。运行 golden 和 node coachcheck.cjs，不因一首曲子听感好就把参数当作所有曲子的真值。
+
+
+### 本地原声分离
+复用已对齐的谱，按手和音区各跑一次，再构建。按音区依据附近音高聚类，手别来自谱，二者都用泛音软掩码，踏板和重音可能串音。仅本地保留音频。
+```powershell
+foreach ($mode in @('hands','pitch')) {
+  $opts = @()
+  if ($mode -eq 'pitch') { $opts = @('--pitch') }
+  .local-work/audio/Scripts/python.exe -X utf8 split_hands.py .local-work/small.m4a small.json .local-work/hands/small 2 @opts
+  .local-work/audio/Scripts/python.exe -X utf8 split_hands.py (Get-Item '.local-work/jobs/4eff*/.local-work/*Piano*.wav').FullName .local-work/lilac/analysis.json .local-work/hands/lilac 3 @opts
+}
+node build.cjs
+node handaudio.cjs
+```

@@ -118,7 +118,7 @@ html{scrollbar-gutter:stable}
 #bars button span{font-size:21px;color:inherit;font-weight:500}
 #bars button.now small{color:#91dcca}
 @media(max-width:760px){#bars button small{font-size:12px;margin-right:2px}#bars button span{font-size:17px}}
-#listenHands{display:inline-flex;gap:2px;padding-left:12px;margin-left:8px;border-left:1px solid #405063}
+#handSource{color:#76e5cf;font-size:12px}#listenHands{display:inline-flex;gap:2px;padding-left:12px;margin-left:8px;border-left:1px solid #405063}
 #keyTools #listenHands button{font-size:13px;padding:6px 9px}
 #keyTools #listenHands [data-hand="0"][aria-pressed=true]{background:#402917;color:#ffb36b;border-color:#af6a2c}
 #keyTools #listenHands [data-hand="1"][aria-pressed=true]{background:#322443;color:#d1adff;border-color:#8a60b4}

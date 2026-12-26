@@ -6,8 +6,8 @@ let heardHand=null,priorMix=0
 function setListening(hand){
  if(heardHand===null)priorMix=ui.mix.selectedIndex
  heardHand=hand
- ui.mix.options[1].text=hand===null?'谱音对照':'钢琴采样'
- ui.mix.selectedIndex=hand===null?priorMix:1
+ ui.mix.options[1].text='谱音对照'
+ ui.mix.selectedIndex=hand===null?priorMix:0
  ui.mix.disabled=hand!==null
  for(const button of ui.listenHands.children){
   button.setAttribute('aria-pressed',button.dataset.hand===String(hand??'both'))
@@ -18,9 +18,44 @@ ui.listenHands.onclick=e=>{
  if(value===undefined)return
  backing.pause()
  setListening(value==='both'?null:Number(value))
+ routeHands()
  jump(t)
 }
-const original=()=>ensemble?ensembleAudio():red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0
+ui.splitBy.onchange=()=>{
+ backing.pause()
+ routeHands()
+ jump(t)
+}
+let handTrack=false
+const tracks=new Map()
+function routeHands(){
+ handTrack=false
+ const h=heardHand??(ui.solo.selectedIndex?ui.solo.selectedIndex-1:null)
+ const supported=piano&&(recording||ensemble)
+ ui.splitBy.hidden=!supported||!!ui.solo.selectedIndex
+ const pitch=!ui.splitBy.hidden&&ui.splitBy.value==='pitch'
+ const titles=pitch?['听全音区','只听低音','只听高音']:['听双手','只听左手','只听右手']
+ Array.from(ui.listenHands.children).forEach((button,i)=>button.textContent=titles[i])
+ const stem=pitch?(h?'high':'low'):(h?'right':'left')
+ const id=supported&&h!==null?(recording?'small':'lilac')+'/'+stem+(inC?'-c':''):null
+ ui.layer.disabled=!!id
+ ui.handSource.textContent=''
+ if(!piano)return
+ ui.mix.options[0].text=recording&&inC?'C 调录音':'原声'
+ if(id){
+  backing.pause()
+  if(!tracks.has(id)&&tracks.size>=4)tracks.delete(tracks.keys().next().value)
+  if(!tracks.has(id))tracks.set(id,new Audio(window.localHands?.[id]||'.local-work/hands/'+id+'.mp3'))
+  backing=tracks.get(id)
+  backing.preservesPitch=true
+  handTrack=true
+  ui.handSource.textContent=(inC?'移调 · ':'')+(ensemble?'钢琴分轨再分离':'原录音分离')+' · '+(pitch?(h?'高音':'低音'):(h?'右手':'左手'))
+  if(recording)ui.mix.options[0].text='原声分离'
+ }else if(recording)backing=pianoRecording()
+ else if(ensemble&&ui.layer.value!=='score')backing=new Audio(bandFile(ui.layer.value+'.mp3'))
+ else if(h!==null)ui.handSource.textContent='无原录音 · 钢琴采样'
+}
+const original=()=>handTrack|| (ensemble?ensembleAudio():red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0)
 function selectAudio(isPiano){
  setListening(null)
  recording=isPiano
@@ -70,6 +105,11 @@ function syncAudio(){
  }
  if(playing)source.play().catch(e=>{
   if(source!==backing||!playing||!original()||e.name==='AbortError')return
+  if(handTrack){
+   stop();tracks.clear()
+   ui.handSource.textContent='分离录音加载失败，请切回双手'
+   return
+  }
   source.pause();if(ensemble)ui.layer.value="score";ui.mix.selectedIndex=1
   ui.status.textContent='原声不可用，已切换到谱音对照'
   jump(t)

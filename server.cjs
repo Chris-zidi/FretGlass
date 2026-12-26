@@ -3,13 +3,16 @@ const types={'index.html':'text/html; charset=utf-8','player.js':'text/javascrip
 for(const file of ['mix.mp3','piano.mp3','other.mp3','guitar.mp3','analysis.json','Piano.mid']){
  types['.local-work/lilac/'+file]=file.endsWith('.mp3')?'audio/mpeg':file.endsWith('.mid')?'audio/midi':'application/json'
 }
+for(const song of ['small','lilac'])for(const hand of ['left','right','low','high'])for(const key of ['','-c']){
+ types[`.local-work/hands/${song}/${hand}${key}.mp3`]='audio/mpeg'
+}
 const app=http.createServer((req,res)=>{
  res.setHeader('Cache-Control','no-store')
  const fail=code=>{res.writeHead(code);res.end()}
  if(!['GET','HEAD'].includes(req.method))return fail(405)
  const name=req.url.split('?')[0].slice(1)||'index.html'
  if(!Object.hasOwn(types,name))return fail(404)
- const file=path.join(__dirname,name==="player.js"?"player.web.js":name)
+ const file=path.join(__dirname,name==="player.js"?"player.portable.js":name)
  fs.stat(file,(err,stat)=>{
   if(err)return fail(404)
   const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/)

@@ -36,6 +36,7 @@ function setup(){
  if(piano){ui.keyTools.append(ui.cameras);keyUI()}
  else ui.stage.prepend(ui.cameras)
  if(recording)ui.mix.hidden=!piano||!!ui.solo.selectedIndex
+ routeHands()
  ui.playerView.hidden=ui.resetView.hidden=piano;ui.runLoop.hidden=!red;ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
  let ns=track.value==='all'?parts.flatMap((k,i)=>k.notes.map(n=>({...n,h:parts.length===2?1-i:n.h}))):part.notes.map(n=>({...n}))
  if(piano){

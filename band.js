@@ -19,8 +19,8 @@ function ensembleAudio(){
  return ensemble&&piano&&!inC&&heardHand===null&&!ui.solo.selectedIndex&&ui.layer.value!=='score'
 }
 function changeLayer(){
- backing.pause()
- if(ui.layer.value!=='score')backing=new Audio(bandFile(ui.layer.value+'.mp3'))
+ backing.pause();routeHands()
+
  jump(t)
 }
 function ensembleHint(){
@@ -33,7 +33,7 @@ function ensembleHint(){
   ui.barAudit.textContent=label
   ui.diffNotes.textContent='参考谱未匹配 '+(row.miss.map(note).join('、')||'无')+'　录音额外候选 '+(row.extra.map(note).join('、')||'无')+'　｜　匹配窗口 ±155 ms，起音中位偏差 '+(row.ms==null?'无':row.ms+' ms')
  }
- const s=inC||heardHand!==null||ui.solo.selectedIndex?'当前为钢琴采样。':ui.layer.value==='guitar'?'候选轨很弱，可能是串音，勿突然加大音量。':''
+ const s=handTrack?'钢琴原声分离，可能有串音。':inC||heardHand!==null||ui.solo.selectedIndex?'当前为钢琴采样。':ui.layer.value==='guitar'?'候选轨很弱，可能是串音，勿突然加大音量。':''
  const msg=s+(inC?'配器提示按原调标注。':'')+tip
  if(ui.bandHint.textContent!==msg)ui.bandHint.textContent=msg
 }

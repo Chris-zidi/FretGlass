@@ -116,22 +116,30 @@ function study(){
  ui.grade.innerHTML=red?[...new Set([0,2,4,5,7,9,11,(n.m+4)%12])].sort((a,b)=>a-b).map(d=>'<i class="'+((n.m+4)%12===d?'lit':'')+'">'+deg[d]+'</i>').join(''):''
  
  let svg='<svg viewBox="0 0 1130 '+H+'" width="100%" text-anchor="middle" font-size="14" font-family="system-ui">'
- svg+='<defs><linearGradient id="rw" x2="0" y2="1"><stop stop-color="#33231c"/><stop offset=".45" stop-color="#523b2b"/><stop offset="1" stop-color="#261a14"/></linearGradient><radialGradient id="lit"><stop stop-color="#ffbe4e" stop-opacity=".86"/><stop offset="1" stop-color="#ffb34d" stop-opacity="0"/></radialGradient></defs><rect x="2" y="23" width="1126" height="'+(H-26)+'" fill="url(#rw)" rx="5"/>'
- for(let i=0;i<64;i++)svg+='<path stroke="#150804" opacity=".19" d="M3 '+(25+i*2.25)+'q410 '+(Math.sin(i)*5)+' 1123 0"/>'
- svg+='<rect x="'+(37+(low-start)*step)+'" y="22" width="'+((high-low+1)*step)+'" height="'+(H-27)+'" fill="#48baa5" fill-opacity=".14" stroke="'+shade+'" rx="8"/>'
+ // Keep the board fixed. Only the playing window and attacks move.
+ const inside=k=>start+k>=low&&start+k<=high
+ const first=Math.max(low,start),last=Math.min(high,start+neckColumns-1)
+ svg+='<defs><linearGradient id="rw" x2="0" y2="1"><stop stop-color="#102727"/><stop offset="1" stop-color="#081617"/></linearGradient><radialGradient id="lit"><stop stop-color="#ffbe4e" stop-opacity=".86"/><stop offset="1" stop-color="#ffb34d" stop-opacity="0"/></radialGradient></defs><rect x="2" y="23" width="1126" height="'+(H-26)+'" fill="url(#rw)" rx="5"/>'
+ svg+='<rect data-zone="'+low+'" x="'+(37+(first-start)*step)+'" y="22" width="'+((last-first+1)*step)+'" height="'+(H-27)+'" fill="#47dab7" fill-opacity=".16" stroke="'+shade+'" rx="8"/>'
  for(let k=0;k<neckColumns;k++){
   const a=37+(k+.5)*step
-  svg+='<text x="'+a+'" y="16" font-weight="700" fill="#e2edf8">'+(start+k)+'</text><path stroke="#af9f88" d="M'+(a+step/2)+' 26V'+(H-7)+'"/>'
+  svg+='<text x="'+a+'" y="16" font-weight="700" fill="'+(inside(k)?shade:'#90a9ab')+'">'+(start+k)+'</text><path stroke="#314849" d="M'+(a+step/2)+' 26V'+(H-7)+'"/>'
  }
  for(let s=1;s<=strings;s++){
   let y=13+s*24
-  svg+='<text x="16" y="'+(y+5)+'" fill="#abc6d6">'+flat[tuning[s-1]%12]+'</text><path stroke="#d5c5a9" stroke-width="1" d="M37 '+y+'H1126"/>'
+  svg+='<text x="16" y="'+(y+5)+'" fill="#abc6d6">'+flat[tuning[s-1]%12]+'</text><path stroke="#547171" stroke-width="1" d="M37 '+y+'H1126"/>'
   for(let k=0;k<neckColumns;k++){
    let a=37+(k+.5)*step,p=(tuning[s-1]+start+k)%12,on=f.hit.some(n=>n.s===s&&n.f===start+k)
-   if(!on&&!c.tones.includes(p))continue
-   if(on)svg+='<path data-fret="'+n.f+'" stroke="#ffd77c" stroke-opacity=".62" stroke-width="2" d="M'+a+' 22V'+(H-5)+'"/><circle fill="url(#lit)" r="24" cx="'+a+'" cy="'+y+'"/>'
-   let fill=on?gold:p===c.root?'#e2b773':'#281e18'
-   svg+='<circle cx="'+a+'" cy="'+y+'" r="12" fill="'+fill+'" stroke="'+(on?gold:'#ccb592')+'"/><text x="'+a+'" y="'+(y+4)+'" fill="'+(on||p===c.root?'#171111':'#ebd6b4')+'">'+flat[p]+'</text>'
+   const chord=c.tones.includes(p),root=p===c.root
+   if(!on&&!inside(k)){
+    if(chord)svg+='<circle cx="'+a+'" cy="'+y+'" r="4" fill="#102424" stroke="#487976"/>'
+    continue
+   }
+   const scale=red&&[0,2,4,5,7,9,11].includes((p+4)%12)
+   if(!on&&!chord&&!scale)continue
+   if(on)svg+='<circle data-fret="'+(start+k)+'" fill="url(#lit)" r="22" cx="'+a+'" cy="'+y+'"/>'
+   const fill=on?gold:root?shade:'#112929',ink=on||root?'#081818':chord?'#baffed':'#98b6b4'
+   svg+='<circle cx="'+a+'" cy="'+y+'" r="'+(on?12:chord?10.8:8)+'" fill="'+fill+'" stroke="'+(on?gold:chord?shade:'none')+'"/><text x="'+a+'" y="'+(y+4)+'" font-size="'+(on?14:chord?13:11)+'" fill="'+ink+'">'+flat[p]+'</text>'
   }
  }
  ui.neck.innerHTML=svg.replace('<svg ','<svg preserveAspectRatio="none" ')+'</svg>'
