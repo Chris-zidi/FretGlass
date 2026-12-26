@@ -56,3 +56,5 @@ D:\项目库\1. Tool\FretGlass，node build.cjs 后 node server.cjs --open，htt
 钢琴手型设置在 hands.js syncLook / fitFingers，按浏览器来源保存在 fretglass.handAlpha 和 fretglass.fingerLength。node build.cjs 后运行 node handlookcheck.cjs、node reachcheck.cjs --lengths 和 node reachcheck.cjs --lengths --lilac。
 
 piano.js 固定音名与首调分行。倍速随 #cameras 放在上方。先跑 node notationcheck.cjs、node practicecheck.cjs、node barcheck.cjs，定位 Small Happiness 第 7 小节 19.043 秒。
+
+钢琴音名行不展示指法。用 node notationcheck.cjs 检查音名与悬停内容。

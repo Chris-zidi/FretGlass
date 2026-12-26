@@ -61,11 +61,10 @@ function pianoScore(){
      const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc],sharp=[1,3,6,8,10].includes(pc)
      let y=staffY(n)
      const numY=(h?42:94)-40+(notes.length-1-2*k)*Math.min(10,22/notes.length)
-     const pitch=(ensemble?names:flat)[pc],finger=['','拇','食','中','无名','小'][n.finger]||''
-     const size=Math.min(notes.length>2?12:15,Math.max(10,(dx-4)/3.5))
-     svg+='<g class="fixedPitch" data-midi="'+n.m+'"><title>'+pitch+oct+(finger?' · '+finger+'指':'')+'</title>'
-     const hint=finger&&dx>=40?'<tspan dx="4" font-size="10" fill="#99a9bf">'+finger+'</tspan>':''
-     text(x,numY,pitch+hint,size)
+     const pitch=(ensemble?names:flat)[pc]
+     const size=Math.min(notes.length>2?12:15,Math.max(10,(dx-4)/2))
+     svg+='<g class="fixedPitch" data-midi="'+n.m+'"><title>'+pitch+oct+'</title>'
+     text(x,numY,pitch,size)
      svg+='</g>'
      const top=h?150:237
      for(let z=top-10;z>=y;z-=10)line(x-10,z,x+10,z,'white')

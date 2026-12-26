@@ -13,7 +13,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  for(const [m,pitch] of [[66,'G♭'],[68,'A♭']]){
   const read=await p.evaluate(m=>[...document.querySelectorAll('#staff .fixedPitch')].filter(n=>+n.dataset.midi===m).map(n=>[n.querySelector('text').textContent,n.querySelector('title').textContent]),m)
   console.log(read)
-  assert(read.length&&read.every(r=>r[0].startsWith(pitch)))
+  assert(read.length&&read.every(r=>r[0]===pitch&&r[1]===pitch+'4'))
   assert((await p.locator('.movableDegree[data-midi="'+m+'"] text').allTextContents()).every(x=>x==='♭6'))
   if(m===66)await p.click('#cKey')
  }
