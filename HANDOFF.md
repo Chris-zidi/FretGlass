@@ -60,3 +60,5 @@ piano.js 固定音名与首调分行。倍速随 #cameras 放在上方。先跑 
 钢琴音名行不展示指法。用 node notationcheck.cjs 检查音名与悬停内容。
 
 右手首调列在 piano.js 按 MIDI 音高竖排。node notationcheck.cjs 检查第 8 小节双音，node barcheck.cjs 检查全曲。
+
+keycheck.cjs 同时接受旧版内嵌 base64 音频与新服务按需 URL（.local-work/piano.mp3、piano-c.mp3）。iPad 触控适配先读 HANDOFF 的 iPad 小节。
