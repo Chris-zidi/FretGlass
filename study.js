@@ -49,6 +49,8 @@ function contextAt(at){
 }
 let old='',pixels=215
 function resetStudy(){
+ pixels=red?440:215
+ scanMotifs()
  old=''
  ui.study.hidden=piano;ui.timing.hidden=!red||piano
  ui.adjust.hidden=!!ui.version.selectedIndex
@@ -77,6 +79,7 @@ function drawTab(){
   g.fillStyle='#304453';g.fillRect(x(j),21,1,h-21);g.fillStyle='#91a9bc';if(!red||!changes.some(([a])=>Math.abs(a-j)<.22))g.fillText(j+'s',x(j),16)
  }
  if(red)for(const [at,,name] of changes){g.fillStyle=shade;g.fillRect(x(at),19,2,h-19);g.fillText(name,x(at)+19,15)}
+ drawMotifs(g,x,w)
  for(let i=index;i>=0&&(i===index||x(frames[i].at)>-80);i--)draw(i)
  for(let i=index+1;i<frames.length&&x(frames[i].at)<w+20;i++)draw(i)
  function draw(i){
@@ -118,6 +121,11 @@ function gripGuide(frame,c,tuning){
   return flat[pc]+' · '+(c.tones.includes(pc)?roles[(pc-c.root+12)%12]:'和弦外音')
  }
  const info=notes.map(label).join(' / ')
+ put('playedName',notes.map(n=>flat[n.m%12]).join('·'))
+ document.getElementById('rootKey').hidden=c.root==null
+ document.getElementById('scaleKey').hidden=!red
+ put('rootName',flat[c.root]||'')
+ put('toneNames',c.tones.filter(pc=>pc!==c.root).map(pc=>flat[pc]).join('·'))
  put('interval',info)
  document.getElementById('interval').title=info
  // Prefer a complete compact voicing on adjacent strings near the hand.
@@ -159,6 +167,7 @@ function study(){
  let f=frames[index],c=contextAt(t),id=index+'-'+c.start
  if(old===id)return
  old=id
+ markMotif()
  let low=Math.min(f.home,...f.hit.map(n=>n.f)),high=Math.max(Math.min(24,f.home+3),...f.hit.map(n=>n.f))
  ui.zone.textContent=(low?'第 '+low+' 把位':'开放把位')+'　'+low+' – '+high+' 品'
  ui.harmony.textContent=c.name+'　'+c.tones.map(p=>flat[p]).join(' · ')

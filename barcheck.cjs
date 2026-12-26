@@ -50,7 +50,7 @@ starts.splice(16,0,{bar:17,t:42.54})
  console.log(report.filter(r=>[8,10,15,34,46,48,53,77,88,92,104,109].includes(r[0])))
  await p.setViewportSize({width:640,height:850});await scan()
  await p.setViewportSize({width:1440,height:960})
- await p.selectOption('#speed','0.25')
+ await p.fill('#speed','0.25')
  for(const [h,want] of [[0,[58]],[1,[70,74]]]){
   await p.click('[data-hand="'+h+'"]')
   await p.evaluate(()=>{const e=document.querySelector('#seek');e.value=2.682;e.dispatchEvent(new Event('input'));sounding.length=0})

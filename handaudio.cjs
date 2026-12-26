@@ -16,8 +16,10 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   for(const song of ['small','lilac']){
    await p.click(song==='small'?'#love':'#lilac')
    if(song==='lilac')await p.waitForSelector('#bandHint')
-   await p.selectOption('#speed','0.5')
-   if(process.argv.includes('--clean'))await p.selectOption('#isolation','-clean')
+   await p.fill('#speed','0.5')
+   await p.click('[data-hand="0"]')
+   await p.selectOption('#isolation',process.argv.includes('--clean')?'-clean':'')
+   await p.click('[data-hand=both]')
    await p.click('#play')
    for(const split of ['hands','pitch']){
    await p.selectOption('#splitBy',split)

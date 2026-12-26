@@ -23,17 +23,27 @@ function jointPath(k,i,root,tip,measure){
  const a=lengths[0]*scale,b=reach*scale-a
  const d=T.MathUtils.clamp(distance,Math.abs(a-b)+.001,a+b-.00001)
  tip.copy(root).addScaledVector(axis,d)
- const x=(d*d+a*a-b*b)/(2*d)
+ // Split piano flexion between both joints instead of a single hinge.
+ const curved=k>0&&i>=1&&i<=3&&lengths.length===3
+ const distal=curved?Math.min(.68,1.45*Math.sqrt(Math.max(0,1-d/(a+b)))):0
+ const tail=curved?Math.sqrt(b*b-2*lengths[1]*lengths[2]*scale*scale*(1-Math.cos(distal))):b
+ const x=(d*d+a*a-tail*tail)/(2*d)
  const pole=i===0?v(k?0:-1,.12,k?1:-.5):v(0,-axis.z,Math.max(.1,axis.y))
  pole.addScaledVector(axis,-pole.dot(axis)).normalize()
  const pivot=root.clone().addScaledVector(axis,x).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-x*x)))
  const result=[root,pivot]
- if(lengths.length===3)result.push(pivot.clone().lerp(tip,lengths[1]*scale/b))
+ if(curved){
+  const u=lengths[1]*scale,w=lengths[2]*scale
+  const mid=(tail*tail+u*u-w*w)/(2*tail)
+  const ray=tip.clone().sub(pivot).normalize()
+  const up=axis.clone().multiplyScalar(-ray.dot(pole)).addScaledVector(pole,ray.dot(axis))
+  result.push(pivot.clone().addScaledVector(ray,mid).addScaledVector(up,Math.sqrt(Math.max(0,u*u-mid*mid))))
+ }else if(lengths.length===3)result.push(pivot.clone().lerp(tip,lengths[1]*scale/b))
  result.push(tip.clone())
  return result
 }
 function spreadTips(poses){
- const all=poses.flatMap(({targets,weights,side},h)=>targets.map((p,i)=>({p,i,h:side??h,free:1-weights[i]**6})))
+ const all=poses.flatMap(({targets,weights,side},h)=>targets.map((p,i)=>({p,i,h:side??h,free:1-weights[i]**(side==null?14:6)})))
  for(let pass=0;pass<6;pass++)for(let j=1;j<all.length;j++)for(let i=0;i<j;i++){
   const a=all[i],b=all[j],mass=a.free+b.free
   if(!mass)continue
@@ -43,7 +53,7 @@ function spreadTips(poses){
   if(!gap)continue
   const overlap=gap-sign*(b.p.x-a.p.x)
   if(overlap<=0)continue
-  const shift=Math.min(.34,overlap/Math.max(1,mass))*sign
+  const shift=Math.min(poses.length===2?.7:.34,overlap/Math.max(1,mass))*sign
   a.p.x-=a.free*shift;b.p.x+=b.free*shift
  }
 }

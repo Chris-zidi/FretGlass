@@ -4,7 +4,7 @@ const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),note=m=>names[m%
 function parse(bytes,name){
  if(/\.midi?$/i.test(name)){
  const mid=new Midi(bytes)
- return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
+ return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({pedals:midiPedals(k),name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
  }
  const score=importer.ScoreLoader.loadScoreFromBytes(bytes)
  let times=[],start=0,bpm=score.tempo||100
@@ -106,6 +106,7 @@ function setup(){
   frames.sort((a,b)=>a.at-b.at)
  }
  end=ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
+ configurePedals(track.value==='all'?parts:[part])
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
  if(piano){ui.virtual.click();focus=-4;rightX=4}
@@ -133,6 +134,7 @@ function lesson(f){
 function mute(){for(let o of voices)o.stop();voices=[]}
 let current=''
 function update(force=false){
+ if(piano)syncPedal()
  let i=frames.findLastIndex(f=>f.at<=t);i=Math.max(0,i)
  let f=frames[i],ns=f.ns.filter(n=>(n.up??n.e)>t&&n.t<=t),key=i+'-'+ns.map(n=>n.m).join()
  if(i!==index||force){
@@ -144,8 +146,8 @@ function update(force=false){
  if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
  if(piano){pianoScore();if(teaching)syncCourse();if(ensemble)ensembleHint()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
-function jump(at){if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
-function stop(){partner?.pause();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
+function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
+function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 play.onclick=()=>{
  if(playing){stop();update(true);return}
  if(!ctx||ctx.state==='closed')ctx=new AudioContext()
@@ -153,14 +155,18 @@ play.onclick=()=>{
  ctx.resume().catch(()=>{if(!original()){stop();ui.status.textContent='音频设备未就绪，请重新点击播放'}})
  playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
 }
-seek.oninput=()=>jump(+seek.value);for(let i=5;i<=40;i++)ui.speed.add(new Option((i/20).toFixed(2)+'×',String(i/20)))
+seek.oninput=()=>jump(+seek.value)
 ui.speed.value='1'
 function changeRate(step){
- ui.speed.selectedIndex=Math.max(0,Math.min(ui.speed.length-1,ui.speed.selectedIndex+step))
- if(original()){backing.playbackRate=+ui.speed.value;if(partner)partner.playbackRate=backing.playbackRate}
+ if(step)ui.speed.stepUp(step)
+ const label=Number(ui.speed.value).toFixed(2)+'×'
+ document.getElementById('normalRate').textContent=label
+ ui.speed.setAttribute('aria-valuetext',label)
+ if(original()){backing.playbackRate=+ui.speed.value}
  else if(playing)jump(t)
 }
-ui.speed.onchange=()=>changeRate(0)
+ui.speed.oninput=()=>changeRate(0)
+document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;changeRate(0)}
 ui.slower.onclick=()=>changeRate(-1)
 ui.faster.onclick=()=>changeRate(1)
 ui.prev.onclick=()=>jump(frames[Math.max(0,index-1)].at)
@@ -171,7 +177,6 @@ ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed
 ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
 function tick(now){
  requestAnimationFrame(tick)
- if(playing&&partner&&partner.readyState>=3&&!partner.seeking&&!backing.seeking&&Math.abs(partner.currentTime-backing.currentTime)>.045)partner.currentTime=backing.currentTime
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
  if(!piano&&readyHands)leftFrame();syncFilm();presentHands()
  readLevel();r.render(world,cam)

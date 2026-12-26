@@ -44,3 +44,5 @@ D:\项目库\1. Tool\FretGlass，node build.cjs 后 node server.cjs --open，htt
 吉他 study.js gripGuide 就近选相邻弦和弦指型，非视频实拍。运行 node auditcheck.cjs，再查 Small Happiness 第 81–82 小节。
 
 单手音色入口 solo.js，键色 motion.js。先跑 node colorcheck.cjs、node blendcheck.cjs、node handaudio.cjs --clean。按 skills/fretglass/references/piano-practice.md 生成两档音频再构建。旧进程兼容包约 201 MB，新服务按需读取。
+
+本轮替代旧比例条。单手默认强分离，equalizer.js 独立低切、高切、旁通。pedal.js 从 pedals.json 与导入 MIDI CC64 取踏板，Small 源 .local-work/small.json[1]，Lilac 源 .local-work/jobs/15fbcd84857e305026fa/.local-work/small.json[1]。motifs.js 用当前独奏单音序列查找邻音模进和半音重复。geometry.js 和 motion.js 改钢琴悬指。首查 node build.cjs、node blendcheck.cjs（现为 EQ、踏板和模进）、node practicecheck.cjs、node reachcheck.cjs --lilac 和 python -X utf8 skills/fretglass/scripts/run.py golden。

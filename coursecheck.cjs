@@ -23,7 +23,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert')
  await p.mouse.move(box.x+400,box.y+10);await p.mouse.down()
  await p.mouse.move(box.x+400,box.y+420,{steps:12});await p.mouse.up()
  await p.click('#resetView');await p.click('#runLoop')
- await p.selectOption('#speed','0.25');for(let i=0;i<5;i++){await p.waitForTimeout(350);console.log(await p.evaluate(()=>[media.currentTime,media.readyState,media.paused,media.playbackRate,document.querySelector('#seek').value]))}
+ await p.fill('#speed','0.25');for(let i=0;i<5;i++){await p.waitForTimeout(350);console.log(await p.evaluate(()=>[media.currentTime,media.readyState,media.paused,media.playbackRate,document.querySelector('#seek').value]))}
  const t=+await p.inputValue('#seek')
  console.log('slow',t,errors)
  assert(t>11.5&&t<12.25)

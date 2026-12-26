@@ -203,9 +203,39 @@ body:not(.keys) #lesson>.row:has(#chord){display:none}
 #grip>div{min-width:0}
 .show #diagram{height:11vh}
 @media(max-width:760px){#grip{grid-template-columns:1fr 1.4fr;gap:4px;padding:4px}#grip span{font-size:11px}}
-#stemTools,#blendBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
-#stemTools{background:#111820;padding:5px 12px;border-bottom:1px solid #28343d}
-#blendBar output{width:6em;font-variant-numeric:tabular-nums;color:#ffb476}
-#blendBar #mixR{color:#d1adff;text-align:right}
-#balanceHands{width:clamp(120px,30vw,460px);accent-color:#69e7cf;cursor:pointer}
+#pedalLane{display:block;width:100%;height:23px;background:#091321}
+#stemTools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:6px 12px;font-size:13px;background:transparent}
+#stemTools output{color:#aee9df;min-width:5.3em;font-variant-numeric:tabular-nums}
+#stemTools input{width:clamp(110px,17vw,320px);accent-color:#65e0cd;cursor:pointer}
+#stemTools #eqHigh{accent-color:#bca6fc}
 .show #stemTools{display:none}
+.tempo #speed{width:clamp(95px,11vw,200px);min-width:0;flex:none;accent-color:#68e3d1;cursor:pointer}
+.tempo #normalRate{width:5em;font-variant-numeric:tabular-nums;color:#92eee1;background:transparent;border:0}
+#neckKey,#motifList{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:#b7cdcf;padding:5px 8px}
+#neckKey span{display:inline-flex;align-items:center;gap:6px}
+#neckKey i{box-sizing:border-box;display:inline-block;width:13px;height:13px;border-radius:50%}
+.played{background:#ffd375;box-shadow:0 0 7px #ffba55}
+.tonicDot{background:#60e5cf}
+#neckKey .ring{border:1px solid #60e5cf;background:#112929}
+.mutedDot{background:#112929;border:1px solid #405457}
+#neckKey .farDot{width:7px;height:7px;border:1px solid #487976}
+#neckKey .windowDot{background:#1e4743;border:1px solid #60e5cf;width:18px;border-radius:3px}
+#motifs{background:#10191c;border-top:1px solid #28514f;padding:4px 8px}
+#motifList button[aria-pressed=true]{background:#15413e;color:#8ef4db}
+#motifHint{font-size:14px;padding:5px 8px;line-height:1.6}
+.show #motifs{display:none}
+.keys #musicTools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;background:#0c1016}
+#musicTools #keyTools,#musicTools #stemTools{grid-column:1}
+#pedalPanel{grid-column:2;grid-row:1/3;display:flex;align-items:center;gap:7px;padding:0 12px 0 4px;font-size:12px;color:#a8bace;font-variant-numeric:tabular-nums}
+#pedalSource{display:block;text-align:center;margin-bottom:4px}
+#pedalArt{width:190px;height:69px}
+#pedalLight{opacity:0}
+#pedalArc{stroke:#73859b}
+.pressed #pedalArc,.pressed #pedalLip{stroke:#61ffd4}
+.pressed #pedalLight{opacity:1}
+#pedalVoice[aria-pressed=true]{color:#71e7d4;border-color:#467e75}
+@media(max-width:960px){.keys #musicTools{display:block}#pedalPanel{justify-content:flex-end}}
+@media(max-height:760px){#pedalArt{height:53px;width:152px}}
+#pedalVoice[aria-pressed=true],#pedalVoice:hover{background:#153933;color:#84f5de;border-color:#357c70}
+#pedalVoice{min-width:6em}
+#motifList button:hover{background:#1b403d;color:#b4f6ea}

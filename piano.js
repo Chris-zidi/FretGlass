@@ -91,6 +91,7 @@ function pianoScore(){
    }
    return x
   })
+  drawPedals(page,W,barWidth)
   const right=85+page.length*barWidth
   scoreRight=right
   line(right,-32,right,68,'#536379');line(right,150,right,277)

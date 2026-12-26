@@ -214,8 +214,12 @@ function handPose(h,wrist,breath){
    const reach=key.distanceTo(root)/measure.reach
    rest.lerp(key,smooth((1.08-reach)/.14))
   }
-  // Keep resting fingertips near the key fronts even during a wide reach.
-  rest.y=Math.min(rest.y,[-2.15,-1.21,-1.08,-1.24,-1.6][i]+smooth((wrist.y+7.6)/1.8)*1.35)
+  // A raised palm moves the free fingers with it. A fixed key-front cap
+  // would put their tips behind the knuckles during black-key octaves.
+  if(i>=1&&i<=3){
+   rest.z=Math.max(rest.z,root.z-.56)
+   rest.y=root.y+measure.reach*[0,.69,.71,.67][i]
+  }else rest.y=Math.min(rest.y,(i===0?-2.15:-1.6)+smooth((wrist.y+7.6)/1.8)*1.35)
   const amount=weights[i]
   if(amount===0)targets[i]=rest
   else if(amount<1){
@@ -252,7 +256,7 @@ colorButton.onclick=()=>{
 function pianoMotion(){
  if(!piano||index<0||!plans[index])return
  // Pitch ranges can cross hands. Filter by hand only in hand-listening mode.
- const side=handTrack?(pitchMode?null:balance.value==='0'?0:balance.value==='100'?1:null):heardHand
+ const side=pitchMode?null:heardHand
  for(let m=21;m<=108;m++){
   let key=keys[m],data=key.userData,[a,b]=pairAt(keyEvents[m])
   let depth=Math.max(keyDepth(a),keyDepth(b))

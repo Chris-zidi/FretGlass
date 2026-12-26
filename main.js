@@ -110,7 +110,7 @@ ui.playerView.onclick=()=>{view=3;camera()}
 ui.resetView.onclick=()=>{view=1;camera()}
 ui.runLoop.onclick=()=>{
  if(!red)return
- ui.speed.value='0.5';A=11.46;B=15.48
+ ui.speed.value='0.5';changeRate(0);A=11.46;B=15.48
  ui.a.textContent='A 11.46';ui.b.textContent='B 15.48';jump(A)
  if(!playing)play.click()
 }
