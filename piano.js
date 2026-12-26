@@ -31,12 +31,12 @@ function pianoScore(){
   const rows=page.flatMap(b=>b.frames)
   scoreWidth=W;pageFrames=rows;firstFrame=page[0].first
   noteHeads.clear();pageKey=key;barStrip(page,barWidth,W)
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -46 '+W+' 466" preserveAspectRatio="none" fill="#f2f4ff">'
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -56 '+W+' 496" preserveAspectRatio="none" fill="#f2f4ff">'
   const text=(x,y,s,fs=15,col='#ecedf7',font='Microsoft YaHei,sans-serif')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
   const headShift=46
-  text(39,19-headShift,'1 = '+flat[tonic()],13);text(39,44-headShift,'右手音名',13,ink[1]);text(39,401,'左手音名',13,ink[0])
-  text(39,111,'右手首调',13,ink[1]);text(39,362,'左手首调',13,ink[0])
+  text(39,19-headShift,'1 = '+flat[tonic()],15);text(39,44-headShift,'右手音名',15,ink[1]);text(39,415,'左手音名',15,ink[0])
+  text(39,111,'右手首调',15,ink[1]);text(39,362,'左手首调',15,ink[0])
   line(8,112-headShift,W-8,112-headShift,'#363d54')
   svg+='<defs><radialGradient id="chordGlowGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff0bd" stop-opacity=".85"/><stop offset="52%" stop-color="#ffcf79" stop-opacity=".3"/><stop offset="100%" stop-color="#ffcf79" stop-opacity="0"/></radialGradient></defs>'
   svg+='<g transform="translate(0 40)">'
@@ -67,18 +67,19 @@ function pianoScore(){
    }
    return pick
   }
-  locations=rows.map((f,j)=>{
+  locations=rows.map((f,j)=>{const bar=barMap.get(f.bar),barLeft=85+(bar.order-start)*barWidth,span=ensemble?(lilacGrid[f.bar]??108.19)-bar.at:1;return barLeft+(ensemble?22+(barWidth-44)*(f.at-bar.at)/span:(firstFrame+j-bar.first+.5)*(barWidth/bar.frames.length))})
+  const halfF=rows.map(f=>[0,1].map(h=>{const ns=f.hit.filter(n=>n.h===h);return ns.length?Math.max(...ns.map(n=>textW(degrees[(n.m-tonic()+12)%12],1)/2)):0}))
+  rows.forEach((f,j)=>{
    const bar=barMap.get(f.bar),dx=barWidth/bar.frames.length
    const barLeft=85+(bar.order-start)*barWidth
-   const span=ensemble?(lilacGrid[f.bar]??108.19)-bar.at:1
-   const x=barLeft+(ensemble?22+(barWidth-44)*(f.at-bar.at)/span:(firstFrame+j-bar.first+.5)*dx)
+   const x=locations[j]
+   const gap=Math.min(j?Math.abs(x-locations[j-1]):Infinity,j+1<rows.length?Math.abs(locations[j+1]-x):Infinity)
    if(!j||rows[j-1].bar!==f.bar){
     accidentals.clear()
     line(barLeft,-32-headShift,barLeft,99,'#333c54');line(barLeft,150,barLeft,277)
-    text(barLeft+9,-26-headShift,f.bar,11,'#9ba6c4')
+    text(barLeft+9,-36-headShift,f.bar,11,'#9ba6c4')
    }
    if(!f.hit.length){
-    text(x,17-headShift,f.ns.length?'延续上小节 · 保持':'休止',16,'#9fbbce')
     for(const h of [1,0])text(x,h?170:257,f.ns.some(n=>n.h===h)?'保持':'休止',15,ink[h])
    }
    for(let h of [1,0]){
@@ -87,11 +88,11 @@ function pianoScore(){
     for(const [k,n] of notes.entries()){
      const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc],sharp=[1,3,6,8,10].includes(pc)
      let y=staffY(n)
-     const numY=(h?42:447)-40-headShift+(notes.length-1-2*k)*Math.min(10,22/notes.length)
+     const numY=(h?42:461)-40-headShift+(notes.length-1-2*k)*Math.min(13,Math.max(6.5,28/notes.length))
      const pitch=(ensemble?names:flat)[pc]
-     const size=Math.min(notes.length>2?12:15,Math.max(10,(dx-4)/2))
+     const size=Math.min(notes.length>3?10.5:notes.length>2?12.5:18,Math.max(10.5,(dx-2)/1.75),Number.isFinite(gap)?Math.max(10,(gap-2.2)/.98):99)
      const pwNum=textW(pitch,size)
-     occupied.push({x0:x-pwNum/2-1,x1:x+pwNum/2+1,y0:numY-size*.9,y1:numY+size*.2})
+     occupied.push({x0:x-pwNum/2-1.5,x1:x+pwNum/2+1.5,y0:numY-size*1.02,y1:numY+size*.3})
      svg+='<g class="fixedPitch" data-midi="'+n.m+'"><title>'+pitch+oct+'</title>'
      text(x,numY,pitch,size,ink[h])
      svg+='</g>'
@@ -116,20 +117,22 @@ function pianoScore(){
     // Reserve separate rows above and below the ledger lines.
     const stacked=notes.length>1,colW=dx-2
     // Ascending pitch order: simultaneous notes share the onset x and stack vertically (higher note above) — both hands.
-    const stepY=Math.min(20,56/notes.length)
+    const stepY=notes.length===2?24:notes.length===3?18:Math.min(16,56/notes.length)
     let degBox=null
+    const nf=Math.max(halfF[j-1]?.[h]||0,halfF[j+1]?.[h]||0)
+    const dGapCap=Number.isFinite(gap)?(gap-3-nf*18)/(halfF[j][h]||.85):99
     notes.forEach((n,i)=>{
      const deg=degrees[(n.m-tonic()+12)%12]
      const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
      const cx=x,cy=(h?71:322)+(stacked?((notes.length-1)/2-i)*stepY:0)
-     const size=Math.min(stacked?stepY*.82:15,15,colW/(deg.length===2?1.32:.85))
+     const size=Math.min(stacked?stepY*.76:18,18,colW/(deg.length===2?1.32:.85),Math.max(9.5,dGapCap))
      svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
      text(cx,cy,deg,size,ink[h])
      const dots=Math.min(3,Math.abs(register))
      for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(stacked?size*.71:0)+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(stacked?(register>0?-.74*size:1):(register>0?-size*.92:4)))+'" r="1.15" fill="'+ink[h]+'"/>'
      svg+='</g>'
      const dw=textW(deg,size)/2,dx1=dots?cx+(stacked?size*.71:0)+((dots-1)/2)*3.6+size*.5:cx+dw
-     const b={x0:cx-dw,x1:Math.max(cx+dw,dx1),y0:cy-size*.9,y1:cy+size*.2}
+     const b={x0:cx-dw-1,x1:Math.max(cx+dw,dx1)+1,y0:cy-size*1.02,y1:cy+size*.3}
      degBox=degBox?{x0:Math.min(degBox.x0,b.x0),x1:Math.max(degBox.x1,b.x1),y0:Math.min(degBox.y0,b.y0),y1:Math.max(degBox.y1,b.y1)}:b
     })
     if(degBox)occupied.push({x0:degBox.x0-1,x1:degBox.x1+1,y0:degBox.y0-1,y1:degBox.y1+1})
@@ -143,7 +146,6 @@ function pianoScore(){
     }
     }
    }
-   return x
   })
   // Interval pills: right hand stays above the treble staff; left hand sits between the bass staff and its numbers.
   // If a lane is occupied (stacked digits, neighbour labels), step the pill to the next free lane.
@@ -154,7 +156,7 @@ function pianoScore(){
    let by=bases[0],bestPen=Infinity
    for(const y of bases){
     const r={x0:x-pw/2-1.5,x1:x+pw/2+1.5,y0:y-12.5,y1:y+6}
-    const pen=overlapArea(r,occupied)
+    const pen=overlapArea(r,occupied)+overlapArea(r,[{x0:-9999,x1:9999,y0:96,y1:123}])
     if(pen<=0){by=y;bestPen=0;break}
     if(pen<bestPen){bestPen=pen;by=y}
    }
@@ -175,7 +177,7 @@ function pianoScore(){
   // Chord names: prefer above the box; when an interval pill is in the way, slide inside the box top,
   // then try either side / a higher lane — the first non-overlapping spot wins, else the least-overlapping one.
   const boxRects=boxList.map(b=>({x0:b.x-b.bw/2-1,x1:b.x+b.bw/2+1,y0:b.top-1,y1:b.bot+1}))
-  const badgeLane={x0:-9999,x1:9999,y0:86,y1:113}
+  const badgeLane={x0:-9999,x1:9999,y0:96,y1:123}
   const pageWalls=[{x0:-9999,x1:6,y0:-9999,y1:9999},{x0:W-6,x1:9999,y0:-9999,y1:9999},{x0:-9999,x1:9999,y0:-9999,y1:-22},{x0:-9999,x1:9999,y0:380,y1:9999}]
   let boxSvg=''
   boxList.forEach((b,bi)=>{
@@ -198,6 +200,10 @@ function pianoScore(){
     {n:'raised2',x:L+3,y:top-33},
     {n:'raised3',x:L+3,y:top-47},
     {n:'raised4',x:L+3,y:top-61},
+    {n:'raisedMid1',x:x-lw/2-10,y:top-19},
+    {n:'raisedMid2',x:x-lw/2-10,y:top-33},
+    {n:'raisedMid3',x:x-lw/2-10,y:top-47},
+    {n:'raisedMid4',x:x-lw/2-10,y:top-61},
     {n:'belowLeft',x:L+3,y:bot+13},
     {n:'belowRight',x:R-3-lw,y:bot+13},
     {n:'belowMid',x:x-lw/2,y:bot+13}
@@ -262,7 +268,7 @@ function pianoScore(){
     layer.innerHTML='<circle class="chordGlow" cx="'+x.toFixed(1)+'" cy="213" r="78" fill="url(#chordGlowGrad)"/>'+
      '<ellipse class="chordRing" cx="'+x.toFixed(1)+'" cy="213" rx="20" ry="62" fill="none" stroke="'+color+'" stroke-width="2.4"/>'+
      '<ellipse class="chordRing chordRing2" cx="'+x.toFixed(1)+'" cy="213" rx="20" ry="62" fill="none" stroke="'+color+'" stroke-width="1.4"/>'+
-     '<g class="chordBadge"><rect x="'+(bx-bw/2).toFixed(1)+'" y="90" width="'+bw.toFixed(1)+'" height="21" rx="10.5" fill="#14130c" stroke="'+color+'" stroke-width="1.1"/><text x="'+bx.toFixed(1)+'" y="104.5" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+label+'</text></g>'
+     '<g class="chordBadge"><rect x="'+(bx-bw/2).toFixed(1)+'" y="100" width="'+bw.toFixed(1)+'" height="21" rx="10.5" fill="#14130c" stroke="'+color+'" stroke-width="1.1"/><text x="'+bx.toFixed(1)+'" y="114.5" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+label+'</text></g>'
     fxInfo={index,bar:curFrame.bar,label,color,notes:moment.notes,both:moment.both,hands:moment.hands}
    }
   }

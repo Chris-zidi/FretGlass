@@ -145,3 +145,7 @@ PC 倍速条 / 跳转不滚动 / 五线谱教学化升级（2026-12-26 傍晚二
 - 原因：播放栏同时存在旧 `<select id=solo>`（双手练习/只练左手/只练右手）。选它会触发 `setup()` 重新计算并 `view=0;camera()`，且按手过滤谱面音符，所以视角被重置。
 - 处理：`stage.css` 全局 `nav #solo{display:none}`（保留 DOM 供 `selectedIndex` 状态兼容），分手试听只用 `#listenHands` 平级 tab（iPad 播放栏：双手/左手/右手；桌面工具行：听双手/只听左手/只听右手）。点击仅 `setListening()` + `routeHands()` 切分离音频，不触碰 `view`/`camera()` 与 3D 键位。
 - `ipadcheck.cjs` 新增：`#solo` 不可见断言、先切右手视角再点左手/右手/双手 tab 时 `window.__fretStage()` 相机参数保持不变断言；通过（四视口布局 + 三首曲子 + 桌面 1280）。
+
+谱面文字放大一档 + 无窗口常驻（2026-12-27 凌晨）：
+- 用户反馈 iPad 紫色/黄色音名和首调数字偏小；`piano.js` 将 `fixedPitch`（音名）与 `movableDegree`（首调）最大字号 15→18，行标签 13→15；为让大字号不互相压字，`viewBox` 从 `0 -46 W 466` 扩为 `0 -56 W 496`（`#paper` 基准高度同步 `clamp(430px,55.5vh,722px)`，`.keys.show #paper` 维持 `72.24vh`），左手指名基线 `401→415`（`numY` 447→461）；`stepY`/叠放间距按音符数自适应（2 音 24/13，3 音 18/9.3），叠放字号系数 .82→.76；音名和弦名候选位新增 `raisedMid1..4`（居中左移 10）并更新 `badgeLane` 到 y96–123、和弦徽标下移至 rect y=100/text y=114.5，双音胶囊向右让出徽标区；去掉空小节顶行“延续上小节 · 保持”文案，小节号上移；首调/音名支持按相邻列间距自适应缩字避免压字。实测 iPad 首调数字渲染高 20.4px（旧 19.6px→约 +13% 观感），全曲扫描 `Small Happiness`/`Lilac` 四视口（1180/1024/820/桌面 1360）0 重叠 0 裁切，`ipadcheck`/`learncheck` 全通过。
+- 黑窗问题：用户手动关掉之前计划任务直接跑 `node.exe` 弹出的控制台后服务被杀。计划任务动作改为 `C:\WINDOWS\System32\conhost.exe --headless "C:\Program Files\nodejs\node.exe" "D:\项目库\1. Tool\FretGlass\server.cjs"`（Task Scheduler 父进程 conhost，MainWindowHandle=0，无可见窗口），仍保持登录自启/崩溃重启；手动启动可双击 `service.vbs`（`wscript` 隐藏窗口）或 `Start-ScheduledTask -TaskName 'FretGlass Service'`。
