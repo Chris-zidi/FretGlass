@@ -21,6 +21,23 @@ function intervalExplainer(degree){
  if(/二度|七度/.test(degree))return '二度、七度音程张力较强，常作为经过音或色彩音出现，使用时注意解决到更稳定的音程。'
  return '音程是两个音之间的距离，用“度”来表示；同时按下的两个音叫双音。'
 }
+// 罗马数字级数 → 中文（I = 一级，♭VI = 降六级，V7 = 五级属七，vi = 六级小）
+const ROMAN_CN={i:'一',ii:'二',iii:'三',iv:'四',v:'五',vi:'六',vii:'七'}
+function degreeCN(deg){
+ if(!deg)return ''
+ const m=/^([♭♯#b]?)([ivIV]+)(.*)$/.exec(String(deg).trim())
+ if(!m)return String(deg)
+ const acc=(m[1]==='♭'||m[1]==='b')?'降':(m[1]==='♯'||m[1]==='#')?'升':''
+ const low=m[2]===m[2].toLowerCase()
+ const num=ROMAN_CN[m[2].toLowerCase()]||''
+ const rest=m[3]||''
+ const suf=low
+  ?({ '':'小','7':'小七','°':'减','°7':'减七','ø7':'半减七'}[rest]??'')
+  :({ '':'','7':'属七','maj7':'大七','°':'减','°7':'减七','ø7':'半减七','sus4':'挂四','sus2':'挂二','aug':'增','m':'小'}[rest]??'')
+ return `${acc}${num}级${suf}`
+}
+function pairCN(name){return String(name).split(/\s*→\s*/).map(degreeCN).join(' → ')}
+const mmss=at=>{const s=Math.max(0,Math.round(at||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 
 // ---------- 全曲赏析 ----------
 function renderAppreciation(){
@@ -46,9 +63,9 @@ function renderAppreciation(){
  }
  const dyadGroups=new Map()
  for(const d of dyads){
-  if(!dyadGroups.has(d.name))dyadGroups.set(d.name,{name:d.name,degree:d.degree,semitones:d.semitones,count:0,bars:[],sample:d})
+  if(!dyadGroups.has(d.name))dyadGroups.set(d.name,{name:d.name,degree:d.degree,semitones:d.semitones,count:0,bars:[],items:[],sample:d})
   const g=dyadGroups.get(d.name);g.count++
-  if(!g.bars.includes(d.bar))g.bars.push(d.bar)
+  if(!g.bars.includes(d.bar)){g.bars.push(d.bar);g.items.push({bar:d.bar,tag:d.name,tip:`${handLabel(d.hand)} ${noteLabel(d.a.m)}+${noteLabel(d.b.m)}`})}
  }
  const dyadList=[...dyadGroups.values()].sort((a,b)=>b.count-a.count)
  const handCounts=[dyads.filter(d=>d.hand===0).length,dyads.filter(d=>d.hand===1).length]
@@ -68,16 +85,18 @@ function renderAppreciation(){
   if(found){
    const e={bar:f.bar,at:f.at,...found}
    chordEvents.push(e)
-   if(!chordHits.has(found.name))chordHits.set(found.name,{name:found.name,type:found.type,count:0,bars:[]})
-   const c=chordHits.get(found.name);c.count++;if(!c.bars.includes(f.bar))c.bars.push(f.bar)
+   if(!chordHits.has(found.name))chordHits.set(found.name,{name:found.name,type:found.type,count:0,bars:[],items:[]})
+   const c=chordHits.get(found.name);c.count++
+   if(!c.bars.includes(f.bar)){c.bars.push(f.bar);c.items.push({bar:f.bar,tag:found.name,tip:f.hit.slice().sort((x,y)=>x.m-y.m).map(n=>noteLabel(n.m)).join('+')})}
   }
  }
  const chordList=[...chordHits.values()].sort((a,b)=>b.count-a.count)
  // 小节和声标记
  const barChords=new Map()
  for(const b of barOrder)if(b.degree){
-  if(!barChords.has(b.name))barChords.set(b.name,{name:b.name,degree:b.degree,count:0,bars:[]})
-  const c=barChords.get(b.name);c.count++;if(!c.bars.includes(b.bar))c.bars.push(b.bar)
+  if(!barChords.has(b.name))barChords.set(b.name,{name:b.name,degree:b.degree,count:0,bars:[],items:[]})
+  const c=barChords.get(b.name);c.count++
+  if(!c.bars.includes(b.bar)){c.bars.push(b.bar);c.items.push({bar:b.bar,tag:b.name,tip:`${b.degree}（${degreeCN(b.degree)}）`})}
  }
  const barChordList=[...barChords.values()].sort((a,b)=>b.count-a.count)
  // 和声进行
@@ -86,8 +105,9 @@ function renderAppreciation(){
  for(let i=0;i+1<seq.length;i++){
   if(!seq[i]||!seq[i+1])continue
   const k=seq[i]+' → '+seq[i+1]
-  if(!pairs.has(k))pairs.set(k,{name:k,count:0,bars:[]})
+  if(!pairs.has(k))pairs.set(k,{name:k,count:0,bars:[],items:[]})
   const p=pairs.get(k);p.count++;p.bars.push(barOrder[i+1].bar)
+  p.items.push({bar:barOrder[i+1].bar,tag:k,tip:pairCN(k),span:2})
  }
  const pairList=[...pairs.values()].sort((a,b)=>b.count-a.count)
  const cadences=[]
@@ -136,56 +156,78 @@ function renderAppreciation(){
  const repeats=[...exact.values()].filter(v=>v.length>1).sort((a,b)=>b.length-a.length)
  const variations=[...pattern.values()].filter(v=>v.length>1).sort((a,b)=>b.length-a.length).slice(0,3)
  const dur=end/60
- const barBtn=(bars,limit=8)=>{
-  const uniq=[...new Set(bars)].slice(0,limit)
-  return uniq.map(b=>`<button type="button" class="apprJump" data-bar="${b}" title="跳到第 ${b} 小节">第 ${b} 小节</button>`).join('')+(new Set(bars).size>limit?`<span class="apprMore">等 ${new Set(bars).size} 处</span>`:'')
+ const barTime=b=>{const x=barMap.get(b);return x?mmss(x.at):''}
+ const jmp=(b,tag,tip,span)=>`<button type="button" class="apprJump" data-bar="${b}"${span>1?` data-span="${span}"`:''} title="跳到第 ${b} 小节（${barTime(b)}）${tip?' · '+tip:''} · 自动循环${span>1?'前一小节到这一小节':'这一小节'}">第 ${b} 小节${tag?`<span>· ${tag}</span>`:''}</button>`
+ const jmps=(items,limit=8)=>{
+  const seen=new Set(),out=[]
+  for(const it of items){const k=it.bar+'|'+(it.span||1);if(seen.has(k))continue;seen.add(k);out.push(it)}
+  return out.slice(0,limit).map(it=>jmp(it.bar,it.tag,it.tip,it.span)).join('')+(out.length>limit?`<span class="apprMore"> 等 ${out.length} 处</span>`:'')
  }
- const card=(title,tag,body,examples)=>{
-  const ex=examples?`<div class="apprEx"><span>去听：</span>${barBtn(examples)}</div>`:''
-  return `<article class="apprCard"><h3>${title}${tag?`<em>${tag}</em>`:''}</h3>${body}${ex}</article>`
- }
+ const card=(title,tag,body)=>`<article class="apprCard"><h3>${title}${tag?`<em>${tag}</em>`:''}</h3>${body}</article>`
  // 头部摘要
  ui.apprLead.textContent=`《${ui.song.textContent||'当前曲目'}》· 1 = ${flat[tonic()]}${inC?'（C 调练习）':''}　·　${barsN} 小节　·　${totalNotes} 个音　·　约 ${Math.floor(dur)} 分 ${String(Math.round((dur%1)*60)).padStart(2,'0')} 秒`
  // 卡片内容
  const cards=[]
- cards.push(card('调性与双手音域','整体',`<p>本曲按 <b>1 = ${flat[tonic()]}</b> 记谱。音域从最低的 <b>${noteLabel(lo)}</b>（第 ${lo.bar} 小节）到最高的 <b>${noteLabel(hi)}</b>（第 ${hi.bar} 小节）。${handRange.map(r=>r?`${handLabel(r.h)}覆盖 ${noteLabel(r.lo)} – ${noteLabel(r.hi)}`:'').filter(Boolean).join('，')}。</p><p>先听清左手低音与右手旋律之间的距离，再练习双手同时落键。</p>`))
+ cards.push(card('调性与双手音域','整体',`<p>本曲按 <b>1 = ${flat[tonic()]}</b> 记谱。音域从最低的 <b>${noteLabel(lo)}</b>（${jmp(lo.bar,'最低音 '+noteLabel(lo.m))}）到最高的 <b>${noteLabel(hi)}</b>（${jmp(hi.bar,'最高音 '+noteLabel(hi.m))}）。${handRange.map(r=>r?`${handLabel(r.h)}覆盖 ${noteLabel(r.lo)} – ${noteLabel(r.hi)}`:'').filter(Boolean).join('，')}。</p><p>先听清左手低音与右手旋律之间的距离，再练习双手同时落键。</p>`))
  // 双音卡
  if(dyads.length){
-  const tags=dyadList.map(g=>`<span class="apprTag" title="${g.semitones} 个半音"><b>${g.name}</b>×${g.count}</span>`).join('')
-  const detail=dyadList.slice(0,5).map(g=>`<li><b>${g.name}</b>（${g.degree}，${g.semitones} 个半音）共 <b>${g.count}</b> 处，例如第 ${g.bars.slice(0,6).join('、')} 小节${g.bars.length>6?' 等':''}。<br><small>${intervalExplainer(g.degree)}</small></li>`).join('')
-  cards.push(card('双音与音程',`${dyads.length} 处`, `<p>同一只手同时按下两个音叫<b>双音</b>。本曲共 <b>${dyads.length}</b> 处双音：右手 ${handCounts[1]} 处，左手 ${handCounts[0]} 处。</p><div class="apprTags">${tags}</div><ul class="apprNotes">${detail}</ul>`, dyadList.flatMap(g=>g.bars)))
+  const tags=dyadList.map(g=>`<button type="button" class="apprTag apprJump" data-bar="${g.items[0].bar}" title="跳到第 ${g.items[0].bar} 小节（${barTime(g.items[0].bar)}）· 首次出现 ${g.name}，自动循环这一小节">${g.name}×${g.count}</button>`).join('')
+  const detail=dyadList.slice(0,5).map(g=>`<li><b>${g.name}</b>（${g.degree}，${g.semitones} 个半音）共 <b>${g.count}</b> 处，点小节直接循环听这一段：${jmps(g.items,6)}<br><small>${intervalExplainer(g.degree)}</small></li>`).join('')
+  cards.push(card('双音与音程',`${dyads.length} 处`, `<p>同一只手同时按下两个音叫<b>双音</b>。本曲共 <b>${dyads.length}</b> 处双音：右手 ${handCounts[1]} 处，左手 ${handCounts[0]} 处；每个小节标签后面写的是那一处出现的音程。</p><div class="apprTags">${tags}</div><ul class="apprNotes">${detail}</ul>`))
  }else{
   cards.push(card('双音与音程','0 处',`<p>本曲以单音旋律为主，没有检测到同一只手同时按下两个音的双音。可以尝试在长音上加三度或六度：例如在旋律音下方加一个三度音，会让声音更饱满。三度相距 3–4 个半音，六度相距 8–9 个半音。</p>`))
  }
  // 和弦卡
- const chordSummary=barChordList.slice(0,6).map(c=>`<span class="apprTag"><b>${c.degree||''}</b> ${c.name}×${c.count}</span>`).join('')
- const chordDetail=chordList.slice(0,5).map(c=>`<li><b>${c.name}</b>（${c.type}）同时落键 <b>${c.count}</b> 次，例如第 ${c.bars.slice(0,6).join('、')} 小节${c.bars.length>6?' 等':''}。</li>`).join('')
- cards.push(card('多音与和弦',`${chordEvents.length} 次柱式`, `<p>三个或更多不同音高同时按下构成<b>和弦</b>。判断和弦时先找根音，再看三音、五音：三音决定大调明亮或小调柔和，七音会增加紧张感。</p>${barChordList.length?`<div class="apprTags">${chordSummary}</div>`:''}${chordDetail?`<ul class="apprNotes">${chordDetail}</ul>`:`<p>本曲较少出现整块同时按下的柱式和弦，更多是分解音型；练习时可以把同一小节先后出现的和弦音看成一组。</p>`}`, chordList.flatMap(c=>c.bars).concat(barChordList.flatMap(c=>c.bars))))
+ const chordSummary=barChordList.slice(0,6).map(c=>`<button type="button" class="apprTag apprJump" data-bar="${c.items[0].bar}" title="跳到第 ${c.items[0].bar} 小节（${barTime(c.items[0].bar)}）· ${c.degree}（${degreeCN(c.degree)}）${c.name}，自动循环这一小节">${c.degree} ${c.name}×${c.count}</button>`).join('')
+ const chordMarkDetail=barChordList.slice(0,6).map(c=>`<li>小节和弦标记 <b>${c.degree}（${degreeCN(c.degree)}）</b>${c.name} 共 <b>${c.count}</b> 小节：${jmps(c.items,6)}</li>`).join('')
+ const chordDetail=chordList.slice(0,5).map(c=>`<li><b>${c.name}</b>（${c.type}）同时落键 <b>${c.count}</b> 次：${jmps(c.items,6)}</li>`).join('')
+ cards.push(card('多音与和弦',`${chordEvents.length} 次柱式`, `<p>三个或更多不同音高同时按下构成<b>和弦</b>。判断和弦时先找根音，再看三音、五音：三音决定大调明亮或小调柔和，七音会增加紧张感。</p>${barChordList.length?`<div class="apprTags">${chordSummary}</div><ul class="apprNotes">${chordMarkDetail}</ul>`:''}${chordDetail?`<ul class="apprNotes">${chordDetail}</ul>`:`<p>本曲较少出现整块同时按下的柱式和弦，更多是分解音型；练习时可以把同一小节先后出现的和弦音看成一组。</p>`}`))
  // 和声进行卡
- const pairTags=pairList.slice(0,4).map(p=>`<span class="apprTag"><b>${p.name}</b>×${p.count}</span>`).join('')
- const pairText=pairList.slice(0,3).map(p=>`<li>${p.name} 出现 <b>${p.count}</b> 次，如第 ${p.bars.slice(0,5).join('、')} 小节。</li>`).join('')
- cards.push(card('和声进行',cadences.length?`${cadences.length} 次 V→I`:'', `<p>把每小节的和弦串起来就是<b>和声进行</b>。本曲最常出现的连接：</p>${pairList.length?`<div class="apprTags">${pairTags}</div><ul class="apprNotes">${pairText}</ul>`:'<p>本曲和弦变化较稀疏，以旋律为主。</p>'}<p>${cadences.length?`属和弦（V / V7）回到主和弦（I）叫<b>终止</b>，本曲出现 ${cadences.length} 次，如第 ${cadences.slice(0,8).join('、')} 小节，听它带来的“落地感”。`:'本曲没有检测到典型的 V→I 终止，可以留意乐句末尾落在哪个音上。'}${borrowed.length?` 另外有 ${borrowed.length} 小节使用小调借用或色彩和弦（如 ${[...new Set(borrowed.map(b=>b.degree))].slice(0,4).join('、')}）。`:''}</p>`, pairList.slice(0,3).flatMap(p=>p.bars).concat(cadences)))
+ const pairTags=pairList.slice(0,4).map(p=>`<button type="button" class="apprTag apprJump" data-bar="${p.items[0].bar}" data-span="2" title="跳到第 ${p.items[0].bar} 小节 · ${p.name}（${pairCN(p.name)}），自动循环前一小节到这一小节">${p.name}×${p.count}</button>`).join('')
+ const pairText=pairList.slice(0,3).map(p=>`<li><b>${p.name}</b>（${pairCN(p.name)}）出现 <b>${p.count}</b> 次，点小节连前一小节一起循环：${jmps(p.items,5)}</li>`).join('')
+ const cadItems=cadences.map(b=>({bar:b,tag:'V→I',tip:'五级→一级 终止',span:2}))
+ const borItems=borrowed.map(b=>({bar:b.bar,tag:b.name,tip:`${b.degree}（${degreeCN(b.degree)}）`}))
+ const borNames=[...new Set(borrowed.map(b=>b.degree))].slice(0,4).map(d=>`${d}（${degreeCN(d)}）`).join('、')
+ cards.push(card('和声进行',cadences.length?`${cadences.length} 次 V→I（${degreeCN('V')}→${degreeCN('I')}）`:'', `<p>把每小节的和弦串起来就是<b>和声进行</b>。本曲最常出现的连接（罗马数字是级数，括号里是中文读法）：</p>${pairList.length?`<div class="apprTags">${pairTags}</div><ul class="apprNotes">${pairText}</ul>`:'<p>本曲和弦变化较稀疏，以旋律为主。</p>'}<p>${cadences.length?`属和弦（<b>V / V7</b>，五级 / 五级属七）回到主和弦（<b>I</b>，一级）叫<b>终止</b>，本曲出现 ${cadences.length} 次，点小节连前一小节一起循环：${jmps(cadItems,8)}，听它带来的“落地感”。`:'本曲没有检测到典型的 V→I 终止，可以留意乐句末尾落在哪个音上。'}${borrowed.length?` 另外有 ${borrowed.length} 小节使用小调借用或色彩和弦（如 ${borNames}）：${jmps(borItems,6)}。`:''}</p>`))
  // 旋律卡
  const totalSteps=Math.max(1,motion.repeat+motion.step+motion.third+motion.leap+motion.big)
  const pct=n=>Math.round(100*n/totalSteps)+'%'
- cards.push(card('旋律走向与跳进','旋律', `<p>按每拍最高音观察旋律：重复 ${pct(motion.repeat)}，级进 ${pct(motion.step)}，三度进行 ${pct(motion.third)}，四/五度跳进 ${pct(motion.leap)}，六度以上大跳 ${pct(motion.big)}；上行 ${up} 次、下行 ${down} 次，方向折返 ${turns} 次。</p><p><b>级进</b>是相邻音级的移动，听起来连贯；<b>跳进</b>是三度以上的移动，有推进感。本曲${motion.step>motion.leap+motion.big?'以级进为主，旋律流畅，适合练习连续换指。':'跳进较多，注意跳进后下一个音的落点与手指准备。'}</p><p>最高音 ${noteLabel(hi)}（第 ${hi.bar} 小节），最低音 ${noteLabel(lo)}（第 ${lo.bar} 小节）。</p>`))
+ cards.push(card('旋律走向与跳进','旋律', `<p>按每拍最高音观察旋律：重复 ${pct(motion.repeat)}，级进 ${pct(motion.step)}，三度进行 ${pct(motion.third)}，四/五度跳进 ${pct(motion.leap)}，六度以上大跳 ${pct(motion.big)}；上行 ${up} 次、下行 ${down} 次，方向折返 ${turns} 次。</p><p><b>级进</b>是相邻音级的移动，听起来连贯；<b>跳进</b>是三度以上的移动，有推进感。本曲${motion.step>motion.leap+motion.big?'以级进为主，旋律流畅，适合练习连续换指。':'跳进较多，注意跳进后下一个音的落点与手指准备。'}</p><p>最高音 <b>${noteLabel(hi)}</b>（${jmp(hi.bar,'最高音 '+noteLabel(hi.m))}），最低音 <b>${noteLabel(lo)}</b>（${jmp(lo.bar,'最低音 '+noteLabel(lo.m))}）。</p>`))
  // 重复与变化卡
- const repText=repeats.length?`<p>完全重复的乐句/小节：${repeats.slice(0,5).map(g=>g.map(b=>`第 ${b} 小节`).join(' = ')).join('；')}。</p>`:'<p>本曲未检测到完全重复的小节，材料多在做连续变化。</p>'
- const varText=variations.length?`<p>相同节奏型的变化重复（节奏相同、音高不同）：${variations.map(g=>`第 ${g.slice(0,6).join('、')} 小节${g.length>6?' 等 '+g.length+' 处':''}`).join('；')}。这类段落适合对比练习：先弹熟一种，再听另一处改了哪些音。</p>`:''
- cards.push(card('重复、变化与练习方法','乐句', `<p>重复能让听者记住主题，变化重复则在熟悉中加入新意。</p>${repText}${varText}<ul class="apprNotes"><li><b>分手练：</b>先左手低音，再右手旋律，最后合手。</li><li><b>双音练：</b>两指同时落键，听两个音是否一样响；先慢速，再回到原速。</li><li><b>变奏听辨：</b>找出重复小节，对比第二次的力度与装饰变化。</li></ul>`, repeats.flatMap(g=>g)))
+ const repText=repeats.length?`<p>完全重复的乐句/小节（点任一小节循环这一小节，同组的其他小节见标签）：${repeats.slice(0,5).map(g=>g.map(b=>{const o=g.filter(x=>x!==b);return jmp(b,`同 ${o.slice(0,3).join('、')} 小节${o.length>3?' 等':''}`)}).join(' = ')).join('；')}。</p>`:'<p>本曲未检测到完全重复的小节，材料多在做连续变化。</p>'
+ const varText=variations.length?`<p>相同节奏型的变化重复（节奏相同、音高不同）：${variations.map((g,i)=>g.slice(0,6).map(b=>jmp(b,`变奏型 ${String.fromCharCode(65+i)}`)).join(' ')+(g.length>6?`<span class="apprMore"> 等 ${g.length} 处</span>`:'')).join('；')}。这类段落适合对比练习：先弹熟一种，再听另一处改了哪些音。</p>`:''
+ cards.push(card('重复、变化与练习方法','乐句', `<p>重复能让听者记住主题，变化重复则在熟悉中加入新意。</p>${repText}${varText}<ul class="apprNotes"><li><b>分手练：</b>先左手低音，再右手旋律，最后合手。</li><li><b>双音练：</b>两指同时落键，听两个音是否一样响；先慢速，再回到原速。</li><li><b>变奏听辨：</b>找出重复小节，对比第二次的力度与装饰变化。</li></ul>`))
  ui.apprCards.innerHTML=cards.join('')
  ui.apprStats.innerHTML=[
   `调性 1 = ${flat[tonic()]}`, `${barsN} 小节`, `${totalNotes} 个音`, `双音 ${dyads.length} 处`, `柱式多音 ${chordEvents.length} 次`, cadences.length?`终止 V→I ${cadences.length} 次`:''
  ].filter(Boolean).map(t=>`<span>${t}</span>`).join('')
 }
 
-// ---------- 全曲赏析：底部上拉卡片 ----------
+// ---------- 全曲赏析：底部上拉卡片（可停在任何高度） ----------
 const apprEl=ui.appreciation,apprToggle=ui.apprToggle,apprChev=ui.apprChev,APPR_PEEK=54
-let apprOpen=false,apprDrag=null
+let apprOpen=false,apprDrag=null,apprH=APPR_PEEK,apprLastMax=0
+function apprMaxH(){
+ if(!apprEl||apprEl.hidden)return APPR_PEEK
+ const prev=apprEl.style.height
+ apprEl.style.height='auto'
+ const h=Math.max(APPR_PEEK,apprEl.offsetHeight||0)
+ apprEl.style.height=prev
+ return Math.min(h,innerHeight)
+}
+function apprSync(){
+ if(!apprEl||apprEl.hidden)return
+ const max=apprMaxH()
+ apprH=Math.min(max,Math.max(APPR_PEEK,apprH))
+ apprOpen=apprH>APPR_PEEK+3
+ apprEl.classList.toggle('open',apprOpen)
+ apprEl.style.height=apprH+'px'
+ apprToggle?.setAttribute('aria-expanded',String(apprOpen))
+ if(apprChev)apprChev.textContent=apprOpen?'下拉收起':'上拉展开'
+ apprLastMax=max
+}
 function apprSheetTop(){
  if(!apprEl||apprEl.hidden)return innerHeight
- const peek=apprOpen?Math.min(apprEl.offsetHeight||0,innerHeight):APPR_PEEK
- return innerHeight-peek
+ return innerHeight-Math.min(apprH||APPR_PEEK,innerHeight)
 }
 // Scroll so the 3D keyboard sits in the area above the sheet, still touchable.
 function revealStage(){
@@ -202,54 +244,68 @@ function revealStage(){
  })
 }
 function collapseApprSheet(){
- apprOpen=false
- apprEl?.classList.remove('open','dragging')
- if(apprEl)apprEl.style.transform=''
+ apprDrag=null;apprH=APPR_PEEK;apprOpen=false
+ if(!apprEl)return
+ apprEl.classList.remove('dragging','open')
+ apprEl.style.height=APPR_PEEK+'px'
  apprToggle?.setAttribute('aria-expanded','false')
  if(apprChev)apprChev.textContent='上拉展开'
 }
 function setApprOpen(open){
  if(!apprEl||apprEl.hidden)return
- apprOpen=!!open
- apprEl.classList.toggle('open',apprOpen)
  apprEl.classList.remove('dragging')
- apprEl.style.transform=''
- apprToggle?.setAttribute('aria-expanded',String(apprOpen))
- if(apprChev)apprChev.textContent=apprOpen?'下拉收起':'上拉展开'
+ apprH=open?apprMaxH():APPR_PEEK
+ apprSync()
  if(apprOpen)revealStage()
 }
 if(apprToggle){
  const apprReady=()=>apprEl&&!apprEl.hidden
  apprToggle.addEventListener('pointerdown',e=>{
   if(!apprReady()||(e.pointerType==='mouse'&&e.button!==0))return
-  const max=Math.max(0,apprEl.offsetHeight-APPR_PEEK)
-  apprDrag={id:e.pointerId,y0:e.clientY,dy:0,moved:false,max,base:apprOpen?0:max}
+  apprSync()
+  apprDrag={id:e.pointerId,y0:e.clientY,dy:0,moved:false,h0:apprH,max:apprMaxH()}
   try{apprToggle.setPointerCapture(e.pointerId)}catch{}
   apprEl.classList.add('dragging')
  })
  apprToggle.addEventListener('pointermove',e=>{
   if(!apprDrag||e.pointerId!==apprDrag.id)return
   const dy=e.clientY-apprDrag.y0
-  if(!apprDrag.moved&&Math.abs(dy)>5)apprDrag.moved=true
+  if(!apprDrag.moved&&Math.abs(dy)>4)apprDrag.moved=true
   if(!apprDrag.moved)return
   apprDrag.dy=dy
-  const ty=Math.min(apprDrag.max,Math.max(0,apprDrag.base+dy))
-  apprEl.style.transform='translateY('+ty+'px)'
+  const h=Math.min(apprDrag.max,Math.max(APPR_PEEK,apprDrag.h0-dy))
+  apprH=h
+  apprEl.style.height=h+'px'
+  // Show body content as soon as it starts to open, hide it again when folded back to the header.
+  apprEl.classList.toggle('open',h>APPR_PEEK+3)
+  apprToggle.setAttribute('aria-expanded',String(h>APPR_PEEK+3))
  })
  const finishDrag=e=>{
   if(!apprDrag||e.pointerId!==apprDrag.id)return
   const d=apprDrag;apprDrag=null
-  apprEl.classList.remove('dragging');apprEl.style.transform=''
-  if(!d.moved){setApprOpen(!apprOpen);return}
-  if(apprOpen){if(d.dy>48)setApprOpen(false)}
-  else if(d.dy<-36)setApprOpen(true)
+  apprEl.classList.remove('dragging')
+  if(!d.moved){setApprOpen(apprH<=APPR_PEEK+3);return}
+  const raw=Math.min(d.max,Math.max(APPR_PEEK,d.h0-d.dy))
+  // Free positioning: only snap when very close to fully open / fully folded; otherwise stay where released.
+  let h=raw
+  if(raw<=APPR_PEEK+24)h=APPR_PEEK
+  else if(raw>=d.max-24)h=d.max
+  apprH=h
+  apprSync()
+  if(apprOpen)revealStage()
  }
  apprToggle.addEventListener('pointerup',finishDrag)
  apprToggle.addEventListener('pointercancel',finishDrag)
  // Keyboard activation (Enter / Space) produces a click with detail 0; pointer taps are handled on pointerup.
  apprToggle.addEventListener('click',e=>{if(e.detail===0&&apprReady())setApprOpen(!apprOpen)})
- apprEl.addEventListener('transitionend',e=>{if(e.target===apprEl&&apprOpen)revealStage()})
+ apprEl.addEventListener('transitionend',e=>{if(e.target===apprEl&&!apprDrag&&apprOpen)revealStage()})
 }
+addEventListener('resize',()=>{
+ if(!apprEl||apprEl.hidden||apprDrag)return
+ const max=apprMaxH()
+ if(apprLastMax>0&&apprH>=apprLastMax-1)apprH=max
+ apprSync()
+})
 
 // ---------- 学习模式（MIDI / 点按琴键） ----------
 const LEARN_LIVE_MIN=260
@@ -506,8 +562,12 @@ ui.learnRestart.onclick=()=>learnRestart()
 ui.learnSkip.onclick=()=>learnSkip()
 ui.appreciation?.addEventListener('click',e=>{
  const btn=e.target.closest('.apprJump');if(!btn)return
- const bar=barMap.get(+btn.dataset.bar);if(!bar)return
- jump(bar.at)
+ const barN=+btn.dataset.bar,bar=barMap.get(barN);if(!bar)return
+ if(learn.on){jump(bar.at);revealStage();return}
+ const span=Math.max(1,Math.min(4,+(btn.dataset.span||1)))
+ const keys=[...barMap.keys()]
+ const lo=span>1?keys[Math.max(0,keys.indexOf(barN)-span+1)]:barN
+ repeatBars(lo,barN)
  revealStage()
 })
 // 触屏 / 无 MIDI 键盘时的备用输入：直接点按画面中的钢琴键

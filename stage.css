@@ -281,8 +281,8 @@ body:not(.keys) #lesson>.row:has(#chord){display:none}
 #learnToggle[aria-pressed=true]{background:#153933;color:#84f5de;border-color:#357c70}
 body:not(.keys) #learnPanel,body:not(.keys) #learnToggle,.show #learnPanel,.show #appreciation{display:none!important}
 /* ---------- 全曲赏析 · 知识点 ---------- */
-#appreciation{--apprPeek:54px;position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;padding:0;display:flex;flex-direction:column;max-height:min(58vh,640px);background:linear-gradient(#101b20f7,#0a1114fa);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid #2a444b;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -14px 36px #000b;color:#dfe9e5;transform:translateY(calc(100% - var(--apprPeek)));transition:transform .28s cubic-bezier(.2,.8,.25,1);will-change:transform;padding-bottom:env(safe-area-inset-bottom)}
-#appreciation.open{transform:translateY(0)}
+#appreciation{--apprPeek:54px;position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;padding:0;display:flex;flex-direction:column;height:var(--apprPeek);max-height:min(58vh,640px);background:linear-gradient(#101b20f7,#0a1114fa);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid #2a444b;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -14px 36px #000b;color:#dfe9e5;transition:height .26s cubic-bezier(.2,.8,.25,1);will-change:height;padding-bottom:env(safe-area-inset-bottom)}
+#appreciation.open{height:auto}
 #appreciation:not(.open) #apprBody{visibility:hidden}
 #appreciation.dragging{transition:none}
 #apprToggle{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin:0;padding:13px max(16px,calc((100vw - 1320px)/2)) 8px;border:0;border-radius:18px 18px 0 0;background:transparent;color:#8ff3df;cursor:grab;touch-action:none;text-align:left;user-select:none;-webkit-user-select:none}
@@ -306,10 +306,13 @@ body:not(.show){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .apprTag{font-size:12px;padding:2px 8px;border-radius:99px;background:#13262a;border:1px solid #2f5054;color:#a9e9da}
 .apprTag b{color:#8ff3df}
 .apprNotes{margin:4px 0 0;padding-left:18px;color:#bccbc5}
-.apprNotes li{margin:3px 0}
+.apprNotes li{margin:4px 0}
 .apprNotes small{color:#8fa39a}
-.apprEx{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#8fa39a}
-.apprJump{font-size:12px;padding:3px 8px;border-radius:99px;background:#20282e;border:1px solid #3a4a52;color:#ffe0a3;cursor:pointer}
-@media(hover:hover){.apprJump:hover{background:#ffcf79;color:#231805}}
+.apprJump{display:inline-flex;align-items:baseline;gap:4px;margin:1px 2px;padding:2px 9px;border-radius:99px;background:#20282e;border:1px solid #3a4a52;color:#ffe0a3;font-size:12px;line-height:1.5;cursor:pointer;vertical-align:baseline;white-space:nowrap}
+.apprJump span{font-size:10.5px;font-weight:600;color:#8fd9c6;letter-spacing:.2px}
+@media(hover:hover){.apprJump:hover{background:#ffcf79;color:#231805}.apprJump:hover span{color:#3b2a05}}
+.apprTag.apprJump{background:#13262a;border-color:#2f5054;color:#a9e9da;margin:0}
+.apprTag.apprJump span{color:#8ff3df}
+@media(hover:hover){.apprTag.apprJump:hover{background:#8ff3df;border-color:#8ff3df;color:#06231d}.apprTag.apprJump:hover span{color:#052a22}}
 .apprMore{font-size:11px;color:#7f938b}
 @media(max-width:760px){#appreciation{max-height:min(62vh,600px)}#apprCards{grid-template-columns:1fr}}

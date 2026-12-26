@@ -264,6 +264,7 @@ function repeatBars(x,y){
  A=barMap.get(lo).at;B=after==null?end:barMap.get(after).at
  selectedBars=lo===hi?[lo]:[lo,hi]
  ui.barFrom.value=lo;ui.barTo.value=hi
+ ui.a.textContent='A '+A.toFixed(2);ui.b.textContent='B '+B.toFixed(2)
  markRange();jump(A)
  if(!playing)play.click()
 }

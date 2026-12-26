@@ -120,6 +120,7 @@ input[type=number]{font-size:16px;min-height:44px}
 #learnPanel{padding:10px 12px}
 .learnBtns button,[id=learnPanel] button{min-height:44px;padding:8px 12px;font-size:15px}
 #learnToggle{min-height:44px}
-.apprJump{min-height:44px;padding:8px 12px;font-size:14px;border-radius:10px}
+.apprJump{min-height:44px;padding:8px 12px;font-size:14px;border-radius:12px;margin:2px 3px}
+.apprJump span{font-size:12px}
 .apprCard{font-size:15px}
 .apprNotes small{font-size:13px}
