@@ -22,6 +22,13 @@ starts.splice(16,0,{bar:17,t:42.54})
   for(const n of starts){
    seek.value=n.t;seek.dispatchEvent(new Event('input'))
    const buttons=[...document.querySelectorAll('#bars button')]
+   const onset=new Map()
+   for(const g of document.querySelectorAll('.movableDegree[data-hand="1"]')){
+    const text=g.querySelector('text'), x=text.getAttribute('x'), y=+text.getAttribute('y')
+    const lower=onset.get(x)
+    if(lower&&(+g.dataset.midi<lower.pitch||y>=lower.y))throw Error('right-hand chord order '+n.bar)
+    onset.set(x,{pitch:+g.dataset.midi,y})
+   }
    const active=document.querySelector('#bars .now')
    const lines=[...document.querySelectorAll('#staff path')].filter(path=>path.getAttribute('d').match(/^M[^ ]+ 150L[^ ]+ 277$/)).slice(1)
    if(lines.length!==buttons.length+1||Number(active.dataset.bar)!==n.bar)throw Error('bar '+n.bar)
@@ -42,7 +49,7 @@ starts.splice(16,0,{bar:17,t:42.54})
   }
   return report
  },starts)
- // The added label rows grew the viewBox from 316 to 360. Preserve physical staff spacing.
+ // The added label rows grew the viewBox from 316 to 406. Preserve physical staff spacing.
  const lineGap=await p.locator('#staff svg').evaluate(svg=>10*svg.getScreenCTM().d)
  assert(Math.abs(lineGap-10*355/316)<.05,'staff spacing '+lineGap)
  const report=await scan()

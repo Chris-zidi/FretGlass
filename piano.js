@@ -21,12 +21,13 @@ function pianoScore(){
   const rows=page.flatMap(b=>b.frames)
   scoreWidth=W;pageFrames=rows;firstFrame=page[0].first
   noteHeads.clear();pageKey=key;barStrip(page,barWidth,W)
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' 360" preserveAspectRatio="none" fill="#f2f4ff">'
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -46 '+W+' 406" preserveAspectRatio="none" fill="#f2f4ff">'
   const text=(x,y,s,fs=15,col='#ecedf7',font='system-ui')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
-  text(39,19,'1 = '+flat[tonic()],13);text(39,44,'右手音名',13);text(39,92,'左手音名',13)
-  text(39,130,'右手首调',13,ink[1]);text(39,353,'左手首调',13,ink[0])
-  line(8,112,W-8,112,'#363d54')
+  const headShift=46
+  text(39,19-headShift,'1 = '+flat[tonic()],13);text(39,44-headShift,'右手音名',13);text(39,92-headShift,'左手音名',13)
+  text(39,111,'右手首调',13,ink[1]);text(39,353,'左手首调',13,ink[0])
+  line(8,112-headShift,W-8,112-headShift,'#363d54')
   svg+='<g transform="translate(0 40)">'
   for(let h of [0,1]){
    const top=h?150:237
@@ -47,11 +48,11 @@ function pianoScore(){
    const x=barLeft+(ensemble?22+(barWidth-44)*(f.at-bar.at)/span:(firstFrame+j-bar.first+.5)*dx)
    if(!j||rows[j-1].bar!==f.bar){
     accidentals.clear()
-    line(barLeft,-32,barLeft,68,'#333c54');line(barLeft,150,barLeft,277)
-    text(barLeft+9,-26,f.bar,11,'#9ba6c4')
+    line(barLeft,-32-headShift,barLeft,99,'#333c54');line(barLeft,150,barLeft,277)
+    text(barLeft+9,-26-headShift,f.bar,11,'#9ba6c4')
    }
    if(!f.hit.length){
-    text(x,17,f.ns.length?'延续上小节 · 保持':'休止',16,'#9fbbce')
+    text(x,17-headShift,f.ns.length?'延续上小节 · 保持':'休止',16,'#9fbbce')
     for(const h of [1,0])text(x,h?170:257,f.ns.some(n=>n.h===h)?'保持':'休止',15,ink[h])
    }
    for(let h of [1,0]){
@@ -60,7 +61,7 @@ function pianoScore(){
     for(const [k,n] of notes.entries()){
      const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc],sharp=[1,3,6,8,10].includes(pc)
      let y=staffY(n)
-     const numY=(h?42:94)-40+(notes.length-1-2*k)*Math.min(10,22/notes.length)
+     const numY=(h?42:94)-40-headShift+(notes.length-1-2*k)*Math.min(10,22/notes.length)
      const pitch=(ensemble?names:flat)[pc]
      const size=Math.min(notes.length>2?12:15,Math.max(10,(dx-4)/2))
      svg+='<g class="fixedPitch" data-midi="'+n.m+'"><title>'+pitch+oct+'</title>'
@@ -85,16 +86,18 @@ function pianoScore(){
      if(q<3.8)line(sx,down?hi:lo,sx,sy,'white',1.4)
      if(q<.8)text(sx+5,sy,q<.42?(down?'\ue243':'\ue242'):(down?'\ue241':'\ue240'),36,'white','Bravura')
      // Reserve separate rows above and below the ledger lines.
-     const gap=Math.min(27,(dx-2)/notes.length)
+     const gap=Math.min(27,(dx-2)/(h?1:notes.length))
+     // Ascending pitch order: higher notes share the onset x and rise up the page.
+     const stepY=Math.min(20,56/notes.length)
      notes.forEach((n,i)=>{
       const deg=degrees[(n.m-tonic()+12)%12]
       const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
-      const cx=x+(i-(notes.length-1)/2)*gap,cy=h?92:312
-      const size=Math.min(15,gap/(deg.length===2?1.32:.85))
+      const cx=h?x:x+(i-(notes.length-1)/2)*gap,cy=h?71+((notes.length-1)/2-i)*stepY:312
+      const size=Math.min(h?stepY*.8:15,15,gap/(deg.length===2?1.32:.85))
       svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
       text(cx,cy,deg,size,ink[h])
       const dots=Math.min(3,Math.abs(register))
-      for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(register>0?-size*.92:4))+'" r="1.15" fill="'+ink[h]+'"/>'
+      for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(h&&notes.length>1?size*.71:0)+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(h&&notes.length>1?(register>0?-.74*size:1):(register>0?-size*.92:4)))+'" r="1.15" fill="'+ink[h]+'"/>'
       svg+='</g>'
      })
     }
@@ -104,7 +107,7 @@ function pianoScore(){
   drawPedals(page,W,barWidth)
   const right=85+page.length*barWidth
   scoreRight=right
-  line(right,-32,right,68,'#536379');line(right,150,right,277)
+  line(right,-32-headShift,right,99,'#536379');line(right,150,right,277)
   ui.staff.innerHTML=svg+'<g class="touches" pointer-events="none"/></g></svg>'
   litNotes=''
  }
