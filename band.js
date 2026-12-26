@@ -74,6 +74,7 @@ ui.lilac.onclick=async()=>{
   parts=[{notes,name:'钢琴双谱表'}];track.replaceChildren(new Option('钢琴双谱表','0'))
   ui.song.textContent='Lilac · 岩崎太整'
   ui.status.textContent='分轨初稿 · 以 A 为练习基准 · 小节与指法估计 · 分轨切换保留钢琴谱 · 加配为建议'
+  if(typeof strResetTabs==='function')strResetTabs()
   setup()
  }catch(e){ui.status.textContent='Lilac 加载失败 '+e.message;console.error(e)}
  finally{ui.lilac.disabled=false}

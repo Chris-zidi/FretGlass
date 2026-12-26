@@ -3,7 +3,7 @@ let teaching=false,courseStart=0
 const lessonChart='G D/F♯ Em7 Em7/D Cmaj7 C/D G G Em7 D C D Em7 Bm7 Cadd9 Cadd9 G D/F♯ Em7 Em7/D Cmaj7 C/D G D/F♯ Em7 Em7/D Cmaj7 C/D G G'.split(' ')
 const shapes={G:[43,59,62,67],'D/F♯':[42,62,66,69],Em7:[40,59,62,67],'Em7/D':[38,59,62,67],Cmaj7:[36,59,64,67],'C/D':[38,60,64,67],D:[38,62,66,69],C:[36,60,64,67],Bm7:[35,62,66,69],Cadd9:[36,60,62,67],'C/G':[43,60,64,67]}
 function leaveCourse(){
- if(teaching||ensemble){ensemble=null;ui.band.hidden=true;teaching=false;ui.course.hidden=true;ui.tonic.disabled=false;ui.tonic.value='0'}
+ if(teaching||ensemble){if(typeof strResetTabs==='function')strResetTabs();ensemble=null;ui.band.hidden=true;teaching=false;ui.course.hidden=true;ui.tonic.disabled=false;ui.tonic.value='0'}
 }
 function courseName(i,j=0){return j>=6&&i===6?'C/G':j>=6&&i===7?'D/F♯':lessonChart[i]}
 function chordLabel(name){

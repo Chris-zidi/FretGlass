@@ -276,6 +276,7 @@ function pianoScore(){
  ui.scan.style.left=(100*left/scoreWidth)+'%'
 }
 ui.paper.onclick=e=>{
+ if(typeof strOpen!=='undefined'&&strOpen){strClick(e);return}
  const rect=ui.paper.getBoundingClientRect(),x=(e.clientX-rect.left)*scoreWidth/rect.width
  const j=locations.reduce((a,b,i)=>Math.abs(b-x)<Math.abs(locations[a]-x)?i:a,0)
  if(x>=85&&x<=scoreRight)jump(pageFrames[j].at)

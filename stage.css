@@ -59,6 +59,13 @@ body.show #exitShow{display:block;position:fixed;top:calc(10px + env(safe-area-i
 @font-face{font-family:Bravura;src:url("node_modules/@coderline/alphatab/dist/font/Bravura.woff2")}
 #paper{position:relative;background:linear-gradient(#050b18,#0b172c);height:clamp(430px,55.5vh,722px);overflow:hidden;cursor:pointer}
 #staff,#staff svg{width:100%;height:100%;display:block}
+#stringsPanel,#stringsPanel svg{width:100%;height:100%;display:block}
+body.strMode #scan{display:none}
+#bandTabs{display:inline-flex;gap:6px;margin-right:12px;vertical-align:middle}
+#bandTabs button{padding:5px 14px;border-radius:9px;border:1px solid #2c4054;background:#141f30;color:#b9d6d2;font:inherit;line-height:1.5;cursor:pointer}
+#bandTabs button em{font-style:normal;font-size:.85em;color:#8fb6b0}
+#bandTabs button[aria-selected=true]{background:#1b3a3b;border-color:#65edd6;color:#f0fffc;box-shadow:0 0 0 1px #65edd655 inset}
+#bandTabs button:hover{border-color:#4f8f8a}
 #scan{position:absolute;inset:0 auto 0 0;width:32px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#ddd1ff36,transparent);pointer-events:none;border-bottom:3px solid #d7b7ff}
 .keys #stage{border-radius:0}
 .keys #strip{display:none}
