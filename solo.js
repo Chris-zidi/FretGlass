@@ -47,7 +47,7 @@ function routeHands(){
  ui.splitBy.hidden=!supported||!!ui.solo.selectedIndex
  const pitch=!ui.splitBy.hidden&&ui.splitBy.value==='pitch'
  pitchMode=pitch
- document.getElementById('stemTools').hidden=!supported||h===null
+ isolation.hidden=!supported||h===null
  const titles=pitch?['听全音区','只听低音','只听高音']:['听双手','只听左手','只听右手']
  Array.from(ui.listenHands.children).forEach((button,i)=>button.textContent=titles[i])
  const stemId=side=>(recording?'small':'lilac')+'/'+(pitch?['low','high']:['left','right'])[side]+isolation.value+(inC?'-c':'')
@@ -61,7 +61,6 @@ function routeHands(){
   backing=stemAudio(id)
   backing.preservesPitch=true
   handTrack=true
-  selectEq((pitch?["低音","高音"]:["左手","右手"])[h])
   ui.handSource.textContent=(inC?'移调 · ':'')+(ensemble?'钢琴分轨再分离':'原录音分离')+' · '+(pitch?(h?'高音':'低音'):(h?'右手':'左手'))
   if(recording)ui.mix.options[0].text='原声分离'
  }else if(recording)backing=pianoRecording()
@@ -112,8 +111,7 @@ function syncAudio(){
   if((location.protocol!=='file:'||source.src.startsWith('data:'))&&!source.bus){
    try{
     source.bus=ctx.createMediaElementSource(source)
-    if(handTrack)connectEq(source)
-    else source.bus.connect(levelNode)
+    source.bus.connect(levelNode)
    }catch(e){console.warn('Direct playback',e)}
   }
  }

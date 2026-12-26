@@ -6,7 +6,7 @@ let readyHands=false
 // The WebXR rest pose uses -Y along the fingers and +Z toward the little finger.
 new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.byteOffset+handBinary.length),'',g=>{
  for(let k=0;k<3;k++){
-  const obj=cloneRig(g.scene),keyboard=k>0,s=keyboard?42:54
+  const obj=cloneRig(g.scene),keyboard=k>0,s=keyboard?43.3:54
   obj.scale.setScalar(s)
   obj.rotation.setFromRotationMatrix(new T.Matrix4().set(0,0,keyboard?-1:1,0,0,-1,0,0,keyboard?-1:1,0,0,0,0,0,0,1))
   if(!keyboard)obj.rotateOnWorldAxis(v(1,0,0),.43)
@@ -22,6 +22,33 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
     outgoingLight = outgoingLight * vec3(.76,.83,.94) + edge * vec3(.52,.76,.95);
     diffuseColor.a = .51 + edge*.44;
     #include <opaque_fragment>`)
+  }
+  if(keyboard){
+   // Draw only the front surface of the translucent hand. Otherwise the
+   // underside of folded fingers blends over the palm as a second outline.
+   const depth=skin.clone(false)
+   depth.skeleton=skin.skeleton
+   depth.material=new T.MeshBasicMaterial({colorWrite:false,depthWrite:true,transparent:true})
+   depth.renderOrder=-2
+   skin.renderOrder=-1
+   skin.parent.add(depth)
+   material.color.setHex(0xd6c8c1)
+   material.clearcoat=.03
+   material.roughness=.72
+   material.onBeforeCompile=shader=>{
+    // Elevation shading stays attached to the moving joints, not screen pixels.
+    shader.vertexShader='varying float handHeight;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+     #include <project_vertex>
+     handHeight=(modelMatrix*vec4(transformed,1.)).z;`)
+    shader.fragmentShader='varying float handHeight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+     float facing=clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);
+     float rim=pow(1.-facing,3.);
+     float arch=smoothstep(.65,2.95,handHeight);
+     vec3 tint=mix(vec3(.62,.60,.64),vec3(.99,.98,1.),arch);
+     outgoingLight=outgoingLight*tint+rim*vec3(.18,.20,.23);
+     diffuseColor.a=.66+.17*rim+.09*arch;
+     #include <opaque_fragment>`)
+   }
   }
   skin.material=material
   const wrist=obj.getObjectByName('wrist')

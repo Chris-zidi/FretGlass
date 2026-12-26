@@ -217,8 +217,9 @@ function handPose(h,wrist,breath){
   // A raised palm moves the free fingers with it. A fixed key-front cap
   // would put their tips behind the knuckles during black-key octaves.
   if(i>=1&&i<=3){
-   rest.z=Math.max(rest.z,root.z-.56)
-   rest.y=root.y+measure.reach*[0,.69,.71,.67][i]
+   rest.x+=(h?1:-1)*[0,-.14,.01,.12][i]
+   rest.z=Math.max(rest.z,root.z-.78)
+   rest.y=root.y+measure.reach*[0,.685,.71,.665][i]
   }else rest.y=Math.min(rest.y,(i===0?-2.15:-1.6)+smooth((wrist.y+7.6)/1.8)*1.35)
   const amount=weights[i]
   if(amount===0)targets[i]=rest

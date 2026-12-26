@@ -25,7 +25,7 @@ function jointPath(k,i,root,tip,measure){
  tip.copy(root).addScaledVector(axis,d)
  // Split piano flexion between both joints instead of a single hinge.
  const curved=k>0&&i>=1&&i<=3&&lengths.length===3
- const distal=curved?Math.min(.68,1.45*Math.sqrt(Math.max(0,1-d/(a+b)))):0
+ const distal=curved?Math.min(.48,1.15*Math.sqrt(Math.max(0,1-d/(a+b)))):0
  const tail=curved?Math.sqrt(b*b-2*lengths[1]*lengths[2]*scale*scale*(1-Math.cos(distal))):b
  const x=(d*d+a*a-tail*tail)/(2*d)
  const pole=i===0?v(k?0:-1,.12,k?1:-.5):v(0,-axis.z,Math.max(.1,axis.y))
