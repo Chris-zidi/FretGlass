@@ -110,7 +110,7 @@ function setup(){
   }
   frames.sort((a,b)=>a.at-b.at)
  }
- end=ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
+ end=red?29:ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
  configurePedals(track.value==='all'?parts:[part])
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
@@ -141,7 +141,7 @@ function lesson(f){
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0]?.h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
  }
  ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 B♭ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 A♭ 回到 G 后如何上行到 B♭。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
- if(red&&f.hit.some(n=>n.review))ui.info.textContent="快段候选 · 伴奏有重叠，请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
+ if(red&&f.hit.some(n=>n.review))ui.info.textContent="听辨候选 · 请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
 }
 function mute(){for(let o of voices)o.stop();voices=[]}
 let current=''

@@ -7,4 +7,6 @@
 更新：极琴 1zbaygln3 两页公开播放事件已核对，55 小节、437 个起音；第 7 小节录音延长，第 48 小节在 92.551 秒。改编谱和原音频有不同配器。页面匹配数字参考两套原始预测，不等于正确率。
 钢琴分层教学来源：Indiana University Press、Graham Fitch、Nathaniel School of Music 的直达链接、适用范围和预检提示词见 piano-practice.md。
 
+[Red Swan Solo · Songsterr](https://www.songsterr.com/a/wsa/yoshiki-feat-hyde-red-swan-solo-tab-s571177) 仅作同曲检索线索。未核实其音符、指法和录音版本。当前谱由用户本地录音和分轨校订。
+
 电吉他动态指板参考 [抖抖抖賴米 · AI 即兴伴奏 solo 跟练谱](https://www.douyin.com/video/7718791002501487845)。已看跟练界面的和弦、参考指型、分弦轮廓、亮点与 TAB 的动态关系。仅借鉴读谱设计，歌曲、音视频与曲谱数据各自独立。

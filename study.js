@@ -3,16 +3,28 @@ const changes=lead.changes,revised=lead.rows.map(n=>n.t)
 const flat='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' ')
 const shade='#60e5cf',gold='#ffd375'
 const priorEdits=JSON.parse(localStorage.getItem('red-lead-v2')||'{}')
-const edits=JSON.parse(localStorage.getItem('red-lead-v3')||'{}')
+const v3Edits=JSON.parse(localStorage.getItem('red-lead-v3')||'{}')
+const edits=JSON.parse(localStorage.getItem('red-lead-v4')||'{}')
 function retime(){
- parts[0].notes=ui.version.selectedIndex===1?lead.prior.map((n,i)=>({...n,t:priorEdits[i]??n.t})):ui.version.selectedIndex===2?phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
- const s=m>=79?1:m>=74?2:3
- return {m,t:+(sec-156).toFixed(3),s,f:m-[0,64,59,55][s],bar:i+1}
- })):lead.rows.map((n,i)=>({...n,t:edits[i]??n.t}))
- parts[0].notes.forEach((n,j)=>{
-  n.e=parts[0].notes[j+1]?.t??29
-  const bend=ui.version.selectedIndex!==2&&bends.get(ui.version.selectedIndex?lead.prior[j].t:revised[j])
-  if(bend){n.bend=bend;const delta=Math.round(Math.max(...bend.map(p=>p[1])));n.f-=delta;n.m-=delta}
+ const v=ui.version.selectedIndex
+ if(v===0){
+  // Calibrations belong to this revision alone. Preserve written rests.
+  parts[0].notes=lead.rows.map((n,i)=>{
+   const t=edits[i]??n.t, next=edits[i+1]??lead.rows[i+1]?.t??29
+   const gap=(lead.rows[i+1]?.t??29)-n.e
+   return {...n,t,e:Math.min(next,gap>0?t+(n.e-n.t):next)}
+  })
+  return
+ }
+ const source=v===1?lead.v3:v===2?lead.prior:phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
+  const s=m>=79?1:m>=74?2:3
+  return {m,t:+(sec-156).toFixed(3),s,f:m-[0,64,59,55][s],bar:i+1}
+ }))
+ const saved=v===1?v3Edits:v===2?priorEdits:{}
+ parts[0].notes=source.map((n,i)=>{
+  const bend=v===3?null:bends.get(n.t)
+  const delta=bend?Math.round(Math.max(...bend.map(p=>p[1]))):0
+  return {...n,t:saved[i]??n.t,e:saved[i+1]??source[i+1]?.t??29,bend,m:n.m-delta,f:n.f-delta}
  })
 }
 function reloadTiming(){
@@ -28,7 +40,7 @@ for(const delta of [-.02,.02,0]){
   const at=delta?frames[index].at+delta:revised[index]
   if(at<0||at<=(frames[index-1]?.at??-1)+.045||at>=(frames[index+1]?.at??29)-.045)return
   edits[index]=+at.toFixed(3)
-  localStorage.setItem('red-lead-v3',JSON.stringify(edits));reloadTiming()
+  localStorage.setItem('red-lead-v4',JSON.stringify(edits));reloadTiming()
  }
  ui.adjust.append(btn)
 }
@@ -135,7 +147,8 @@ function drawTab(){
  function draw(i){
   for(let n of frames[i].hit){
    let a=x(n.t),b=x(n.e),y=55+n.s*21
-   if(n.bend?.length)drawCurve(g,n,x,y)
+   if(n.bend?.length||n.slide?.length)drawCurve(g,n,x,y)
+   if(n.review){g.fillStyle='#ffa68d';g.fillText('?',a,y-11)}
    if(t>=n.t&&t<n.e){g.fillStyle='#ffd375';g.fillRect(a,y-1,b-a,2)}
    const sounding=t>=n.t&&t<n.e
    g.fillStyle=sounding?gold:'#98afbd'
@@ -159,12 +172,12 @@ ui.timeline.onclick=e=>{
  jump(frames.reduce((a,b)=>Math.abs(a.at-at)<Math.abs(b.at-at)?a:b).at)
 }
 function boxLabel(b){
- return b.name+(red&&b.hi-b.lo>4?'延伸':'')+' · '+b.lo+'–'+b.hi+' 品'
+ return b.name+(red&&b.name!=='滑弦区'&&b.hi-b.lo>4?'延伸':'')+' · '+b.lo+'–'+b.hi+' 品'
 }
 function gripGuide(frame,c,tuning,notes){
  const put=(id,value)=>ui[id].textContent=value
  const next=frame.box.after,q=frames[next]
- put('prepare',q?'下一把位 · '+(q.home>frame.home?'往琴身 →':'← 往琴头'):'换把提示')
+ put('prepare',q?'下一把位 · '+(q.home===frame.home?'同区准备':q.home>frame.home?'往琴身 →':'← 往琴头'):'换把提示')
  put('shiftCue',q?boxLabel(q.box):'保持当前把位')
  put('destination',q?'再过 '+(next-index)+' 组 · '+q.hit[0].s+' 弦 '+q.hit[0].f+' 品':'本段结束前无需换把')
  const roles=['根音','小二度','大二度','小三音','大三音','四度','减五音','五音','增五音','六度','小七音','大七音']
@@ -212,7 +225,7 @@ function gripGuide(frame,c,tuning,notes){
   const point=grip.find(n=>n.s===s)
   svg+='<text x="7" y="'+(y(s)+3)+'">'+s+'</text><path stroke="#426362" d="M32 '+y(s)+'H260"/>'
   if(!point){svg+='<text x="22" y="'+(y(s)+3)+'">×</text>';continue}
-  const active=notes.some(n=>n.s===s&&n.f===point.f)
+  const active=notes.some(n=>n.s===s&&Math.round(n.f+motionAt(n,n.slide,t))===point.f)
   svg+='<circle data-string="'+s+'" data-position="'+point.f+'" cx="'+x(point.f)+'" cy="'+y(s)+'" r="5.6" fill="'+(active?gold:shade)+'"/>'
  }
  // Keep the diagram in place during repeated attacks of the same shape.
@@ -224,7 +237,7 @@ function gripGuide(frame,c,tuning,notes){
    ui.diagram.animate([{opacity:.54},{opacity:1}],{duration:130})
  }
  for(const dot of ui.diagram.querySelectorAll('circle')){
-  const active=notes.some(n=>n.s===+dot.dataset.string&&n.f===+dot.dataset.position)
+  const active=notes.some(n=>n.s===+dot.dataset.string&&Math.round(n.f+motionAt(n,n.slide,t))===+dot.dataset.position)
   dot.setAttribute('fill',active?gold:shade)
  }
 }
@@ -235,10 +248,11 @@ function study(){
  let j=f.changeIndex
  while(chordPlan[j+1]?.at<=t)j++
  const c=contextAt(notes,j)
+ ui.neck.dataset.time=t
  paintBoard(f,c,notes)
  showProgression(j)
  const pcs=notes.map(n=>(n.m+Math.round(pitchAt(n,t)))%12)
- const id=index+'-'+j+'-'+pcs.join(',')
+ const id=index+'-'+j+'-'+pcs.join(',')+'-'+notes.map(n=>Math.round(motionAt(n,n.slide,t))).join(',')
  if(old===id)return
  old=id
  markMotif()
@@ -248,9 +262,16 @@ function study(){
  ui.harmony.textContent=c.tones.map(p=>flat[p]).join(' · ')
  const n=f.hit[0]
  ui.passage.textContent='当前演奏'+(n.review?' · 听辨候选':parts[+track.value]?.guitar?' · 弦品建议':'')
- ui.detail.textContent=!notes.length?'等待下一音':n.bend?.length?n.s+' 弦 '+n.f+' 品 · 推弦 '+flat[n.m%12]+' → '+flat[(n.m+Math.round(Math.max(...n.bend.map(p=>p[1]))))%12]:notes.map(k=>k.s+' 弦 '+k.f+' 品').join(' / ')
- ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&n.review?' · 快段听辨草稿，需复核':'')
- ui.phraseTip.textContent=ui.info.textContent
+ const place=n.s+' 弦 '+n.f+' 品'
+ const effect=n.kind||(n.bend?.length?'推弦':'')
+ const dest=n.slide?Math.round(n.f+n.slide.at(-1)[1]):null
+ ui.detail.textContent=!notes.length?'休止 · 等待下一音':effect?place+(dest!==null?' → '+dest+' 品':'')+' · '+effect:notes.map(k=>k.s+' 弦 '+k.f+' 品').join(' / ')
+ ui.detail.title=ui.detail.textContent
+ ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&n.review?' · 待复核':'')
+ const tip=n.kind==='全音推放'?'保持 '+n.s+' 弦 '+n.f+' 品，推高两半音后回落，不重复拨弦。':
+  n.kind==='全音推弦'?'保持原品，推到 '+flat[(n.m+2)%12]+'，听准目标音。':
+  dest!==null?'沿 '+n.s+' 弦从 '+n.f+' 品滑到 '+dest+' 品，中途不重复拨弦。':''
+ ui.phraseTip.textContent=notes.length?tip||ui.info.textContent:'松弦，等下一次起音。'
  Array.from(ui.progression.children).forEach((b,k)=>b.classList.toggle('on',k+planPage===j))
  gripGuide(f,c,tuningForBoard(),notes)
  const deg=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']

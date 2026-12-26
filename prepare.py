@@ -26,7 +26,12 @@ for a,b,label in json.loads((root/'btc.json').read_text()):
 with wave.open(str(root/'lead.wav')) as f:
  x=np.frombuffer(f.readframes(f.getnframes()),'<i2').reshape(-1,2).astype(float)
  env=np.sqrt((x[:len(x)//441*441].reshape(-1,882)**2).mean(1))
-Path('lead.json').write_text(json.dumps(dict(rows=rows,changes=changes,env=np.rint(env/env.max()*100).astype(int).tolist()),ensure_ascii=False),encoding='utf8')
+# Refresh source features without discarding manually calibrated V3/V4 takes.
+chart=Path('lead.json')
+saved=json.loads(chart.read_text(encoding='utf8')) if chart.exists() else {}
+saved['prior' if 'v3' in saved else 'rows']=rows
+saved.update(changes=changes,env=np.rint(env/env.max()*100).astype(int).tolist())
+chart.write_text(json.dumps(saved,ensure_ascii=False),encoding='utf8')
 subprocess.run(['ffmpeg','-y','-v','error','-i',str(root/'lead.wav'),'-b:a','192k','lead.mp3'],check=True)
 print(len(rows),len(changes))
 

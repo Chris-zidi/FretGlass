@@ -1,3 +1,11 @@
+## 2026-12-27 · 两边共用同一个站点，先读这里
+
+- 工作目录 D:\项目库\1. Tool\FretGlass，分支 codex/fretglass。钢琴 http://127.0.0.1:48631/ 与吉他 http://127.0.0.1:48631/?song=red 由同一个 server.cjs 提供。计划任务 FretGlass Service 登录时启动。在线直接刷新，离线查任务状态再 Start-ScheduledTask -TaskName 'FretGlass Service'。不要另开端口或杀掉对方的服务。
+- 并行修改先 git status -sb 和 git log -5 --oneline。保留钢琴音名字号、同响竖排、切分手试听不改视角、触屏布局和服务入口。吉他只用固定指板和 TAB。main.js、index.html、score.js、clock.js、solo.js 是共享文件，要逐段合并。严禁拿旧播放器覆盖新包。合并源文件后运行 node build.cjs，核对网页 /player.js 和 player.portable.js 字节一致。不要提交含音频的 player.js、player.web.js 或 .local-work。
+- Red Swan 新版为“原音复核版” v4，旧 78 组在“上版 · 快段修订”。本地原 WAV 156–185 秒对应播放器 0–29 秒，快段 11.37–15.46 秒，共 38 个独立起音。校订入口 revise_run.py → lead.json。bends.js 合并推弦和滑弦的音高偏移，clock.js 调度谱音，fretboard.js、study.js 共用同一时刻。motifs.js 管四段 0.35× 慢练和模进。校订后重新生成谱、再构建。禁止给每次推弦峰值和滑音落点多拨一次。
+- 先在此目录运行 python -X utf8 skills/fretglass/scripts/run.py redcheck，再运行同一命令换子命令 board、stagecheck --brief、golden --brief。播放器时钟改动需独立运行 wave，波形文件不可并发写。平板用 node ipadcheck.cjs。测试页刷新点“起手推放”，切原声与谱音对照，1 弦 16 品推至 B♭ 再回 A♭。切钢琴确认只听一手不改视角。
+- 复听资料均在 .local-work/red-review。listen.wav 先是处理过的吉他分轨，再是录制的谱音，均为 0.35×。notes.csv 包含原录音秒、片段秒、弦品、奏法和疑点。先复核 12.736 同音是否再拨、14.309、14.384、14.486、14.695、14.788、15.301 的低音及滑入。原混音只能支持候选，弦品仍需近景或同版原谱。以下旧记录里的 78 组与旧循环范围不再适用于默认版。
+
 ## 2026-12-26 · 最新入口与接手顺序
 
 - 真实目录 D:\项目库\1. Tool\FretGlass。运行中的 48631 可直接刷新，离线时在该目录运行 node server.cjs --open。默认 http://127.0.0.1:48631/ 是 Small Happiness，http://127.0.0.1:48631/?song=red 直达 Red Swan。旧记录里吉他默认启动、3D 吉他、模拟手和跟随镜头的描述已失效。

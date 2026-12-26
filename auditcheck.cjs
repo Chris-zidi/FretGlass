@@ -28,7 +28,8 @@ const {chromium}=require('playwright-core'),assert=require('node:assert')
   const test=await p.evaluate(()=>{
    const seek=document.querySelector('#seek')
    const points=[],lights=[]
-   for(let i=0;i<78;i++){
+   const count=Number(document.querySelector('#boardCounter').textContent.split('/').at(-1))
+   for(let i=0;i<count;i++){
     if(i)document.querySelector('#next').click()
     const r=[...document.querySelectorAll('#neck text')].find(n=>n.textContent==='18').getBoundingClientRect()
     const pcs=[...document.querySelectorAll('#diagram circle')].map(el=>([0,64,59,55,50,45,40][el.dataset.string]+Number(el.dataset.position))%12)

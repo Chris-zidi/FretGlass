@@ -108,7 +108,7 @@ function openRed(){
  parts=[{notes,name:'主音',tuning:[64,59,55,50,45,40]}]
  retime();track.replaceChildren(new Option('主音吉他','0'))
  ui.mix.hidden=false;ui.song.textContent='Red Swan · YOSHIKI feat. HYDE'
- ui.status.textContent='02:36 – 03:05　分轨听辨初稿　第三、五句有伴奏重叠，推弦按目标音简化'
+ ui.status.textContent='02:36 – 03:05　原音复核 · 主奏声部　推弦、滑弦与弦品为听辨建议，重叠音已标记'
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.red.onclick=openRed

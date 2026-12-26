@@ -1,11 +1,6 @@
 const {chromium}=require('playwright-core'),fs=require('node:fs'),assert=require('node:assert/strict')
 // Check the actual player served by FretGlass, without injecting a patched bundle.
-// Each Red Swan row is monophonic. Bend targets in lead.json are not the base frets.
-const bends=new Function(fs.readFileSync('bends.js','utf8')+'\nreturn bends')()
-const rows=require('./lead.json').rows.map(({t,f,s})=>{
- const bend=Math.round(Math.max(0,...(bends.get(t)||[]).map(p=>p[1])))
- return {t,s,f:f-bend,bend}
-})
+const rows=require('./lead.json').rows
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'})
  try{
@@ -53,15 +48,29 @@ const rows=require('./lead.json').rows.map(({t,f,s})=>{
     const dot=lights[0],f=Number(dot?.dataset.fret)
     const tags=Array.from(neck.querySelectorAll('svg > circle[cx="17"]'))
     const s=tags.findIndex(tag=>tag.style.display!=='none')+1
-    const label=Array.from(neck.querySelectorAll('svg > text')).find(el=>el.textContent===String(f))
+    const sec=+neck.dataset.time
     const pos=dot?.parentNode.transform.baseVal.getItem(0).matrix
     const dy=tags[1].cy.baseVal.value-tags[0].cy.baseVal.value
-    const valid=n&&lights.length===1&&n.f===f&&n.s===s&&(!dot.dataset.string||+dot.dataset.string===s)
-      &&dot.getBoundingClientRect().width>0&&Math.abs(pos.e-label.x.baseVal[0].value)<.1
-      &&Math.abs(pos.f-tags[s-1].cy.baseVal.value)<(n.bend ? .6*dy : .1)
+    // Evaluate the score independently of the renderer, including rests.
+    function value(curve){
+     if(!curve)return 0
+     const u=(sec-n.t)/(n.e-n.t)
+     const i=curve.findIndex(([v])=>v>u)
+     if(i<=0)return curve[i===0?0:curve.length-1][1]
+     const [a,b]=curve[i-1],[c,d]=curve[i]
+     return b+(d-b)*(u-a)/(c-a)
+    }
+    const labels=Array.from(neck.querySelectorAll('svg > text'))
+    const dx=labels[1].x.baseVal[0].value-labels[0].x.baseVal[0].value
+    const exact=n.f+value(n.slide)
+    const expectedX=labels[0].x.baseVal[0].value+(exact-Number(labels[0].textContent))*dx
+    const shift=Math.min(.77,Math.max(-.35,value(n.bend)*.27))*dy*(n.s<=3?1:-1)
+    const valid=sec>=n.e?lights.length===0&&s===0:sec>=n.t&&lights.length===1&&Math.round(exact)===f&&n.s===s&&+dot.dataset.string===s
+      &&dot.getBoundingClientRect().width>0&&Math.abs(pos.e-expectedX)<.1
+      &&Math.abs(pos.f-tags[s-1].cy.baseVal.value-shift)<.1
     const stamp=context.getOutputTimestamp()
     const clock=stamp.performanceTime?stamp.contextTime+(performance.now()-stamp.performanceTime)/1000:context.currentTime-context.outputLatency
-    checks.push([+seek.value,i,f,s,valid?0:1,onset.textContent,context.sampleRate,starts[0],offset,clock])
+    checks.push([sec,i,f,s,valid?0:1,onset.textContent,context.sampleRate,starts[0],offset,clock])
    }
    window.capture={checks,audioSamples,starts,pitches}
    requestAnimationFrame(inspect)

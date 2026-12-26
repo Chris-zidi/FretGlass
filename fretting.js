@@ -57,19 +57,23 @@ function planLeft(){
   frames[i].box=boxes[choice]
   choice=parents[i][choice]
  }
+ // Don't expand a whole phrase around one wide slide or a long rest.
+ const wide=f=>f.hit.some(n=>n.slide?.some(([,d])=>Math.abs(d)>3))
  let low=24,high=0
  for(let i=0;i<frames.length;){
   const base=frames[i].box,rows=base.rows.map(r=>r.slice())
   let j=i
   while(j<frames.length&&frames[j].box===base){
+   if(j>i&&(wide(frames[j])||wide(frames[j-1])||frames[j].at-frames[j-1].hit[0].e>.14))break
    // Include non-scale passing tones and sustained strings in the contour.
-   for(const {s,f} of frames[j].ns){
+   for(const {s,f,slide} of frames[j].ns){
     const row=rows[s-1]
-    row[0]=Math.min(row[0],f);row[1]=Math.max(row[1],f)
+    const path=(slide||[]).map(([,d])=>Math.round(f+d))
+    row[0]=Math.min(row[0],f,...path);row[1]=Math.max(row[1],f,...path)
    }
    j++
   }
-  const window=position(base.name,rows)
+  const window=position(wide(frames[i])?'滑弦区':base.name,rows)
   window.first=i;window.after=j
   low=Math.min(low,window.lo);high=Math.max(high,window.hi)
   for(;i<j;i++){frames[i].box=window;frames[i].home=base.lo}

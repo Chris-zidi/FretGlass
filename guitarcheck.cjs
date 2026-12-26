@@ -51,19 +51,43 @@ async function check(){
   },at)
   if(!source){
    const {rows}=require('./lead.json')
-   const bends=new Map([[2.846,2],[8.329,2],[10.537,1],[19.679,2]])
-   assert.deepEqual(stats.displays,rows.map(n=>[n.s+'-'+(n.f-(bends.get(n.t)||0))]))
+   const display=n=>[n.s+'-'+n.f]
+   assert.deepEqual(stats.displays,rows.map(display))
    const paths=[]
-   for(let i=0;i<=10;i++)paths.push(await goto(10.212+i*.022))
+   for(let i=0;i<=10;i++)paths.push(await goto(11.163+i*.022))
    assert.equal(new Set(paths).size,11,'Position snapped during shift')
-   assert.equal(await goto(10.322),paths[5],'Backward seek failed to reproduce in-between pose')
-   await goto(2.846)
-   const position=()=>p.locator('#neck [data-fret]').evaluate(c=>c.parentNode.getAttribute('transform'))
-   const rest=await position()
-   await goto(3.15)
-   assert.notEqual(await position(),rest,'Bend marker stayed fixed')
+   assert.equal(await goto(11.273),paths[5],'Backward seek failed to reproduce in-between pose')
+   const pos=async at=>{
+    await goto(at)
+    return p.locator('#neck [data-fret]').evaluate(c=>{
+     const m=c.parentNode.transform.baseVal.getItem(0).matrix
+     return [m.e,m.f,+c.dataset.fret,c.parentNode.querySelector('text').textContent]
+    })
+   }
+   const base=await pos(11.58),peak=await pos(11.65),returned=await pos(11.725)
+   assert.deepEqual(base,returned)
+   assert.equal(base[0],peak[0]);assert(peak[1]>base[1])
+   assert.equal(peak[2],16);assert.equal(peak[3],'B♭')
+   assert.equal((await pos(8.37))[3],'C')
+   const from=await pos(12.02),mid=await pos(12.044),to=await pos(12.095)
+   assert(from[0]>mid[0]&&mid[0]>to[0]);assert.equal(from[1],to[1])
+   assert.deepEqual([from[2],mid[2],to[2]],[15,14,13])
+   for(const at of [11.23,14.93,15.06]){
+    await goto(at);assert.equal(await p.locator('#neck [data-fret]').count(),0,'Note stuck at '+at)
+   }
+   assert.match(await p.textContent('#motifList'),/下行模进/)
+   await p.selectOption('#version',{index:1})
+   assert.match(await p.textContent('#boardCounter'),/78$/)
+   await p.selectOption('#version',{index:0})
    await goto(13.25)
    assert(await p.isVisible('#neck [data-preview]'))
+   for(const [name,a,b] of require('./lead.json').drills){
+    await p.locator('[data-drill="'+name+'"]').click()
+    const bounds=await p.evaluate(()=>[window.__fretAudio().rate,+document.querySelector('#a').textContent.slice(2),+document.querySelector('#b').textContent.slice(2)])
+    assert.deepEqual(bounds,[.35,a,b])
+    await p.waitForFunction(a=>+document.querySelector('#seek').value>a+.035,a)
+    await p.click('#play')
+   }
    await p.click('#runLoop')
    await p.waitForFunction(()=>Number(document.querySelector('#seek').value)>11.60)
    const live=await p.evaluate(()=>[document.querySelector('#speed').value,window.__fretAudio().rate,document.querySelector('#mix').selectedIndex])
@@ -77,8 +101,8 @@ async function check(){
    await p.click('#clear')
    await p.click('#progression button:nth-child(4)')
    assert.equal(await p.textContent('#voicing'),'D♭')
-   await goto(13.25)
-   console.log('Shift 11/11 · bend · seek · Red Swan audio 0.50x · A/B · pause · D♭ OK')
+   await goto(11.65)
+   console.log('4 drills 0.35x · slide · release · Shift 11/11 · bend · seek · Red Swan audio 0.50x · A/B · pause · D♭ OK')
   }else await goto(0)
   fs.mkdirSync('.local-work',{recursive:true})
   const shot='.local-work/board-'+(source?'import':'red')+'.png'

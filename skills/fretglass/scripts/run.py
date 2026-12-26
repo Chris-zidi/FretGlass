@@ -7,7 +7,7 @@ trainer=root.parent/'hotel-california-chord-trainer'/'backend'
 py=trainer/'.venv/Scripts/python.exe'
 audio=root/'.local-work/audio/Scripts/python.exe'
 parser=argparse.ArgumentParser()
-parser.add_argument('task',choices=['preflight','golden','dual','compare','layers','board','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
+parser.add_argument('task',choices=['preflight','golden','dual','compare','layers','board','redcheck','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
 parser.add_argument('source',nargs='?')
 parser.add_argument('--start',type=float,default=0)
 parser.add_argument('--duration',type=float)
@@ -38,6 +38,10 @@ if task=='golden':
  run('node','reachcheck.cjs','--golden')
  run('node','barcheck.cjs')
  run('node','notationcheck.cjs')
+ sys.exit()
+if task=='redcheck':
+ source=Path(args.source).resolve(strict=True) if args.source else None
+ run(audio,'-X','utf8',root/'redcheck.py',*([source] if source else []))
  sys.exit()
 if task=='board':
  source=Path(args.source).resolve(strict=True) if args.source else None

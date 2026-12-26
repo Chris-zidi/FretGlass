@@ -3,12 +3,25 @@ let motifs=[]
 function scanMotifs(){
  motifs=[];motifPanel.hidden=true
  if(piano)return
- const tones=frames.map(f=>f.hit.length===1&&!f.hit[0].bend?f.hit[0].m:NaN)
+ // A slide can land on the next motif tone without a new pick attack.
+ const events=frames.flatMap((f,i)=>{
+  const n=f.hit[0],m=f.hit.length===1&&!n.bend?n.m:NaN
+  const seq=[{i,at:f.at,m}]
+  const d=n.slide?.at(-1)?.[1]
+  if(d&&Math.abs(d)<=2&&Number.isFinite(m)){
+   const u=n.slide.find(([u,step])=>step===d)[0]
+   if((1-u)*(n.e-n.t)>.03)seq.push({i,at:n.t+u*(n.e-n.t),m:m+d})
+  }
+  return seq
+ })
+ const tones=events.map(e=>e.m)
  const blocks=(i,n)=>tones.slice(i,i+n)
  function add(i,n,count,title,tip){
   const groups=Array.from({length:count},(_,j)=>blocks(i+j*n,n))
   const stop=i+n*count
-  motifs.push({i,n,stop,groups,title,tip,start:frames[i].at,finish:frames[stop]?.at??end})
+  const times=groups.map((_,j)=>events[i+j*n].at)
+  times.push(events[stop]?.at??end)
+  motifs.push({i:events[i].i,stop:events[stop-1].i+1,times,groups,title,tip,start:times[0],finish:times.at(-1)})
  }
  // A returning neighbour cell, repeated at successive scale steps.
  for(let i=0;i+8<tones.length;i++){
@@ -16,7 +29,7 @@ function scanMotifs(){
   const second=d=>Math.abs(d)===1||Math.abs(d)===2
   if(!second(step)||!second(p[6]-p[3])||Math.sign(step)!==Math.sign(p[6]-p[3]))continue
   if(![0,3,6].every(k=>p[k]===p[k+2]&&second(p[k+1]-p[k])&&Math.sign(p[k+1]-p[k])===Math.sign(p[1]-p[0])))continue
-  if(frames.slice(i+1,i+9).some((f,j)=>f.at-frames[i+j].at>.55))continue
+  if(events.slice(i+1,i+9).some((f,j)=>f.at-events[i+j].at>.55))continue
   const exact=p.slice(0,6).every((v,j)=>p[j+3]-v===step)
   add(i,3,3,(step<0?'下行':'上行')+'模进 · '+(exact?'等距':'音阶式'),'先弹每组首音，再加邻音并回到首音。'+(exact?'每组平移相同半音数。':'半音和全音会变化，别照搬品距。'))
   i+=8
@@ -29,9 +42,23 @@ function scanMotifs(){
   i+=3
  }
  motifs.sort((a,b)=>a.i-b.i)
- if(!motifs.length)return
+ const drills=red&&ui.version.selectedIndex===0?lead.drills:[]
+ if(!motifs.length&&!drills.length)return
  motifPanel.hidden=false
- motifList.replaceChildren('谱面分析 · 点选半速循环')
+ motifList.replaceChildren()
+ motifHint.textContent=''
+ if(drills.length){
+  motifList.append('逐句慢练 · 0.35×')
+  for(const [name,a,b] of drills){
+   const button=document.createElement('button')
+   button.textContent=name
+   button.title=a.toFixed(3)+' – '+b.toFixed(3)+' 秒'
+   button.dataset.drill=name
+   button.onclick=()=>practiceRun(a,b,.35)
+   motifList.append(button)
+  }
+ }
+ if(motifs.length)motifList.append('谱面分析 · 0.5×')
  for(const m of motifs){
   const btn=document.createElement('button')
   const sec=m.start+(red?156:0)
@@ -58,8 +85,8 @@ function drawMotifs(g,x,w){
  for(const m of motifs){
   if(x(m.start)>w||x(m.finish)<0)continue
   m.groups.forEach((_,j)=>{
-   const i=m.i+j*m.n,l=x(frames[i].at)-7,r=x(frames[i+m.n]?.at??end)-9
-   g.fillStyle=index>=i&&index<i+m.n?'#ffda85':'#70e6d3'
+   const l=x(m.times[j])-7,r=x(m.times[j+1])-9
+   g.fillStyle=t>=m.times[j]&&t<m.times[j+1]?'#ffda85':'#70e6d3'
    g.fillRect(l,46,Math.max(1,r-l),2)
    g.fillText(m.groups.length===1?'半音':(j+1)+'组',(l+r)/2,41)
   })

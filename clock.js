@@ -32,13 +32,19 @@ function sound(ns,at){
   }
   let o=ctx.createOscillator(),g=ctx.createGain()
   o.type=piano?'sine':'triangle';o.frequency.value=440*2**((n.m-69)/12)
-  if(n.bend?.length){
+  if(n.bend?.length||n.slide?.length){
    o.detune.setValueAtTime(100*pitchAt(n,at),start)
-   for(let [u,d] of n.bend){let when=origin+(n.t+(n.e-n.t)*u-offset)/rate
+   for(const u of motionKnots(n)){
+    const when=origin+(n.t+(n.e-n.t)*u-offset)/rate
+    const d=curveValue(n.bend,u)+curveValue(n.slide,u)
     if(when>start)o.detune.linearRampToValueAtTime(d*100,when)}
   }
   g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.075*(n.vel??80)/80,start+.002)
-  g.gain.exponentialRampToValueAtTime(.001,until)
+  // A quick decay used to hide the end of a bend or a long slide.
+  if(red&&!piano&&until-start>.018){
+   g.gain.exponentialRampToValueAtTime(.042,until-.015)
+   g.gain.exponentialRampToValueAtTime(.0001,until)
+  }else g.gain.exponentialRampToValueAtTime(.001,Math.max(start+.002,until))
   o.connect(g).connect(levelNode);o.start(start);o.stop(until);voices.push(o)
   o.onended=()=>voices=voices.filter(x=>x!==o)
  }

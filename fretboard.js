@@ -117,10 +117,11 @@ function mountBoard(width){
     if(!n){disk.removeAttribute('data-fret');spot.setAttribute('transform','translate(0 0)');return}
    }
    if(!n)return
-   const bend=pitchAt(n,t),px=x(n.f),py=y(i)+bend*dy*.27*(i<strings/2?1:-1)
-   if(bend){
+   const bend=motionAt(n,n.bend,t),slide=motionAt(n,n.slide,t)
+   const px=x(n.f+slide),py=y(i)+Math.max(-.35,Math.min(.77,bend*.27))*dy*(i<strings/2?1:-1)
+   if(bend||slide){
     for(const row of [i,i+(i<strings/2?1:-1)]){
-     const cell=cells[row*neckColumns+n.f-neckStart]
+     const cell=cells[row*neckColumns+Math.round(n.f+slide)-neckStart]
      if(cell&&Math.abs(y(row)-py)<dy*.92){
       cell.dot.setAttribute('opacity',0)
       obscured.push(cell.dot)
@@ -130,8 +131,8 @@ function mountBoard(width){
    line.setAttribute('d','M'+left+' '+y(i)+'L'+px+' '+py+'L'+(W-4)+' '+y(i))
    spot.setAttribute('transform','translate('+px+' '+py+')')
    glow.setAttribute('r',30+15*Math.max(0,1-(t-n.t)/.15))
-   disk.setAttribute('data-fret',n.f)
-   const name=flat[(n.m+Math.round(bend))%12]
+   disk.setAttribute('data-fret',Math.round(n.f+slide))
+   const name=flat[(n.m+Math.round(bend+slide))%12]
    if(text.textContent!==name)text.textContent=name
   })
  }

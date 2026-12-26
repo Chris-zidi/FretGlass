@@ -73,10 +73,14 @@ starts.splice(16,0,{bar:17,t:42.54})
  await p.setViewportSize({width:640,height:850});await scan()
  await p.setViewportSize({width:1440,height:960})
  await p.fill('#speed','0.25')
- for(const [h,want] of [[0,[58]],[1,[70,74]]]){
-  await p.click('[data-hand="'+h+'"]')
+ // A cold recording may still be loading after 240 ms. Require both playback
+ // progress and a signal on the selected recording, even during a parallel run.
+ for(const h of [0,1]){
+  await p.click('#listenHands button[data-hand="'+h+'"]')
   await p.evaluate(()=>{const e=document.querySelector('#seek');e.value=2.682;e.dispatchEvent(new Event('input'));sounding.length=0})
-  await p.click('#play');await p.waitForTimeout(240)
+  await p.click('#play')
+  await p.waitForFunction(h=>document.querySelector('#listenHands [aria-pressed=true]').dataset.hand===String(h)
+   && +document.querySelector('#seek').value>2.71 && document.querySelector('#level').value>0,h,{timeout:3500})
   const got=await p.evaluate(()=>sounding)
   console.log('hand',h,got)
   assert.deepEqual(got,[])
@@ -85,11 +89,11 @@ starts.splice(16,0,{bar:17,t:42.54})
   assert(await p.evaluate(()=>document.querySelector('#level').value>0))
   await p.click('#play')
  }
- await p.click('[data-hand=both]');assert.equal(await p.inputValue('#mix'),'原声')
+ await p.click('#listenHands button[data-hand=both]');assert.equal(await p.inputValue('#mix'),'原声')
  await p.click('#play');await p.waitForTimeout(450)
- await p.click('[data-hand="0"]');await p.click('[data-hand="1"]');await p.click('[data-hand=both]')
- await p.waitForTimeout(400)
- assert(await p.evaluate(()=>document.querySelector('#level').value>0))
+ await p.click('#listenHands button[data-hand="0"]');await p.click('#listenHands button[data-hand="1"]');await p.click('#listenHands button[data-hand=both]')
+ const after=Number(await p.inputValue('#seek'))
+ await p.waitForFunction(t=>+document.querySelector('#seek').value>t+.04&&document.querySelector('#level').value>0,after,{timeout:3500})
  await p.click('#play');await p.screenshot({path:'.local-work/bars.png',fullPage:true})
  }finally{await b.close()}
 })()

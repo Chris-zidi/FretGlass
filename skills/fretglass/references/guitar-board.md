@@ -24,6 +24,12 @@ python -X utf8 $runner board $score
 
 guitar 从相同版本的任务缓存复用，分离用 htdemucs_6s，候选用 Basic Pitch，大于 10 秒才运行 BTC。若同任务有 .local-work/bp.json 和 btc.json，board-midi.cjs 将候选和弦写入派生文件 .local-work/boards/内容摘要/Guitar.mid 的 FG-BTC 标记，校验 MIDI 音高、起点、时长回读一致。只处理同任务生成的 Practice.mid，原文件不改。新文件仍需在用户练习页导入，自动检查只在独立测试页运行，不自动发布课程。MIDI 提供谱音，原声对齐、编配、推弦和音色仍需按实际录音复核。
 
+## 逐音复核与交接
+
+- 先核原录音、分轨及播放器文件的截段、采样率、时差。按左右声道分别看泛音，检测回声后再判断是否有独立起音。用保调慢放复听。推弦只改音高与弦线，滑弦沿品位移动，两者可以叠加。峰值、回落、左右声道回声都不能直接算一次拨弦。实录没有独立选弦证据时，标为建议。疑点留问号。
+- Red Swan 专用命令为 python -X utf8 $runner redcheck，可追加本机原始 WAV 路径。复用 .local-work 下的 mix.wav 和 lead.wav，核对 156–185 秒，输出 .local-work/red-review/notes.csv。分轨和原声前三候选的覆盖只用于查冲突。换曲重新估算时间和声道，禁止复用数值。
+- Red Swan 的人工校订写入 revise_run.py 后运行 python -X utf8 revise_run.py，重跑 redcheck、build、board、wave。波形和钢琴分手试听分开测试。保留 v3 供比较，绝不使用旧 player.portable.js 覆盖并行修改，合并源文件后重新构建。
+
 ## 显示规则
 
 - 电吉他练习页取消模拟手和跟随镜头。琴头在左，琴身在右，1 弦在上，整曲品号固定。fretting.js 按整段优化换把，fretboard.js 复用同一指板，study.js 联动上方和声、参考指型、当前音角色、换把方向和下方连续 TAB。
@@ -42,4 +48,4 @@ python -X utf8 $runner wave
 python -X utf8 $runner golden --brief
 ~~~
 
-board 无参数检查 Red Swan 的 78 组弦品、11 个换把采样、推弦位置、半速原声、A/B 回环、暂停、全屏、钢琴往返及 GP 同响。wave 通过真实页面录制谱音波形和指板首帧，首音已预显，单独处理。只能证明谱音相对谱和画面的同步，不能等同识别准确率。交付时报告实际入口、验证范围、差异片段与下一步，不输出逐帧记录或整个模型文件。
+board 无参数检查 Red Swan 当前版全部弦品、四个 0.35× 分句循环、11 个换把采样、推弦位置、半速原声、A/B 回环、暂停、全屏、钢琴往返及 GP 同响。wave 通过真实页面录制谱音波形和指板首帧，首音已预显，单独处理。只能证明谱音相对谱和画面的同步，不能等同识别准确率。交付时报告实际入口、验证范围、差异片段与下一步，不输出逐帧记录或整个模型文件。

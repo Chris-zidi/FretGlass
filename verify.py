@@ -25,6 +25,28 @@ missed=np.isnan(visual).sum()
 mismatch=sum(a[4]!=0 for a in v)
 print('missed notes, board mismatches',missed,mismatch)
 assert not missed and not mismatch
+# Ascending zero crossings measure the *captured* oscillator frequency,
+# including in-between pitches. Base-frequency scheduling alone misses bends.
+zc=np.flatnonzero((x[:-1]<=0)&(x[1:]>0))
+cross=(zc-x[zc]/(x[zc+1]-x[zc]))/sr+offset-origin
+center=(cross[1:]+cross[:-1])/2
+measured=69+12*np.log2(1/np.diff(cross)/440)
+errors=[]
+for n in frames:
+ if not (n.get('bend') or n.get('slide')):continue
+ inside=(center>=n['t']+.009)&(center<n['e']-.016)
+ u=(center[inside]-n['t'])/(n['e']-n['t'])
+ expected=np.full(len(u),n['m'],dtype=float)
+ for key in ('bend','slide'):
+  if key in n:expected+=np.interp(u,*zip(*n[key]))
+ assert len(u)>0
+ errors.extend(abs(measured[inside]-expected)*100)
+print('captured pitch curve error cents median/p95/max',np.round(np.percentile(errors,[50,95,100]),2))
+assert np.percentile(errors,95)<5
+for sec,target in [(8.37,84),(11.65,82),(11.725,80),(12.088,77),(13.395,65),(19.72,84)]:
+ actual=np.median(measured[abs(center-sec)<.006])
+ print('landing',sec,'MIDI',round(actual,2))
+ assert abs(target-actual)<.35, 'Missed bend or slide target'
 # The first note is already on screen before the first scheduled sound.
 # Compare later attacks to the audio output timestamp at the DOM observation,
 # separately from the time displayed by the player itself.

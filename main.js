@@ -93,11 +93,14 @@ function pose(ns){
  }
  }
 }
-ui.runLoop.onclick=()=>{
- if(!red)return
- ui.speed.value='0.5';changeRate(0);A=11.46;B=15.48
- ui.a.textContent='A 11.46';ui.b.textContent='B 15.48';jump(A)
+function practiceRun(a,b,speed){
+ if(!red||piano)return
+ resetLoop()
+ ui.speed.value=speed;changeRate(0)
+ A=a;B=b
+ ui.a.textContent='A '+A.toFixed(3);ui.b.textContent='B '+B.toFixed(3);jump(A)
  if(!playing)play.click()
 }
+ui.runLoop.onclick=()=>practiceRun(...lead.run,.5)
 // Camera framing is fixed: only the view buttons change it. Pointer, wheel and pinch input on the canvas are ignored.
 window.__fretStage=()=>[...cam.position.toArray(),...orbit.target.toArray(),...cam.quaternion.toArray()].map(x=>x.toFixed(5)).join(',')
