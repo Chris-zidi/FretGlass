@@ -23,15 +23,20 @@ for a,b,label in json.loads((root/'btc.json').read_text()):
  if a>=29 or label=='N':continue
  r={'C#':1,'D#':3,'G#':8,'C':0}[label.split(':')[0]]
  changes.append([round(a,3),r,{1:'D♭',3:'E♭',8:'A♭',0:'Cm'}[r]])
-with wave.open(str(root/'lead.wav')) as f:
+extended=root/'red-review'/'lead-full.wav'
+source=extended if extended.exists() else root/'lead.wav'
+with wave.open(str(source)) as f:
  x=np.frombuffer(f.readframes(f.getnframes()),'<i2').reshape(-1,2).astype(float)
  env=np.sqrt((x[:len(x)//441*441].reshape(-1,882)**2).mean(1))
 # Refresh source features without discarding manually calibrated V3/V4 takes.
 chart=Path('lead.json')
 saved=json.loads(chart.read_text(encoding='utf8')) if chart.exists() else {}
 saved['prior' if 'v3' in saved else 'rows']=rows
+if saved.get('duration',0)>29:
+ assert extended.exists(), 'Run red_audio.py to preserve the extended harmonic'
+ changes.extend(c for c in saved['changes'] if c[0]>=29)
 saved.update(changes=changes,env=np.rint(env/env.max()*100).astype(int).tolist())
 chart.write_text(json.dumps(saved,ensure_ascii=False),encoding='utf8')
-subprocess.run(['ffmpeg','-y','-v','error','-i',str(root/'lead.wav'),'-b:a','192k','lead.mp3'],check=True)
+subprocess.run(['ffmpeg','-y','-v','error','-i',str(source),'-b:a','192k','lead.mp3'],check=True)
 print(len(rows),len(changes))
 

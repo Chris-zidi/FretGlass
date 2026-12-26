@@ -84,7 +84,7 @@ const rows=require('./lead.json').rows
   console.log('DOM frames',info.checks.length,'audio blocks',info.audioSamples.length,'score attacks',info.starts.length)
   assert.equal(info.starts.length,rows.length)
   const tuning=[0,64,59,55,50,45,40]
-  rows.forEach(({s,f},i)=>assert.ok(Math.abs(info.pitches[i]-tuning[s]-f)<.001,'Oscillator base pitch differs from fret at '+(i+1)))
+  rows.forEach(({s,f,harmonic=0},i)=>assert.ok(Math.abs(info.pitches[i]-tuning[s]-f-harmonic)<.001,'Oscillator base pitch differs from fret at '+(i+1)))
   assert.ok(info.audioSamples.length)
   assert.equal(new Set(info.checks.map(a=>a[1])).size,rows.length,'Missing displayed notes')
   const mismatches=info.checks.filter(a=>a[4])

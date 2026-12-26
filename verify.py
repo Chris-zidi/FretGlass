@@ -43,7 +43,7 @@ for n in frames:
  errors.extend(abs(measured[inside]-expected)*100)
 print('captured pitch curve error cents median/p95/max',np.round(np.percentile(errors,[50,95,100]),2))
 assert np.percentile(errors,95)<5
-for sec,target in [(8.37,84),(11.65,82),(11.725,80),(12.088,77),(13.395,65),(19.72,84)]:
+for sec,target in [(8.37,84),(11.65,82),(11.725,80),(12.088,77),(13.395,65),(15.56,80),(19.72,84),(28.45,91.04),(29.48,91.54),(30.18,90.96)]:
  actual=np.median(measured[abs(center-sec)<.006])
  print('landing',sec,'MIDI',round(actual,2))
  assert abs(target-actual)<.35, 'Missed bend or slide target'

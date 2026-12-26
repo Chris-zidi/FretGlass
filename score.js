@@ -4,12 +4,13 @@ const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),note=m=>names[m%
 function parse(bytes,name){
  if(/\.midi?$/i.test(name)){
  const mid=new Midi(bytes)
+ const writtenKey=mid.header.keySignatures?.[0]
  const markers=mid.header.meta.filter(m=>m.type==='marker'&&m.text.startsWith('FG-BTC ')).map(m=>{
   const [root,quality='']=m.text.slice(7).split(':')
   const suffix={min:'m',min7:'m7',maj:'',maj7:'maj7',minmaj7:'mMaj7'}[quality]??quality
   return {at:mid.header.ticksToSeconds(m.ticks),name:root==='N'?'—':root+suffix,caption:'BTC 推测',btc:true}
  })
- return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({guitar:k.instrument.family==='guitar',markers,pedals:midiPedals(k),name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
+ return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({guitar:k.instrument.family==='guitar',writtenKey,markers,pedals:midiPedals(k),name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
  }
  const score=importer.ScoreLoader.loadScoreFromBytes(bytes)
  let times=[],start=0,bpm=score.tempo||100
@@ -30,7 +31,7 @@ function parse(bytes,name){
  }
  }
  }))
- return {name:k.name||'声部 '+(i+1),notes,tuning}
+ return {name:k.name||'声部 '+(i+1),notes,tuning,fifths:k.staves[0].bars[0]?.keySignature}
  }).filter(k=>k.notes.length)
 }
 function setup(){
@@ -110,7 +111,7 @@ function setup(){
   }
   frames.sort((a,b)=>a.at-b.at)
  }
- end=red?29:ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
+ end=red?(ui.version.selectedIndex?29:lead.duration):ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
  configurePedals(track.value==='all'?parts:[part])
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
@@ -140,7 +141,7 @@ function lesson(f){
  if(dyadNotes.length){ui.notes.textContent+='　｜　'+dyadNotes.join(' · ');help='双音音程：'+dyadNotes.join('、')+'。'+help}
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0]?.h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
  }
- ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 B♭ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 A♭ 回到 G 后如何上行到 B♭。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
+ ui.info.textContent=red&&!piano?['听 1 下行到 7，向琴头移动一品。','从 2 到 3 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 1 回到 7，再上行到 2。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
  if(red&&f.hit.some(n=>n.review))ui.info.textContent="听辨候选 · 请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
 }
 function mute(){for(let o of voices)o.stop();voices=[]}

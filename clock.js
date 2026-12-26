@@ -41,7 +41,11 @@ function sound(ns,at){
   }
   g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.075*(n.vel??80)/80,start+.002)
   // A quick decay used to hide the end of a bend or a long slide.
-  if(red&&!piano&&until-start>.018){
+  if(red&&n.harmonic){
+   // Let the high overtone ring through the entry of the next chord, then fade.
+   g.gain.exponentialRampToValueAtTime(.028,start+(until-start)*.62)
+   g.gain.exponentialRampToValueAtTime(.0001,until)
+  }else if(red&&!piano&&until-start>.018){
    g.gain.exponentialRampToValueAtTime(.042,until-.015)
    g.gain.exponentialRampToValueAtTime(.0001,until)
   }else g.gain.exponentialRampToValueAtTime(.001,Math.max(start+.002,until))

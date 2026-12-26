@@ -14,9 +14,10 @@ work=Path('.local-work')
 out=work/'red-review'
 out.mkdir(exist_ok=True)
 src=Path(sys.argv[1]) if len(sys.argv)>1 else next(Path('D:/Desktop').glob('*5fd30eb8.wav'))
-full,sr=sf.read(src,start=156*44100,frames=29*44100)
-mix,s=sf.read(work/'mix.wav')
-solo,r=sf.read(work/'lead.wav')
+data=json.loads(Path('lead.json').read_text(encoding='utf8'))
+full,sr=sf.read(src,start=156*44100,frames=round(data['duration']*44100))
+mix,s=sf.read(out/'red-swan-full.wav')
+solo,r=sf.read(out/'lead-full.wav')
 assert s==r==sr==44100 and full.shape==mix.shape==solo.shape
 assert np.max(abs(full-mix))<.00004, 'This is not the source used by the cached separation'
 for name,ref in [('red-swan.mp3',full),('lead.mp3',solo)]:
@@ -25,10 +26,21 @@ for name,ref in [('red-swan.mp3',full),('lead.mp3',solo)]:
     lag=correlate(y.mean(1),ref.mean(1)).argmax()-len(ref)+1
     print(name,'lag samples',lag)
     assert abs(lag)<sr*.003
-data=json.loads(Path('lead.json').read_text(encoding='utf8'))
 rows=data['rows']
+tail=rows[-1]
+assert tail['harmonic']==12 and tail['m']==91 and tail['f']==15
+for at,target in [(28.56,1567),(29.48,1618),(30.16,1566)]:
+    for label,track in [('original',full),('lead file',y)]:
+        i=round(sr*at)
+        spectrum=abs(np.fft.rfft(track[i-1200:i+1200,0]*np.hanning(2400),16384))
+        f=np.fft.rfftfreq(16384,1/sr)
+        # A vocal overlaps the fundamental, check its third harmonic as well.
+        band=np.where((f>4500)&(f<4990))[0]
+        partial=band[spectrum[band].argmax()]
+        print(label,at,'third partial / 3 Hz',round(f[partial]/3,1))
+        assert abs(f[partial]/3-target)<28 and spectrum[partial]>2
 old=data['v3']
-times=np.arange(11.37,15.46,.005)
+times=np.arange(*data['run'],.005)
 # The fast lead is left-heavy. Estimate repeated stereo delay directly.
 left,right=solo[11*sr:15*sr].T
 delay=round(.3*sr)+np.argmax(correlate(right,left)[len(left)-1+round(.3*sr):len(left)-1+round(.38*sr)])
@@ -82,7 +94,7 @@ with (out/'notes.csv').open('w',newline='',encoding='utf-8-sig') as f:
     writer=csv.writer(f)
     writer.writerow(['录音秒','片段秒','结束秒','起始MIDI','弦','品','奏法建议','原声前三候选覆盖','分轨前三候选覆盖','需复听'])
     for n in rows:
-        if not times[0]<=n['t']<15.46:continue
+        if not times[0]<=n['t']<data['run'][1]:continue
         interior=(times>=n['t']+.009)&(times<n['e']-.009)
         def match(p):
             return np.mean(np.min(abs(p[interior,:3]-new[interior,None]),axis=1)<=.5)

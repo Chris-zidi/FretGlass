@@ -104,11 +104,11 @@ function openRed(){
   const s=m>=79?1:m>=74?2:3
   return {m,t:sec-156,s,f:m-[0,64,59,55][s],bar:i+1}
  }))
- notes.forEach((n,i)=>n.e=notes[i+1]?.t??29)
+ notes.forEach((n,i)=>n.e=notes[i+1]?.t??lead.duration)
  parts=[{notes,name:'主音',tuning:[64,59,55,50,45,40]}]
  retime();track.replaceChildren(new Option('主音吉他','0'))
  ui.mix.hidden=false;ui.song.textContent='Red Swan · YOSHIKI feat. HYDE'
- ui.status.textContent='02:36 – 03:05　原音复核 · 主奏声部　推弦、滑弦与弦品为听辨建议，重叠音已标记'
+ ui.status.textContent='02:36 – 03:08　首调 1 = A♭ · 主奏听辨　弦品与泛音奏法为建议，问号处待复核'
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.red.onclick=openRed

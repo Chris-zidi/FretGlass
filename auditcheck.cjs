@@ -34,7 +34,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert')
     const r=[...document.querySelectorAll('#neck text')].find(n=>n.textContent==='18').getBoundingClientRect()
     const pcs=[...document.querySelectorAll('#diagram circle')].map(el=>([0,64,59,55,50,45,40][el.dataset.string]+Number(el.dataset.position))%12)
     const chord=document.querySelector('#voicing').textContent
-    const root={'E♭':3,'A♭':8,'Cm':0,'D♭':1}[chord]
+    const root={'E♭':3,'A♭':8,'Cm':0,'D♭':1,'F':5}[chord]
     if(pcs.length!==3||![0,chord==='Cm'?3:4,7].every(d=>pcs.includes((root+d)%12)))throw Error('Invalid grip '+chord)
     if(!document.querySelector('#interval').textContent||!document.querySelector('#shiftCue').textContent)throw Error('Missing guide')
     points.push([r.x,r.y].join())

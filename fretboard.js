@@ -46,8 +46,8 @@ function mountBoard(width){
    const f=neckStart+k,pc=(tune[i]+f)%12
    const dot=add('g',{transform:'translate('+x(f)+' '+y(i)+')'})
    const disk=boardElement(dot,'circle',{})
-   const text=boardElement(dot,'text',{y:4,'font-size':Math.min(13,dx*.56)},flat[pc])
-   cells.push({i,f,pc,dot,disk,text,scale:red&&[0,2,4,5,7,9,11].includes((pc+4)%12)})
+   const text=boardElement(dot,'text',{y:4,'font-size':Math.min(13,dx*.55),'data-pc':pc},boardDegree(pc))
+   cells.push({i,f,pc,dot,disk,text,scale:boardScale.includes(boardStep(pc))})
   }
  }
  const preview=add('g',{'data-preview':'next',stroke:'#ffdb90',fill:'none'})
@@ -56,7 +56,7 @@ function mountBoard(width){
  for(let i=0;i<strings;i++){
   const line=add('path',{stroke:gold,'stroke-width':1.6,fill:'none',opacity:.8})
   const tag=add('circle',{cx:17,cy:y(i),r:12,fill:gold})
-  const letter=add('text',{x:17,y:y(i)+5},flat[tune[i]%12])
+  const letter=add('text',{x:17,y:y(i)+4,'font-size':11},String(i+1)+'弦')
   const spot=add('g',{})
   const glow=boardElement(spot,'circle',{r:34,fill:'url(#lightPool)'})
   const disk=boardElement(spot,'circle',{'data-string':i+1,r:Math.min(14,dx*.51,dy*.45),fill:gold,stroke:'#ffeec6','stroke-width':1.4})
@@ -114,7 +114,7 @@ function mountBoard(width){
    if(spot.style.display!==(n?'':'none')||!spot.hasAttribute('transform')){
     line.style.display=tag.style.display=spot.style.display=n?'':'none'
     letter.setAttribute('fill',n?'#162321':'#c5dad8')
-    if(!n){disk.removeAttribute('data-fret');spot.setAttribute('transform','translate(0 0)');return}
+    if(!n){disk.removeAttribute('data-fret');spot.removeAttribute('data-harmonic');disk.setAttribute('stroke','#ffeec6');disk.setAttribute('stroke-width',1.4);spot.setAttribute('transform','translate(0 0)');return}
    }
    if(!n)return
    const bend=motionAt(n,n.bend,t),slide=motionAt(n,n.slide,t)
@@ -132,7 +132,12 @@ function mountBoard(width){
    spot.setAttribute('transform','translate('+px+' '+py+')')
    glow.setAttribute('r',30+15*Math.max(0,1-(t-n.t)/.15))
    disk.setAttribute('data-fret',Math.round(n.f+slide))
-   const name=flat[(n.m+Math.round(bend+slide))%12]
+   const name=boardDegree(playedPitch(n))
+   if(Boolean(n.harmonic)!==spot.hasAttribute('data-harmonic')){
+    spot.toggleAttribute('data-harmonic',!!n.harmonic)
+    disk.setAttribute('stroke',n.harmonic?'#60e5cf':'#ffeec6')
+    disk.setAttribute('stroke-width',n.harmonic?3:1.4)
+   }
    if(text.textContent!==name)text.textContent=name
   })
  }

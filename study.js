@@ -4,14 +4,42 @@ const flat='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' ')
 const shade='#60e5cf',gold='#ffd375'
 const priorEdits=JSON.parse(localStorage.getItem('red-lead-v2')||'{}')
 const v3Edits=JSON.parse(localStorage.getItem('red-lead-v3')||'{}')
-const edits=JSON.parse(localStorage.getItem('red-lead-v4')||'{}')
+const edits=JSON.parse(localStorage.getItem('red-lead-v5')||'{}')
+// Keep one movable-do reference across the solo, including its held final 7.
+// A bend changes the scale degree, while small vibrato on a harmonic does not.
+const boardScale=[0,2,4,5,7,9,11]
+const degreeNames=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
+let guitarKey=0,estimatedKey=false
+const boardStep=m=>((m-guitarKey)%12+12)%12
+const degreeAtStep=d=>red&&d===1?'♯1':degreeNames[d]
+const boardDegree=m=>degreeAtStep(boardStep(m))
+const playedPitch=n=>n.m+(n.harmonic?0:Math.round(pitchAt(n,t)))
+function chooseBoardKey(){
+ const part=parts[+track.value]||parts[0]
+ estimatedKey=false
+ if(red)return lead.tonic
+ if(Number.isInteger(part.fifths))return (part.fifths*7+60)%12
+ const key=part.writtenKey
+ if(key){
+  const name=key.key.replace('#','♯').replace('b','♭')
+  const pc=Math.max(names.indexOf(name),flat.indexOf(name))
+  if(pc>=0)return (pc+(key.scale==='minor'?3:0))%12
+ }
+ // Imported scores with no key signature: estimate from the whole part, not
+ // from a single chord. Never silently use Red Swan's key on another song.
+ estimatedKey=true
+ const w=Array(12).fill(0)
+ for(const f of frames)for(const n of f.hit)w[n.m%12]+=Math.min(n.e-n.t,.8)
+ const strength=w.map((_,i)=>boardScale.reduce((s,k)=>s+w[(i+k)%12],0)+.16*w[i]+.06*w[(i+7)%12])
+ return strength.indexOf(Math.max(...strength))
+}
 function retime(){
  const v=ui.version.selectedIndex
  if(v===0){
   // Calibrations belong to this revision alone. Preserve written rests.
   parts[0].notes=lead.rows.map((n,i)=>{
-   const t=edits[i]??n.t, next=edits[i+1]??lead.rows[i+1]?.t??29
-   const gap=(lead.rows[i+1]?.t??29)-n.e
+   const t=edits[i]??n.t, next=edits[i+1]??lead.rows[i+1]?.t??lead.duration
+   const gap=(lead.rows[i+1]?.t??lead.duration)-n.e
    return {...n,t,e:Math.min(next,gap>0?t+(n.e-n.t):next)}
   })
   return
@@ -31,16 +59,16 @@ function reloadTiming(){
  const prev=t
  retime();setup();jump(frames.reduce((a,b)=>Math.abs(a.at-prev)<Math.abs(b.at-prev)?a:b).at)
 }
-ui.version.onchange=reloadTiming
+ui.version.onchange=()=>{resetLoop();reloadTiming()}
 for(const delta of [-.02,.02,0]){
  let btn=document.createElement('button')
  btn.textContent=delta===0?'重置此音':delta<0?'提前 20 ms':'延后 20 ms'
  btn.onclick=()=>{
   if(ui.version.selectedIndex)return
   const at=delta?frames[index].at+delta:revised[index]
-  if(at<0||at<=(frames[index-1]?.at??-1)+.045||at>=(frames[index+1]?.at??29)-.045)return
+  if(at<0||at<=(frames[index-1]?.at??-1)+.045||at>=(frames[index+1]?.at??lead.duration)-.045)return
   edits[index]=+at.toFixed(3)
-  localStorage.setItem('red-lead-v4',JSON.stringify(edits));reloadTiming()
+  localStorage.setItem('red-lead-v5',JSON.stringify(edits));reloadTiming()
  }
  ui.adjust.append(btn)
 }
@@ -50,7 +78,7 @@ let chordPlan=[],planPage=-1
 function prepareProgression(){
  planPage=-1
  ui.progression.replaceChildren()
- chordPlan=red?changes.map(([at,root,name])=>({at,name,caption:{3:'V',8:'I',0:'iii',1:'IV'}[root]})):[]
+ chordPlan=red?changes.map(([at,root,name])=>({at,name,caption:{3:'V',8:'I',0:'iii',1:'IV',5:'新调 I'}[root]})):[]
  const markers=parts[+track.value]?.markers
  if(!red&&markers?.length)chordPlan=markers
  else if(!red){
@@ -71,7 +99,7 @@ function prepareProgression(){
 }
 function showProgression(j){
  if(!chordPlan.length)return
- const page=Math.max(0,Math.floor(j/8))*8
+ const page=Math.min(Math.max(0,chordPlan.length-8),Math.max(0,Math.floor(j/8))*8)
  if(planPage!==page){
   planPage=page
   ui.progression.replaceChildren()
@@ -119,6 +147,7 @@ function resetStudy(){
  ui.adjust.hidden=!!ui.version.selectedIndex
  ui.lesson.classList.toggle('guitar',!piano)
  if(piano)return
+ guitarKey=chooseBoardKey()
  ui.diagram.dataset.shape=''
  prepareProgression()
  paintBoard=mountBoard(ui.neck.clientWidth)
@@ -156,6 +185,7 @@ function drawTab(){
    g.fillRect(a,foot-15,1.5,16);g.fillRect(a,foot,Math.max(2,b-a-5),3)
    g.fillStyle=sounding?gold:'#0a171b';g.fillRect(a-11,y-9,22,18)
    g.fillStyle=sounding?'#111925':'#ecfaff';g.fillText(n.f,a,y+5)
+   if(n.harmonic){g.fillStyle=shade;g.fillText('◇ 8va 泛音',a+56,y+16)}
   }
  }
  g.fillStyle='#ffcb701c';g.fillRect(cursor-11,0,22,h);g.fillStyle=gold;g.fillRect(cursor,0,1,h)
@@ -163,7 +193,7 @@ function drawTab(){
  g.font='bold 15px "Microsoft YaHei",sans-serif';g.fillStyle=shade
  for(let j=0;j<3;j++)g.fillText('TAB'[j],15,h/2-19+j*22)
  const tuning=tuningForBoard()
- for(let j=0;j<strings;j++)g.fillText(note(tuning[j]),42,81+j*21)
+ for(let j=0;j<strings;j++)g.fillText((j+1)+'弦',41,81+j*21)
  g.fillRect(62,76,2,21*(strings-1)+1)
 }
 ui.timeline.onclick=e=>{
@@ -182,19 +212,20 @@ function gripGuide(frame,c,tuning,notes){
  put('destination',q?'再过 '+(next-index)+' 组 · '+q.hit[0].s+' 弦 '+q.hit[0].f+' 品':'本段结束前无需换把')
  const roles=['根音','小二度','大二度','小三音','大三音','四度','减五音','五音','增五音','六度','小七音','大七音']
  const label=n=>{
-  const pc=(n.m+Math.round(pitchAt(n,t)))%12
-  if(c.root==null)return flat[pc]
-  return flat[pc]+' · '+(c.tones.includes(pc)?roles[(pc-c.root+12)%12]:'和弦外音')
+  const pc=playedPitch(n)%12
+  if(c.root==null)return boardDegree(pc)
+  const d=(pc-c.root+12)%12
+  return (n.harmonic?'高音 ':'')+boardDegree(pc)+' · '+(c.tones.includes(pc)?roles[d]:d===2?'九音':'和弦外音')
  }
  const info=notes.map(label).join(' / ')||'休止'
- put('playedName',notes.map(n=>flat[(n.m+Math.round(pitchAt(n,t)))%12]).join('·')||'—')
+ put('playedName',notes.map(n=>boardDegree(playedPitch(n))).join('·')||'—')
  document.getElementById('rootKey').hidden=c.root==null
  document.getElementById('scaleKey').hidden=!red
- put('rootName',flat[c.root]||'')
+ put('rootName',c.root==null?'':boardDegree(c.root))
  put('toneKind',c.root==null?'同名音':'和弦音')
  put('farKind',c.root==null?'把位外同名音':'把位外和弦音')
- put('toneNames',c.tones.filter(pc=>pc!==c.root).map(pc=>flat[pc]).join('·'))
- put('interval',notes.length>1?notes.map(n=>flat[n.m%12]).join(' · '):info)
+ put('toneNames',c.tones.filter(pc=>pc!==c.root).map(pc=>boardDegree(pc)).join('·'))
+ put('interval',notes.length>1?notes.map(n=>boardDegree(playedPitch(n))).join(' · '):info)
  document.getElementById('interval').title=info
  // Prefer a complete compact voicing on adjacent strings near the hand.
  let grip=notes.length?notes:frame.hit,cost=Infinity
@@ -226,7 +257,9 @@ function gripGuide(frame,c,tuning,notes){
   svg+='<text x="7" y="'+(y(s)+3)+'">'+s+'</text><path stroke="#426362" d="M32 '+y(s)+'H260"/>'
   if(!point){svg+='<text x="22" y="'+(y(s)+3)+'">×</text>';continue}
   const active=notes.some(n=>n.s===s&&Math.round(n.f+motionAt(n,n.slide,t))===point.f)
-  svg+='<circle data-string="'+s+'" data-position="'+point.f+'" cx="'+x(point.f)+'" cy="'+y(s)+'" r="5.6" fill="'+(active?gold:shade)+'"/>'
+  svg+='<circle data-string="'+s+'" data-position="'+point.f+'" cx="'+x(point.f)+'" cy="'+y(s)+'" r="6.3" fill="'+(active?gold:shade)+'"/>'
+  const digit=boardDegree(tuning[s-1]+point.f)
+  svg+='<text data-degree="'+digit+'" x="'+x(point.f)+'" y="'+(y(s)+3.1)+'" font-size="'+(digit.length>1?8:10)+'" fill="#082828" font-weight="bold">'+digit+'</text>'
  }
  // Keep the diagram in place during repeated attacks of the same shape.
  const shape=grip.map(n=>n.s+'-'+n.f).join('/')
@@ -251,15 +284,15 @@ function study(){
  ui.neck.dataset.time=t
  paintBoard(f,c,notes)
  showProgression(j)
- const pcs=notes.map(n=>(n.m+Math.round(pitchAt(n,t)))%12)
+ const pcs=notes.map(n=>playedPitch(n)%12)
  const id=index+'-'+j+'-'+pcs.join(',')+'-'+notes.map(n=>Math.round(motionAt(n,n.slide,t))).join(',')
  if(old===id)return
  old=id
  markMotif()
  ui.zone.textContent=boxLabel(f.box)
  ui.boardCounter.textContent=ui.pos.textContent
- ui.chordSource.textContent=red?'伴奏和弦 · A♭ 大调推测':c.type
- ui.harmony.textContent=c.tones.map(p=>flat[p]).join(' · ')
+ ui.chordSource.textContent='首调 1 = '+flat[guitarKey]+(estimatedKey?'（推测）':'')+' · '+(red?'伴奏推测':c.type)
+ ui.harmony.textContent=c.tones.map(boardDegree).join(' · ')
  const n=f.hit[0]
  ui.passage.textContent='当前演奏'+(n.review?' · 听辨候选':parts[+track.value]?.guitar?' · 弦品建议':'')
  const place=n.s+' 弦 '+n.f+' 品'
@@ -268,13 +301,15 @@ function study(){
  ui.detail.textContent=!notes.length?'休止 · 等待下一音':effect?place+(dest!==null?' → '+dest+' 品':'')+' · '+effect:notes.map(k=>k.s+' 弦 '+k.f+' 品').join(' / ')
  ui.detail.title=ui.detail.textContent
  ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&n.review?' · 待复核':'')
- const tip=n.kind==='全音推放'?'保持 '+n.s+' 弦 '+n.f+' 品，推高两半音后回落，不重复拨弦。':
-  n.kind==='全音推弦'?'保持原品，推到 '+flat[(n.m+2)%12]+'，听准目标音。':
+ const tip=n.harmonic?(c.root===5?'同一个 7，换到 F 和弦成了九音。若改唱 1 = F，它就是 2。':'7 是 E♭ 的大三音。可按 1 弦 15 品，在弦长中点轻触并拨弦，发出高八度泛音。'):
+  n.kind==='推后上滑'?'2 推到 3 后上滑，下一声落在高音 7。过渡奏法待复核。':
+  red&&n.t===15.471?'从 ♭7 滑过 7，落在 1。这里换回 I 级和弦，听主音落稳。':
+  n.kind==='全音推放'?'保持 '+n.s+' 弦 '+n.f+' 品，推高两半音后回落，不重复拨弦。':
+  n.kind==='全音推弦'?'保持原品，推到 '+boardDegree(n.m+2)+'，听准目标音。':
   dest!==null?'沿 '+n.s+' 弦从 '+n.f+' 品滑到 '+dest+' 品，中途不重复拨弦。':''
  ui.phraseTip.textContent=notes.length?tip||ui.info.textContent:'松弦，等下一次起音。'
  Array.from(ui.progression.children).forEach((b,k)=>b.classList.toggle('on',k+planPage===j))
  gripGuide(f,c,tuningForBoard(),notes)
- const deg=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
- const played=pcs.map(p=>(p+4)%12)
- ui.grade.innerHTML=red?[...new Set([0,2,4,5,7,9,11,...played])].sort((a,b)=>a-b).map(d=>'<i class="'+(played.includes(d)?'lit':'')+'">'+deg[d]+'</i>').join(''):''
+ const played=pcs.map(boardStep)
+ ui.grade.innerHTML=red?[...new Set([...boardScale,...played])].sort((a,b)=>a-b).map(d=>'<i class="'+(played.includes(d)?'lit':'')+'">'+degreeAtStep(d)+'</i>').join(''):''
 }

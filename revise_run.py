@@ -1,4 +1,4 @@
-"""Red Swan 156–185 s, manual revision from the supplied recording.
+"""Red Swan 156–188 s, manual revision from the supplied recording.
 
 Use absolute clip milliseconds for envelope knots. A single attack can include
 a bend/release and a slide. Never insert a new attack at a pitch maximum.
@@ -9,13 +9,17 @@ from pathlib import Path
 p = Path(__file__).with_name('lead.json')
 data = json.loads(p.read_text(encoding='utf8'))
 data.setdefault('v3', data['rows'])
+data.setdefault('v4', data['rows'])
+duration_ms = 32000
 tuning = [None, 64, 59, 55, 50, 45, 40]
 rows = []
 
-def note(ms, midi, string=1, *, off=None, bend=(), slide=(), kind='', review=False):
-    f = midi - tuning[string]
+def note(ms, midi, string=1, *, off=None, bend=(), slide=(), kind='', review=False, harmonic=0):
+    # MIDI is the sounding pitch. An octave harmonic still uses the stopped fret.
+    f = midi - tuning[string] - harmonic
     assert 0 <= f <= 24 and (not rows or ms > rows[-1]['ms'])
     n = dict(ms=ms, m=midi, s=string, f=f, bar=bar)
+    if harmonic: n['harmonic'] = harmonic
     if off: n['off'] = off
     if bend: n['bend'] = bend
     if slide: n['slide'] = slide
@@ -57,7 +61,8 @@ note(12392,73,2)
 note(12478,72,2)
 note(12565,73,2)
 note(12644,72,2)
-note(12736,72,2,review=True)
+# The 524 Hz partial re-attacks at 12.736 while 1048 Hz drops away.
+note(12736,72,2)
 note(12812,72,2)
 note(12900,70,3)
 note(12995,68,3)
@@ -76,16 +81,16 @@ note(14050,61,4)
 note(14099,60,5)
 note(14205,58,5)
 note(14309,60,5,review=True)
-note(14384,58,5,review=True)
-note(14486,56,6,review=True)
+note(14384,58,5)
+note(14486,56,6,kind='下滑',slide=[(14504,0),(14536,-.55),(14568,-1)],review=True)
 note(14574,55,6)
-note(14695,56,6,review=True)
-note(14788,55,6,off=14867,review=True)
+note(14695,56,6,kind='下滑',slide=[(14749,0),(14769,-.5),(14786,-1)])
+note(14788,55,6,off=14867)
 # Low-register rise under the accompaniment is ambiguous. Do not sustain
 # G3 through the intervening rest, or reproduce its stereo delay as attacks.
-note(15301,57,5,off=15404,kind='上滑',slide=[(15332,1),(15361,2),(15388,1)],review=True)
+note(15301,57,5,off=15404,kind='上滑',slide=[(15324,.65),(15346,1.35),(15379,1.9),(15397,1.2)],review=True)
 bar = 4
-note(15471,79,off=15944,kind='上滑',slide=[(15490,0),(15512,1)])
+note(15471,78,off=15944,kind='上滑',slide=[(15476,.17),(15494,1),(15513,2)])
 note(16338,73,off=16812,kind='上滑',slide=[(16374,2),(16432,6),(16765,6),(16809,3)])
 note(17258,77,off=17724,kind='上滑',slide=[(17287,3),(17312,5)])
 note(17945,77,off=18418,kind='上滑',slide=[(17981,2.6),(18004,3)])
@@ -103,11 +108,20 @@ note(25904,69,2,off=26312,kind='上滑',slide=[(25992,3),(26072,5),(26142,7.6),(
 note(26418,85,kind='全音推放',bend=[(26505,0),(26565,1.8),(26980,2.36),(27050,1.12),(27149,2.5),(27240,.99),(27359,2.78),(27445,.85),(27555,2.26),(27640,1.62),(27721,0)])
 note(27882,84)
 note(28044,82)
-note(28194,82,off=28483,kind='全音推弦',bend=[(28335,0),(28430,2)],review=True)
+# A quick rise before the sustained high note. Its exact technique is uncertain.
+note(28194,82,kind='推后上滑',bend=[(28332,0),(28344,2)],slide=[(28356,0),(28372,2),(28404,4)],review=True)
+# Stable 1567/4700/6265 Hz components. One practical voicing is an octave
+# harmonic of G5, not a 27th fret. Fade the last note under the returning vocal.
+note(28416,91,off=30880,harmonic=12,kind='八度泛音建议',bend=[
+    (28421,.24),(28443,.06),(28580,0),(28798,-.09),(29072,-.06),
+    (29215,.39),(29308,-.08),(29370,-.11),(29480,.54),(29604,-.10),
+    (29665,-.04),(29749,.56),(29845,0),(29905,.10),(29964,-.06),
+    (30083,.16),(30155,-.05),(30240,0),(30324,.28),(30393,-.03),
+    (30502,.08),(30680,0),(30810,.04)])
 
 for i,n in enumerate(rows):
     at = n.pop('ms')
-    until = rows[i+1]['ms'] if i+1<len(rows) else 29000
+    until = rows[i+1]['ms'] if i+1<len(rows) else duration_ms
     off = n.pop('off',until)
     assert at+30 <= off <= until
     n.update(t=at/1000, e=off/1000)
@@ -118,9 +132,21 @@ for i,n in enumerate(rows):
         assert all(a[0]<b[0]<=off for a,b in zip(points,points[1:]))
         if key=='slide': assert all(0<=n['f']+d<=24 for _,d in points)
         n[key]=[[round((ms-at)/(off-at),6),d] for ms,d in points]
-data.update(rows=rows,run=[11.37,15.46],drills=[
+# Same 1=A-flat reference through the F-major entrance for comparison.
+changes = [c for c in data['changes'] if c[0]<29] + [[30.0,5,'F']]
+data.update(duration=duration_ms/1000,tonic=8,changes=changes,rows=rows,run=[11.37,15.97],drills=[
     ['起手推放',11.37,11.88], ['两品下滑',11.88,12.39],
-    ['跨组滑弦',13.13,13.87], ['低音尾句',14.045,15.46],
+    ['跨组滑弦',13.13,13.87], ['低音接高音',14.045,15.97],
+    ['尾句泛音',27.84,31.22],
 ])
+# Display the actual stem envelope past the old 29 s cut.
+stem = p.parent/'.local-work/red-review/lead-full.wav'
+if stem.exists():
+    import numpy as np
+    import soundfile as sf
+    wav,sr = sf.read(stem)
+    assert len(wav)==round(sr*data['duration'])
+    rms=np.sqrt(np.mean(wav.reshape(-1,sr//100,2)**2,axis=(1,2)))
+    data['env']=np.rint(100*rms/rms.max()).astype(int).tolist()
 p.write_text(json.dumps(data,ensure_ascii=False),encoding='utf8')
-print(len(rows),'attacks,',sum(11.37<=n['t']<15.46 for n in rows),'in run')
+print(len(rows),'attacks,',sum(11.37<=n['t']<15.97 for n in rows),'in run')

@@ -77,7 +77,7 @@ function markMotif(){
  const m=motifs.find(m=>index>=m.i&&index<m.stop)||motifs.find(m=>m.i>index)||motifs.at(-1)
  if(!m)return
  for(const q of motifs)q.btn.setAttribute('aria-pressed',String(q===m&&index>=q.i&&index<q.stop))
- const pitches=m.groups.map(g=>g.map(v=>flat[v%12]).join('–')).join('  /  ')
+ const pitches=m.groups.map(g=>g.map(v=>boardDegree(v)).join('–')).join('  /  ')
  const warning=frames.slice(m.i,m.stop).some(f=>f.hit.some(n=>n.review))?' · 快段待复核':''
  motifHint.textContent=(index<m.i?'接下来 · ':index>=m.stop?'回顾 · ':'练习 · ')+pitches+'　'+m.tip+warning
 }
