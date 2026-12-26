@@ -128,3 +128,7 @@ PC 倍速条 / 跳转不滚动 / 五线谱教学化升级（2026-12-26 傍晚二
 - 服务不再依赖 WorkBuddy 会话：已注册计划任务 `FretGlass Service`（AtLogOn，当前用户），执行 `C:\Program Files\nodejs\node.exe "D:\项目库\1. Tool\FretGlass\server.cjs"`，工作目录为工程目录，无超时、崩溃 1 分钟后重启（最多 999 次）、单实例。任务父进程为 svchost，WorkBuddy 退出不会连带杀掉。
 - 手动静默启动可用 `service.vbs`（纯 ASCII，由系统 `wscript.exe` 运行，端口已有 FretGlass 时直接退出）。
 - 不要把服务作为 WorkBuddy 后台任务长期运行（会话结束会被回收）；验证时用 `Start-ScheduledTask -TaskName 'FretGlass Service'` 或直接访问 `http://fretglass.local:48631/`。注意工程 git 仓库 local 提交身份为 `Codex <codex@localhost>`。
+
+谱面尺寸恢复（2026-12-26 深夜）：
+- 问题：`bff2a55` 为四行分组把 `piano.js` SVG viewBox 高度 406→466，但 `#paper` 纸面高度仍是 47.54vh，`preserveAspectRatio="none"` 把谱面与首调数字/字母上下压扁约 12–13%（`749806e` 未改 `piano.js`）。
+- 修复：`stage.css` 按 466/406 等比放大纸面：`#paper` `clamp(367px,47.54vh,617px)` → `clamp(421px,54.57vh,708px)`；`.keys.show #paper` `62.95vh` → `72.24vh`。实测首调数字渲染高度恢复为桌面 18.4px / iPad 19.6px（与 406 版一致）；`ipadcheck.cjs`、`learncheck.cjs` 通过。

@@ -57,13 +57,13 @@ body.show #exitShow{display:block;position:fixed;top:calc(10px + env(safe-area-i
 .show #grade i{font-size:1vw;line-height:1.7vw;width:1.7vw}
 @media(max-width:800px){.show #detail{display:none}}
 @font-face{font-family:Bravura;src:url("node_modules/@coderline/alphatab/dist/font/Bravura.woff2")}
-#paper{position:relative;background:linear-gradient(#050b18,#0b172c);height:clamp(367px,47.54vh,617px);overflow:hidden;cursor:pointer}
+#paper{position:relative;background:linear-gradient(#050b18,#0b172c);height:clamp(421px,54.57vh,708px);overflow:hidden;cursor:pointer}
 #staff,#staff svg{width:100%;height:100%;display:block}
 #scan{position:absolute;inset:0 auto 0 0;width:32px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#ddd1ff36,transparent);pointer-events:none;border-bottom:3px solid #d7b7ff}
 .keys #stage{border-radius:0}
 .keys #strip{display:none}
 .keys #scene canvas{height:34vh}
-.keys.show #paper{height:62.95vh}
+.keys.show #paper{height:72.24vh}
 .keys.show #lesson{display:none}
 .keys.show #scene canvas{height:100%}
 @media(hover:hover){.keys #stage>.row{opacity:.16}.keys #stage:hover>.row{opacity:1}}
