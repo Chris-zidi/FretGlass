@@ -100,17 +100,18 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   await p.waitForTimeout(250)
   assert.equal(await cam(),c0,'拖动钢琴键盘后视角发生漂移')
   await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(150)
-  // Tempo strip and the both/left/right switch sit inside the transport bar beside the seek slider.
+  // Tempo strip and the sound hand-isolation switch (双手/左手/右手) sit inside the transport bar beside the seek slider.
   const bar=await p.evaluate(()=>{
    const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,right:b.right}}
-   const t=document.querySelector('nav .tempo'),s=document.getElementById('seek'),h=document.getElementById('handSwitch')
-   return {t:t&&box(t),s:box(s),h:h&&box(h),old:!!document.querySelector('#cameras .tempo'),oldHands:!!document.querySelector('#cameras #both'),btns:h?[...h.children].map(e=>e.id+'='+e.textContent.trim()):[]}
+   const t=document.querySelector('nav .tempo'),s=document.getElementById('seek'),h=document.getElementById('listenHands')
+   return {t:t&&box(t),s:box(s),h:h&&box(h),old:!!document.querySelector('#cameras .tempo'),listenInTop:!!document.querySelector('#keyTools #listenHands'),listenInNav:h?.parentElement===document.querySelector('nav'),camerasHands:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),btns:h?[...h.children].map(e=>e.dataset.hand+'='+e.textContent.trim()):[]}
   })
   assert(bar.t&&!bar.old,'倍速条未从舞台工具行移入播放栏')
   assert(Math.abs((bar.t.y+bar.t.h/2)-(bar.s.y+bar.s.h/2))<6&&bar.s.x-bar.t.right>=0&&bar.s.x-bar.t.right<24,'倍速条未紧邻播放进度条（同行且相邻）')
-  assert(bar.h&&!bar.oldHands,'单手/双手切换未从舞台工具行移入播放栏')
-  assert(Math.abs((bar.h.y+bar.h.h/2)-(bar.s.y+bar.s.h/2))<6&&bar.h.x-bar.s.right>=0&&bar.h.x-bar.s.right<24,'单手/双手切换未紧邻播放进度条右侧（同行且相邻）')
-  assert.deepEqual(bar.btns,['both=双手','left=左手','right=右手'],'单手/双手切换按钮缺失或文案不符')
+  assert(bar.h&&bar.listenInNav&&!bar.listenInTop,'分手试听声音切换未从上方工具行移入播放栏')
+  assert(Math.abs((bar.h.y+bar.h.h/2)-(bar.s.y+bar.s.h/2))<6&&bar.h.x-bar.s.right>=0&&bar.h.x-bar.s.right<24,'分手试听声音切换未紧邻播放进度条右侧（同行且相邻）')
+  assert.deepEqual(bar.btns,['both=双手','0=左手','1=右手'],'分手试听声音切换按钮缺失或文案不符')
+  assert(bar.camerasHands,'视角切换按钮应保留在舞台工具行')
   const view0=await cam()
   await tap('#left');await p.waitForTimeout(250)
   const viewLeft=await cam();assert.notEqual(viewLeft,view0,'点击左手未切换到左手视角')
@@ -158,10 +159,15 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   // Key switch.
   await tap('#cKey');await p.waitForTimeout(250);assert.match(await txt('#keyName'),/1 = C/,'C 调按钮无效')
   await tap('#homeKey');await p.waitForTimeout(250);assert.match(await txt('#keyName'),/1 = B♭/,'原调按钮无效')
-  // Per-hand listening buttons.
-  await tap('#listenHands [data-hand="0"]');await p.waitForTimeout(200)
+  // Per-hand listening buttons (sound isolation) now live in the playback bar.
+  await tap('#listenHands [data-hand="0"]');await p.waitForTimeout(400)
   assert.equal(await p.locator('#listenHands [data-hand="0"]').getAttribute('aria-pressed'),'true','只听左手按钮无效')
   assert.equal(await p.locator('#mix').isDisabled(),true,'单手试听未锁定混音选择')
+  const aL=await p.evaluate(()=>window.__fretAudio())
+  assert(aL.rate>0&&aL.pitch===true,'分手试听切到左手后音频状态异常')
+  await tap('#listenHands [data-hand="1"]');await p.waitForTimeout(400)
+  assert.equal(await p.locator('#listenHands [data-hand="1"]').getAttribute('aria-pressed'),'true','只听右手按钮无效')
+  assert.equal(await p.locator('#listenHands [data-hand="0"]').getAttribute('aria-pressed'),'false','切到右手后左手仍高亮')
   await tap('#listenHands [data-hand="both"]');await p.waitForTimeout(200)
   assert.equal(await p.locator('#mix').isDisabled(),false,'听双手未恢复混音选择')
   // Key color toggle.
@@ -252,22 +258,25 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
    console.log(`[layout] ${label} 820x1180: controls ${r.count} OK`)
    await c2.close()
   }
-  // Desktop (fine pointer) stays untouched: tempo and hand switch remain in #cameras, none of the tablet-only nodes appear.
+  // Desktop (fine pointer) stays untouched: tempo and camera hand switch remain in #cameras, sound hand switch stays in #keyTools.
   {
    const c3=await b.newContext({viewport:{width:1280,height:800}})
    const q=await c3.newPage()
-   await q.goto(URL);await q.waitForTimeout(800)
+   await q.goto(URL);await q.waitForTimeout(900)
    const d=await q.evaluate(()=>({
     coarse:matchMedia('(hover:none) and (pointer:coarse)').matches,
     cameras:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),
     tempoInCameras:!!document.querySelector('#cameras .tempo'),
     tempoInNav:!!document.querySelector('nav .tempo'),
-    handSwitch:!!document.getElementById('handSwitch'),
+    listenInTop:!!document.querySelector('#keyTools #listenHands'),
+    listenInNav:!!document.querySelector('nav #listenHands'),
+    labels:[...document.querySelectorAll('#listenHands button')].map(e=>e.textContent.trim()),
     rowBreak:!!document.querySelector('.navBreak')
    }))
    assert.equal(d.coarse,false,'桌面视口被误判为触屏设备')
-   assert(d.cameras&&d.tempoInCameras&&!d.tempoInNav&&!d.handSwitch&&!d.rowBreak,'PC 端布局受到 iPad 迁移逻辑影响: '+JSON.stringify(d))
-   console.log('[desktop] 1280x800: 倍速条与单手/双手仍在舞台工具行，PC 端未改动')
+   assert(d.cameras&&d.tempoInCameras&&!d.tempoInNav&&d.listenInTop&&!d.listenInNav&&!d.rowBreak,'PC 端布局受到 iPad 迁移逻辑影响: '+JSON.stringify(d))
+   assert.deepEqual(d.labels,['听双手','只听左手','只听右手'],'PC 端分手试听文案被修改')
+   console.log('[desktop] 1280x800: 倍速条、视角按钮仍在舞台工具行，分手试听仍在上方工具行，PC 端未改动')
    await c3.close()
   }
   console.log('ipadcheck OK')

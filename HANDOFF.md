@@ -72,3 +72,6 @@ macOS/Windows 桌面 Chrome 走原路径。
 
 
 iPad 单手/双手切换（#both/#left/#right）由 main.js 在触屏设备包进 #handSwitch 移到 #seek 右侧，并用 .navBreak 强制第二行；播放栏两行固定为：第一行传输按钮+时间，第二行 倍速条+进度条+单手双手+A/B/取消循环。PC 端不执行该迁移，按钮仍留在 #cameras。ipadcheck.cjs 含桌面 1280x800 断言确认 PC 未受影响。
+
+
+更正：iPad 播放栏内紧邻进度条右侧的应为分手试听「声音」切换 #listenHands（双手/左手/右手），由 main.js 从上方 #keyTools 移入 nav（非钢琴模式隐藏），触屏下 solo.js 使用短标签（音区模式为 全音区/低音/高音）。视角按钮 #both/#left/#right 保持在舞台工具行 #cameras，不再移入播放栏。PC 端 #listenHands 仍在 #keyTools 且保留 听双手/只听左手/只听右手 文案。

@@ -2,6 +2,8 @@
 // quickly (crackle, worse at non-1x rates) and the playbackRate update pauses the stream. Let the element
 // play straight to the output there; desktop keeps the analyser graph.
 const appleMobile=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+// Tablets show the hand-isolation buttons inside the transport bar, where the shorter labels fit.
+const compactLabels=matchMedia('(hover:none) and (pointer:coarse)').matches
 function musicAudio(src){
  const a=src?new Audio(src):new Audio()
  a.preservesPitch=true
@@ -57,7 +59,7 @@ function routeHands(){
  const pitch=!ui.splitBy.hidden&&ui.splitBy.value==='pitch'
  pitchMode=pitch
  isolation.hidden=!supported||h===null
- const titles=pitch?['听全音区','只听低音','只听高音']:['听双手','只听左手','只听右手']
+ const titles=pitch?(compactLabels?['全音区','低音','高音']:['听全音区','只听低音','只听高音']):(compactLabels?['双手','左手','右手']:['听双手','只听左手','只听右手'])
  Array.from(ui.listenHands.children).forEach((button,i)=>button.textContent=titles[i])
  const stemId=side=>(recording?'small':'lilac')+'/'+(pitch?['low','high']:['left','right'])[side]+isolation.value+(inC?'-c':'')
  const id=supported&&h!==null?stemId(h):null

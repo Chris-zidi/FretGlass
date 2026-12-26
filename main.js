@@ -3,14 +3,11 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {importer} from '@coderline/alphatab'
 import {Midi} from '@tonejs/midi'
 const $=id=>document.getElementById(id), ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(e=>[e.id,e]))
-// Tablets: keep the tempo strip and the both/left/right hand switch beside the playback progress bar instead of floating over the stage.
+// Tablets: keep the tempo strip and the sound hand-isolation switch (听双手/只听左手/只听右手) beside the playback progress bar.
 if(matchMedia('(hover:none) and (pointer:coarse)').matches){
  ui.seek.before(document.querySelector('.tempo'))
- const handSwitch=document.createElement('div')
- handSwitch.id='handSwitch';handSwitch.setAttribute('role','group');handSwitch.setAttribute('aria-label','单手双手切换')
- handSwitch.append(ui.both,ui.left,ui.right)
- ui.seek.after(handSwitch)
- // Force the practice row (tempo + seek + hand switch + loop) onto its own line without affecting desktop.
+ ui.seek.after(ui.listenHands)
+ // Force the practice row (tempo + seek + sound hand switch + loop) onto its own line without affecting desktop.
  const rowBreak=document.createElement('i')
  rowBreak.className='navBreak';rowBreak.setAttribute('aria-hidden','true')
  ui.time.after(rowBreak)
