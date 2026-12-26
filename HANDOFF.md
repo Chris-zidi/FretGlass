@@ -1,3 +1,9 @@
+## 2026-12-27 · GitHub 公开仓库与分支
+
+- 公开地址 https://github.com/Chris-zidi/FretGlass （PUBLIC，默认分支 main），origin 已指向该仓库。给朋友/外部协作者看 README.md：`npm ci` → `node build.cjs` → `node server.cjs`，并说明版权音频（red-swan.mp3、lead.mp3、.local-work）与 node_modules 不入库。
+- `main` = 钢琴音名放大后的稳定版（8a4d576）+ README；`wip/red-swan-movable-do` = 另一个 AI 停在半路的吉他首调/泛音改动（bends/clock/fretboard/motifs/score/solo/study 等 + red_audio.py）。本地工作树目前检出在该 wip 分支；继续那项工作就在该分支上接着改，验收后再合并进 main。
+- 公开仓库始终不要提交音频、.local-work、cookie、密钥或含本机路径的临时产物。本地 `.git/config` 提交身份为 `Codex <codex@localhost>`，GitHub 账号为 Chris-zidi。
+
 ## 2026-12-27 · 两边共用同一个站点，先读这里
 
 - 工作目录 D:\项目库\1. Tool\FretGlass，分支 codex/fretglass。钢琴 http://127.0.0.1:48631/ 与吉他 http://127.0.0.1:48631/?song=red 由同一个 server.cjs 提供。计划任务 FretGlass Service 登录时启动。在线直接刷新，离线查任务状态再 Start-ScheduledTask -TaskName 'FretGlass Service'。不要另开端口或杀掉对方的服务。
