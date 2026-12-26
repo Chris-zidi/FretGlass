@@ -100,6 +100,15 @@ function pianoScore(){
       for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(h&&notes.length>1?size*.71:0)+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(h&&notes.length>1?(register>0?-.74*size:1):(register>0?-size*.92:4)))+'" r="1.15" fill="'+ink[h]+'"/>'
       svg+='</g>'
      })
+    if(notes.length===2){
+     const info=intervalInfo(notes[1].m-notes[0].m)
+     const full=info.name,shortTxt=info.degree
+     const room=Math.max(12,dx-2),fits=room>=full.length*10.5+12
+     const label=fits?full:shortTxt
+     const pw=Math.max(18,Math.min(room,label.length*10.5+12))
+     const by=h?124:291
+     svg+='<g class="dyadTag" data-hand="'+h+'" data-interval="'+info.name+'" data-semitones="'+info.semitones+'"><title>'+handLabel(h)+'双音：'+info.name+'（'+noteLabel(notes[0])+'–'+noteLabel(notes[1])+'）</title><rect x="'+(x-pw/2).toFixed(1)+'" y="'+(by-11)+'" width="'+pw.toFixed(1)+'" height="16" rx="8" fill="'+(h?'#12292b':'#2c1c0d')+'" stroke="'+(h?'#3f837b':'#8d5a24')+'" stroke-width="1"/><text x="'+x.toFixed(1)+'" y="'+(by+1)+'" font-size="10.5" font-weight="600" fill="'+(h?'#8ff3df':'#ffbd7a')+'" text-anchor="middle">'+label+'</text></g>'
+    }
     }
    }
    return x

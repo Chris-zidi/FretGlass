@@ -112,7 +112,7 @@ function setup(){
  if(piano){ui.virtual.click();focus=-4;rightX=4}
  ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'固定把位'
  if(!piano)planLeft();else analyzeBars()
- planPractice();resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at)
+ planPractice();resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at);renderAppreciation();learnOnSetup()
 }
 function lesson(f){
  let label=f.hit.find(n=>n.label)?.label
@@ -126,6 +126,8 @@ function lesson(f){
  if(piano){
  const groups=[0,1].map(h=>f.ns.filter(n=>n.h===h))
  ui.notes.textContent=groups.map((g,h)=>(h?'右手　':'左手　')+(g.map(n=>(n.t<f.at?'保持 ':'按下 ')+flat[n.m%12]+(Math.floor(n.m/12)-1)+(n.finger?'（'+n.finger+'指）':'（需重新分手）')).join('、')||'休息')).join('　　 ')
+ const dyadNotes=[1,0].map(h=>({h,ns:f.hit.filter(n=>n.h===h)})).filter(g=>g.ns.length===2).map(g=>handLabel(g.h)+'双音 '+intervalInfo(g.ns[1].m-g.ns[0].m).name)
+ if(dyadNotes.length){ui.notes.textContent+='　｜　'+dyadNotes.join(' · ');help='双音音程：'+dyadNotes.join('、')+'。'+help}
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0]?.h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
  }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)+(n.bend?.length?(red?' 推弦建议':' 推弦'):'')+' '+(n.f?(fingers[n.finger]||'需横按'):'空弦')).join('　')
  ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 A♯ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 G♯ 回到 G 后如何上行到 A♯。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
@@ -144,11 +146,12 @@ function update(force=false){
  
  }
  if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
- if(piano){pianoScore();if(teaching)syncCourse();if(ensemble)ensembleHint()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ if(piano){pianoScore();if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 play.onclick=()=>{
+ if(learn.on)learnExit()
  if(playing){stop();update(true);return}
  if(!ctx||ctx.state==='closed')ctx=new AudioContext()
  if(!levelNode||levelNode.context!==ctx){levelNode=ctx.createAnalyser();levelNode.fftSize=1024;levelNode.connect(ctx.destination)}
@@ -156,11 +159,25 @@ play.onclick=()=>{
  playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
 }
 seek.oninput=()=>jump(+seek.value)
+// ±3 s stepping: ArrowLeft / ArrowRight on desktop, small side buttons on touch devices.
+const SEEK_STEP=3
+function seekBy(delta){
+ if(!frames.length)return
+ jump(Math.max(frames[0].at,Math.min(end,Math.max(0,t)+delta)))
+}
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
+ if(e.target.closest?.('input,select,textarea,[contenteditable]'))return
+ e.preventDefault()
+ seekBy(e.key==='ArrowLeft'?-SEEK_STEP:SEEK_STEP)
+})
+for(const [id,dir] of [['seekBack',-SEEK_STEP],['seekFwd',SEEK_STEP]])document.getElementById(id)?.addEventListener('click',()=>seekBy(dir))
 // Touch: double-tap empty areas (stage, notes, page background) to toggle playback; controls keep their own taps.
 let tapAt=0,tapX=0,tapY=0,tapDown=null
 const tapControls='button,select,input,label,a,summary,details,#bars,#moodPlot,#paper,#timeline,#neck,#film,video,audio'
 document.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='touch')return
+ if(e.pointerType!=='touch'||learn.on)return
  tapDown=e.target.closest(tapControls)||document.body.classList.contains('show')?null:{x:e.clientX,y:e.clientY}
 },{passive:true})
 document.addEventListener('pointerup',e=>{
@@ -193,8 +210,8 @@ document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;applyRate();
 document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;changeRate(0)}
 ui.slower.onclick=()=>changeRate(-1)
 ui.faster.onclick=()=>changeRate(1)
-ui.prev.onclick=()=>jump(frames[Math.max(0,index-1)].at)
-ui.next.onclick=()=>jump(frames[Math.min(index+1,frames.length-1)].at)
+ui.prev.onclick=()=>{if(learn.on)learnNav(-1);else jump(frames[Math.max(0,index-1)].at)}
+ui.next.onclick=()=>{if(learn.on)learnNav(1);else jump(frames[Math.min(index+1,frames.length-1)].at)}
 function resetLoop(){selectedBars=null;A=B=0;ui.a.textContent='A';ui.b.textContent='B';markRange()}
 ui.clear.onclick=()=>{resetLoop();if(playing&&!original())jump(t)}
 ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed(2)}

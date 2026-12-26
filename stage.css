@@ -250,3 +250,56 @@ body:not(.keys) #lesson>.row:has(#chord){display:none}
 #keyTools #cameras{flex-wrap:wrap;flex:1 1 auto}
 #keyTools #cameras #pos{margin-left:auto}
 #staff .movableDegree text{font-weight:600}
+
+/* ---------- 学习模式 ---------- */
+#learnPanel{margin:8px 0 0;padding:10px 14px;background:#0f1917;border:1px solid #24423d;border-top:2px solid #60e5cf;border-radius:9px;color:#e7f3ee}
+.learnHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#a9bcb4}
+.learnHead strong{color:#ffd482;font-size:16px}
+#learnProgress{color:#8ff3df;font-weight:600}
+#learnMidi{margin-left:auto;color:#a9cfc3;font-size:12px}
+#learnTarget{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:700;padding:7px 0 4px;min-height:42px}
+#learnTarget .learnHand{font-size:12px;padding:2px 8px;border-radius:99px;font-weight:600}
+#learnTarget .learnHand.r{background:#442c5e;color:#d6b8ff}
+#learnTarget .learnHand.l{background:#573414;color:#ffc182}
+#learnTarget b{color:#fff7e6;font-size:22px;display:inline-flex;align-items:baseline;gap:4px}
+#learnTarget b small{font-size:11px;color:#9eb2a6;font-weight:400}
+#learnTarget i{color:#7d8e86;font-style:normal}
+#learnTarget em{color:#3c4d46;font-style:normal}
+.learnInterval{font-size:12px;color:#ffd482;background:#2b2314;padding:3px 8px;border-radius:99px;font-weight:600}
+#learnChips{display:flex;gap:6px;flex-wrap:wrap;min-height:26px;margin:2px 0 4px}
+.learnChip{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid #33443e;background:#16231f;color:#b7c7bf}
+.learnChip.ok{background:#17402f;border-color:#4dd4a2;color:#a5ffe0}
+.learnFoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#a9bdb3}
+#learnFeedback{min-height:18px;font-weight:600;color:#cfe0d8}
+#learnFeedback.ok{color:#7df3c8}
+#learnFeedback.bad{color:#ff8f8f}
+#learnFeedback.warn{color:#ffd482}
+#learnScore{color:#c8d6ce}
+.learnBtns{display:flex;gap:6px;margin-left:auto}
+.learnBtns button{padding:6px 12px;font-size:13px}
+.learnHint{margin:4px 0 0;font-size:12px;color:#8fa39a;line-height:1.6}
+#learnToggle[aria-pressed=true]{background:#153933;color:#84f5de;border-color:#357c70}
+body:not(.keys) #learnPanel,body:not(.keys) #learnToggle,.show #learnPanel,.show #appreciation{display:none!important}
+/* ---------- 全曲赏析 · 知识点 ---------- */
+#appreciation{margin-top:12px;padding:16px 18px;background:#10161a;border:1px solid #223238;border-top:2px solid #60e5cf;border-radius:10px;color:#dfe9e5}
+#apprHead h2{font-size:19px;color:#8ff3df;margin:0 0 4px;letter-spacing:.5px}
+#apprLead{margin:0 0 8px;color:#b7c7c1;font-size:13px;line-height:1.7}
+#apprStats{display:flex;gap:6px;flex-wrap:wrap}
+#apprStats span{font-size:12px;padding:3px 9px;border-radius:99px;background:#16232a;color:#8fe8d4;border:1px solid #29434a}
+#apprCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px;margin-top:12px}
+.apprCard{background:#141c20;border:1px solid #24343a;border-left:3px solid #ffcf79;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.75}
+.apprCard h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:15px;color:#ffd88f}
+.apprCard h3 em{font-style:normal;font-size:11px;padding:2px 7px;border-radius:99px;background:#2b250f;color:#ffcf79;font-weight:600}
+.apprCard p{margin:4px 0;color:#c9d6d0}
+.apprCard b{color:#ffe4a8}
+.apprTags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.apprTag{font-size:12px;padding:2px 8px;border-radius:99px;background:#13262a;border:1px solid #2f5054;color:#a9e9da}
+.apprTag b{color:#8ff3df}
+.apprNotes{margin:4px 0 0;padding-left:18px;color:#bccbc5}
+.apprNotes li{margin:3px 0}
+.apprNotes small{color:#8fa39a}
+.apprEx{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#8fa39a}
+.apprJump{font-size:12px;padding:3px 8px;border-radius:99px;background:#20282e;border:1px solid #3a4a52;color:#ffe0a3;cursor:pointer}
+@media(hover:hover){.apprJump:hover{background:#ffcf79;color:#231805}}
+.apprMore{font-size:11px;color:#7f938b}
+@media(max-width:760px){#appreciation{padding:12px}#apprCards{grid-template-columns:1fr}}

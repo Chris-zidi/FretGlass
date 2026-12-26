@@ -6,11 +6,19 @@ const $=id=>document.getElementById(id), ui=Object.fromEntries([...document.quer
 // Tablets: keep the tempo strip and the sound hand-isolation switch (听双手/只听左手/只听右手) beside the playback progress bar.
 if(matchMedia('(hover:none) and (pointer:coarse)').matches){
  ui.seek.before(document.querySelector('.tempo'))
- ui.seek.after(ui.listenHands)
- // Force the practice row (tempo + seek + sound hand switch + loop) onto its own line without affecting desktop.
+ const group=document.createElement('div');group.id='seekGroup'
+ ui.seek.before(group);group.append(ui.seek)
+ // Small ±3 s step buttons flanking the progress bar on tablets and phones, kept together with the slider when rows wrap.
+ for(const [id,label,text,side] of [['seekBack','后退 3 秒','−3s','before'],['seekFwd','前进 3 秒','+3s','after']]){
+  const btn=document.createElement('button')
+  btn.type='button';btn.id=id;btn.textContent=text;btn.title=label;btn.setAttribute('aria-label',label)
+  ui.seek[side](btn)
+ }
+ group.after(ui.listenHands)
+ // Force the practice row (tempo + seek buttons + sound hand switch) onto its own line without affecting desktop.
  const rowBreak=document.createElement('i')
  rowBreak.className='navBreak';rowBreak.setAttribute('aria-hidden','true')
- ui.time.after(rowBreak)
+ ui.clear.after(rowBreak)
 }
 const {scene,mode,track,strip,seek,play}=ui
 const world=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.1,400),r=new T.WebGLRenderer({antialias:true,alpha:true})

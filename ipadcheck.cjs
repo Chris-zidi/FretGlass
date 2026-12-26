@@ -103,13 +103,17 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   // Tempo strip and the sound hand-isolation switch (双手/左手/右手) sit inside the transport bar beside the seek slider.
   const bar=await p.evaluate(()=>{
    const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,right:b.right}}
-   const t=document.querySelector('nav .tempo'),s=document.getElementById('seek'),h=document.getElementById('listenHands')
-   return {t:t&&box(t),s:box(s),h:h&&box(h),old:!!document.querySelector('#cameras .tempo'),listenInTop:!!document.querySelector('#keyTools #listenHands'),listenInNav:h?.parentElement===document.querySelector('nav'),camerasHands:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),btns:h?[...h.children].map(e=>e.dataset.hand+'='+e.textContent.trim()):[]}
+   const t=document.querySelector('nav .tempo'),s=document.getElementById('seek'),h=document.getElementById('listenHands'),b=document.getElementById('seekBack'),f=document.getElementById('seekFwd')
+   return {t:t&&box(t),s:box(s),h:h&&box(h),b:b&&box(b),f:f&&box(f),backText:b?.textContent,backAria:b?.getAttribute('aria-label'),fwdText:f?.textContent,fwdAria:f?.getAttribute('aria-label'),old:!!document.querySelector('#cameras .tempo'),listenInTop:!!document.querySelector('#keyTools #listenHands'),listenInNav:h?.parentElement===document.querySelector('nav'),camerasHands:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),btns:h?[...h.children].map(e=>e.dataset.hand+'='+e.textContent.trim()):[]}
   })
   assert(bar.t&&!bar.old,'倍速条未从舞台工具行移入播放栏')
-  assert(Math.abs((bar.t.y+bar.t.h/2)-(bar.s.y+bar.s.h/2))<6&&bar.s.x-bar.t.right>=0&&bar.s.x-bar.t.right<24,'倍速条未紧邻播放进度条（同行且相邻）')
+  assert(bar.b&&bar.f&&bar.backText==='−3s'&&bar.fwdText==='+3s'&&/3/.test(bar.backAria||'')&&/3/.test(bar.fwdAria||''),'±3 秒前进/后退按钮缺失或文案不符')
+  const sameRow=(a,b)=>(a.y<a.y+a.h)&&Math.abs((a.y+a.h/2)-(b.y+b.h/2))<6
+  assert(sameRow(bar.t,bar.s)&&bar.b.x-bar.t.right>=0&&bar.b.x-bar.t.right<24,'倍速条未紧邻进度条左侧（同行且相邻）')
+  assert(sameRow(bar.b,bar.s)&&bar.s.x-bar.b.right>=0&&bar.s.x-bar.b.right<24,'−3s 按钮未紧贴进度条左侧')
+  assert(sameRow(bar.s,bar.f)&&bar.f.x-bar.s.right>=0&&bar.f.x-bar.s.right<24,'+3s 按钮未紧贴进度条右侧')
+  assert(sameRow(bar.f,bar.h)&&bar.h.x-bar.f.right>=0&&bar.h.x-bar.f.right<24,'声音切换未紧接在 +3s 按钮之后（同行）')
   assert(bar.h&&bar.listenInNav&&!bar.listenInTop,'分手试听声音切换未从上方工具行移入播放栏')
-  assert(Math.abs((bar.h.y+bar.h.h/2)-(bar.s.y+bar.s.h/2))<6&&bar.h.x-bar.s.right>=0&&bar.h.x-bar.s.right<24,'分手试听声音切换未紧邻播放进度条右侧（同行且相邻）')
   assert.deepEqual(bar.btns,['both=双手','0=左手','1=右手'],'分手试听声音切换按钮缺失或文案不符')
   assert(bar.camerasHands,'视角切换按钮应保留在舞台工具行')
   const view0=await cam()
@@ -119,6 +123,12 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   const viewRight=await cam();assert.notEqual(viewRight,viewLeft,'点击右手未切换到右手视角')
   await tap('#both');await p.waitForTimeout(250)
   assert.equal(await cam(),view0,'点击双手未回到双手视角')
+  // ±3 s touch buttons flanking the seek bar move playback time by three seconds each way.
+  const tv=async()=>+(await p.inputValue('#seek'))
+  const st0=await tv();await tap('#seekFwd');await p.waitForTimeout(250);const st1=await tv()
+  assert(Math.abs((st1-st0)-3)<0.12,'前进按钮未前进约 3 秒：'+(st1-st0).toFixed(2))
+  await tap('#seekBack');await p.waitForTimeout(250);const st2=await tv()
+  assert(Math.abs(st2-st0)<0.12,'后退按钮未回到约原位置：'+(st2-st0).toFixed(2))
   // No sticky hover from the wrapped hover rules.
   const bg=()=>p.locator('#handReset').evaluate(e=>getComputedStyle(e).backgroundColor)
   const base=await bg();await tap('#handReset');await p.waitForTimeout(150);assert.equal(await bg(),base,'触摸后出现粘滞 hover 底色')
@@ -223,6 +233,18 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   assert(!(await p.evaluate(()=>document.body.className)).includes('show'),'退出演示按钮无效')
   assert.equal(await p.locator('#exitShow').isVisible(),false,'退出后按钮仍显示')
   if((await txt('#play')).includes('暂停'))await tap('#play')
+  // Learn mode panel: opens on tap, layout stays touch friendly, exits cleanly.
+  await p.locator('#learnToggle').scrollIntoViewIfNeeded()
+  await tap('#learnToggle');await p.waitForTimeout(600)
+  assert.equal(await p.evaluate(()=>window.__fretLearn().on),true,'学习模式未开启')
+  assert.equal(await p.locator('#learnPanel').isVisible(),true,'学习面板未显示')
+  const la=await auditLayout(p)
+  if(la.small.length)console.log('  学习面板小块:',la.small)
+  if(la.covered.length)console.log('  学习面板被遮挡:',la.covered)
+  assert.deepEqual(la.small,[],'学习模式存在小于 40px 的触控目标')
+  assert.deepEqual(la.covered,[],'学习模式存在被遮挡的控件')
+  await tap('#learnExit');await p.waitForTimeout(250)
+  assert.equal(await p.evaluate(()=>window.__fretLearn().on),false,'退出学习模式失败')
   assert.deepEqual(errors,[],'交互过程页面报错')
   console.log('[touch] 适配 iPad 10.9 竖屏：播放/暂停、调速、切调、分手试听、键色、拖滑块、点选与拖选小节、点谱面与起伏图、全屏回退全部通过')
   // Guitar mode: layout audit plus the same stage lock check.

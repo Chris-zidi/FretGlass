@@ -75,3 +75,6 @@ iPad 单手/双手切换（#both/#left/#right）由 main.js 在触屏设备包�
 
 
 更正：iPad 播放栏内紧邻进度条右侧的应为分手试听「声音」切换 #listenHands（双手/左手/右手），由 main.js 从上方 #keyTools 移入 nav（非钢琴模式隐藏），触屏下 solo.js 使用短标签（音区模式为 全音区/低音/高音）。视角按钮 #both/#left/#right 保持在舞台工具行 #cameras，不再移入播放栏。PC 端 #listenHands 仍在 #keyTools 且保留 听双手/只听左手/只听右手 文案。
+
+
+新功能（learn.js，构建顺序在 score.js 之前）：(1) 双音标注：pianoScore 在每个双音列下方渲染 .dyadTag（显示大三度/小三度等，放不下时用短名），#notes 追加“右手双音 大三度”，intervalInfo 覆盖单/复音程；(2) 全曲赏析：index.html 底部 #appreciation，setup() 末尾调用 renderAppreciation()，按当前 frames/barOrder 生成 6 张知识点卡（调性与音域、双音音程分布、多音与和弦、和声进行、旋律走向、重复与变化），.apprJump 按钮跳小节，PC 与 iPad 均可见（仅钢琴模式）；(3) 学习模式：#practice 内 #learnToggle 打开 nav 下方 #learnPanel；MIDI 用 Web MIDI API（navigator.requestMIDIAccess，onmidimessage 的 0x90 且力度>0），按对当前帧全部音才 jump 到下一步；弹错计数提示；支持重来（本小节/完成后从头）、跳过、退出、◀▶ 步进；无 Web MIDI 或拒绝权限时提示，并可点按 3D 琴键（Raycaster 命中 keys）作答；测试接口 window.__fretLearn() / __fretLearnInput(midi)。—— 新增 seek 步进：score.js 的 seekBy(delta) + SEEK_STEP=3；PC 按 ←/→ 前后 3 秒（焦点在 input/select/textarea 时不拦截）；触屏在 main.js 把 #seek 和 #seekBack(−3s)/#seekFwd(+3s) 包进 #seekGroup 紧贴进度条两侧，全局 A/B/取消循环在触屏移到第一行。新增 learncheck.cjs（音程表、双音标注、赏析卡片与跳转、方向键 ±3s、模拟 Web MIDI 学习流程、无 Web MIDI 降级）。注意：iPad Safari 不支持 Web MIDI，学习模式在 iPad 上需点按画面琴键或用电脑 Chrome/Edge 接 MIDI 键盘。

@@ -58,17 +58,19 @@ input[type=range]::-webkit-slider-thumb{
 #stage button{font-size:14px;padding:8px 12px;min-height:42px}
 
 /* Playback bar. Tablet rows: transport + time on row one; tempo + seek + sound hand switch + loop on row two. */
-nav{gap:6px 8px;padding:8px 10px}
+nav{gap:6px 6px;padding:8px 10px}
 nav button{min-width:44px}
 #prev,#next,#a,#b{min-width:44px;padding:9px 10px}
 #play{width:auto;min-width:104px;padding:9px 16px}
-nav #mix,nav #prev,nav #play,nav #level,nav #next,nav #solo,nav #time{order:1}
+nav #mix,nav #prev,nav #play,nav #level,nav #next,nav #solo,nav #time,nav #a,nav #b,nav #clear{order:1}
 nav #time{flex:1 1 auto;width:auto;min-width:0;font-size:14px;text-align:right}
 .navBreak{order:1;flex:0 0 100%;height:0;margin:-6px 0;pointer-events:none}
 nav .tempo{order:2;flex:0 0 auto;margin:0;gap:3px}
 nav .tempo #speed{width:clamp(80px,11vw,160px);flex:none;min-width:0}
 nav .tempo #normalRate{width:3.9em;padding:8px 2px;font-size:15px}
-#seek{order:2;flex:1 1 120px;min-width:0}
+#seekGroup{order:2;display:flex;align-items:center;gap:6px;flex:1 1 180px;min-width:0}
+#seek{flex:1 1 auto;min-width:0}
+nav #seekBack,nav #seekFwd{flex:0 0 auto;min-width:44px;padding:8px 6px;font-size:13px;font-weight:600;letter-spacing:-.2px}
 /* Sound hand switch (分手试听) is moved into the bar by main.js on touch devices, immediately right of #seek. */
 nav #listenHands{order:2;display:inline-flex;flex:0 0 auto;gap:2px;padding:0;margin:0;border:0}
 nav #listenHands button{min-width:44px;padding:8px 5px;font-size:15px}
@@ -76,10 +78,11 @@ nav #listenHands [data-hand="both"][aria-pressed=true]{background:#153933;color:
 nav #listenHands [data-hand="0"][aria-pressed=true]{background:#402917;color:#ffb36b;border-color:#af6a2c}
 nav #listenHands [data-hand="1"][aria-pressed=true]{background:#322443;color:#d1adff;border-color:#8a60b4}
 body:not(.keys) nav #listenHands{display:none}
-nav #a,nav #b,nav #clear{order:2}
-#clear{font-size:15px;padding:8px 10px}
+#clear{font-size:14px;padding:8px 8px}
 #pos{width:auto;white-space:nowrap}
 #mix,#solo{min-width:0}
+nav #mix{width:86px;padding-left:8px;padding-right:26px;background-position:right 8px center}
+nav #solo{width:102px;padding-left:8px;padding-right:26px;background-position:right 8px center}
 
 /* Mood strip, coach, practice, timing */
 #moodPlot{height:96px}
@@ -112,3 +115,11 @@ summary{padding:10px 0;font-size:15px;line-height:24px}
 input[type=file]{min-height:44px;padding:8px 0;font-size:15px;max-width:100%}
 input[type=number]{font-size:16px;min-height:44px}
 }
+
+/* Learning panel and appreciation on tablets */
+#learnPanel{padding:10px 12px}
+.learnBtns button,[id=learnPanel] button{min-height:44px;padding:8px 12px;font-size:15px}
+#learnToggle{min-height:44px}
+.apprJump{min-height:44px;padding:8px 12px;font-size:14px;border-radius:10px}
+.apprCard{font-size:15px}
+.apprNotes small{font-size:13px}
