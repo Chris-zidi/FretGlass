@@ -102,9 +102,10 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   const bar=await p.evaluate(()=>{
    const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,right:b.right}}
    const t=document.querySelector('nav .tempo'),s=document.getElementById('seek'),h=document.getElementById('listenHands'),b=document.getElementById('seekBack'),f=document.getElementById('seekFwd')
-   return {t:t&&box(t),s:box(s),h:h&&box(h),b:b&&box(b),f:f&&box(f),backText:b?.textContent,backAria:b?.getAttribute('aria-label'),fwdText:f?.textContent,fwdAria:f?.getAttribute('aria-label'),old:!!document.querySelector('#cameras .tempo'),listenInTop:!!document.querySelector('#keyTools #listenHands'),listenInNav:h?.parentElement===document.querySelector('nav'),camerasHands:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),btns:h?[...h.children].map(e=>e.dataset.hand+'='+e.textContent.trim()):[]}
+   return {t:t&&box(t),s:box(s),h:h&&box(h),b:b&&box(b),f:f&&box(f),backText:b?.textContent,backAria:b?.getAttribute('aria-label'),fwdText:f?.textContent,fwdAria:f?.getAttribute('aria-label'),old:!!document.querySelector('#cameras .tempo'),listenInTop:!!document.querySelector('#keyTools #listenHands'),listenInNav:h?.parentElement===document.querySelector('nav'),camerasHands:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),btns:h?[...h.children].map(e=>e.dataset.hand+'='+e.textContent.trim()):[],soloShown:(()=>{const e=document.getElementById('solo'),r=e.getBoundingClientRect();return getComputedStyle(e).display!=='none'&&r.width>0&&r.height>0})()}
   })
   assert(bar.t&&!bar.old,'倍速条未从舞台工具行移入播放栏')
+  assert.equal(bar.soloShown,false,'分手练习下拉项仍在播放栏显示（应只用平级 tab）')
   assert(bar.b&&bar.f&&bar.backText==='−3s'&&bar.fwdText==='+3s'&&/3/.test(bar.backAria||'')&&/3/.test(bar.fwdAria||''),'±3 秒前进/后退按钮缺失或文案不符')
   const sameRow=(a,b)=>(a.y<a.y+a.h)&&Math.abs((a.y+a.h/2)-(b.y+b.h/2))<6
   assert(sameRow(bar.t,bar.s)&&bar.b.x-bar.t.right>=0&&bar.b.x-bar.t.right<24,'倍速条未紧邻进度条左侧（同行且相邻）')
@@ -167,17 +168,24 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   // Key switch.
   await tap('#cKey');await p.waitForTimeout(250);assert.match(await txt('#keyName'),/1 = C/,'C 调按钮无效')
   await tap('#homeKey');await p.waitForTimeout(250);assert.match(await txt('#keyName'),/1 = B♭/,'原调按钮无效')
-  // Per-hand listening buttons (sound isolation) now live in the playback bar.
+  // Per-hand listening buttons (sound isolation) now live in the playback bar. They only switch the audio
+  // stem and must never change the camera framing (the old dropdown filtered notes and reset the view).
+  await tap('#right');await p.waitForTimeout(250)
+  const listenCam=await cam()
   await tap('#listenHands [data-hand="0"]');await p.waitForTimeout(400)
   assert.equal(await p.locator('#listenHands [data-hand="0"]').getAttribute('aria-pressed'),'true','只听左手按钮无效')
+  assert.equal(await cam(),listenCam,'切到左手试听后视角被改变')
   assert.equal(await p.locator('#mix').isDisabled(),true,'单手试听未锁定混音选择')
   const aL=await p.evaluate(()=>window.__fretAudio())
   assert(aL.rate>0&&aL.pitch===true,'分手试听切到左手后音频状态异常')
   await tap('#listenHands [data-hand="1"]');await p.waitForTimeout(400)
   assert.equal(await p.locator('#listenHands [data-hand="1"]').getAttribute('aria-pressed'),'true','只听右手按钮无效')
   assert.equal(await p.locator('#listenHands [data-hand="0"]').getAttribute('aria-pressed'),'false','切到右手后左手仍高亮')
+  assert.equal(await cam(),listenCam,'切到右手试听后视角被改变')
   await tap('#listenHands [data-hand="both"]');await p.waitForTimeout(200)
+  assert.equal(await cam(),listenCam,'回到双手试听后视角被改变')
   assert.equal(await p.locator('#mix').isDisabled(),false,'听双手未恢复混音选择')
+  await tap('#both');await p.waitForTimeout(200)
   // Key color toggle.
   await tap('#keyColorToggle');assert.equal(await p.locator('#keyColorToggle').getAttribute('aria-pressed'),'true','隐藏全部键色无效')
   await tap('#keyColorToggle');assert.equal(await p.locator('#keyColorToggle').getAttribute('aria-pressed'),'false','恢复键色无效')

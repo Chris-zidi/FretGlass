@@ -132,3 +132,8 @@ PC 倍速条 / 跳转不滚动 / 五线谱教学化升级（2026-12-26 傍晚二
 谱面尺寸恢复（2026-12-26 深夜）：
 - 问题：`bff2a55` 为四行分组把 `piano.js` SVG viewBox 高度 406→466，但 `#paper` 纸面高度仍是 47.54vh，`preserveAspectRatio="none"` 把谱面与首调数字/字母上下压扁约 12–13%（`749806e` 未改 `piano.js`）。
 - 修复：`stage.css` 按 466/406 等比放大纸面：`#paper` `clamp(367px,47.54vh,617px)` → `clamp(421px,54.57vh,708px)`；`.keys.show #paper` `62.95vh` → `72.24vh`。实测首调数字渲染高度恢复为桌面 18.4px / iPad 19.6px（与 406 版一致）；`ipadcheck.cjs`、`learncheck.cjs` 通过。
+
+分手试听改为纯音频 tab（2026-12-26 深夜）：
+- 原因：播放栏同时存在旧 `<select id=solo>`（双手练习/只练左手/只练右手）。选它会触发 `setup()` 重新计算并 `view=0;camera()`，且按手过滤谱面音符，所以视角被重置。
+- 处理：`stage.css` 全局 `nav #solo{display:none}`（保留 DOM 供 `selectedIndex` 状态兼容），分手试听只用 `#listenHands` 平级 tab（iPad 播放栏：双手/左手/右手；桌面工具行：听双手/只听左手/只听右手）。点击仅 `setListening()` + `routeHands()` 切分离音频，不触碰 `view`/`camera()` 与 3D 键位。
+- `ipadcheck.cjs` 新增：`#solo` 不可见断言、先切右手视角再点左手/右手/双手 tab 时 `window.__fretStage()` 相机参数保持不变断言；通过（四视口布局 + 三首曲子 + 桌面 1280）。

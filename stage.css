@@ -74,6 +74,9 @@ html{scrollbar-gutter:stable}
 #time{width:148px;text-align:center}
 #pos{width:168px}
 #play{width:82px;white-space:nowrap}
+/* Hand listening is purely audio: the 双手/左手/右手 tabs (#listenHands) replace the old practice dropdown,
+   which filtered the score and reset the camera view on every change. */
+nav #solo{display:none}
 #bars,#barTheory,.keys #lesson>.row,.keys #info{display:none}
 .keys #lesson{padding:0}
 .keys #bars{display:block;position:relative;height:42px;background:#101723}
