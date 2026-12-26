@@ -3,6 +3,16 @@ const ink=['#ffae68','#c599ff']
 let pageKey='',locations=[],scoreWidth=0,pageFrames=[],firstFrame=0,barOrder=[],scoreRight=0
 const noteHeads=new Map()
 let litNotes=''
+let fxStamp='',fxInfo=null,hotBoxIdx=-1
+function resetChordFx(){fxStamp=''}
+function chordMomentInfo(f){
+ const h=f.hit
+ // Only real chords (3+ notes sounding together) get the highlight; melody+bass two-note beats stay quiet.
+ if(h.length<3)return null
+ const hs=[...new Set(h.map(n=>n.h))]
+ const both=hs.length>1
+ return {notes:h.length,hands:hs,both,handTxt:both?'双手同时':(hs[0]?'右手':'左手')}
+}
 function staffY(n){
  const step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[n.m%12]
  return (n.h?190:277)-5*(7*(Math.floor(n.m/12)-1)+step-(n.h?30:18))
@@ -25,9 +35,10 @@ function pianoScore(){
   const text=(x,y,s,fs=15,col='#ecedf7',font='Microsoft YaHei,sans-serif')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
   const headShift=46
-  text(39,19-headShift,'1 = '+flat[tonic()],13);text(39,44-headShift,'右手音名',13);text(39,92-headShift,'左手音名',13)
+  text(39,19-headShift,'1 = '+flat[tonic()],13);text(39,44-headShift,'右手音名',13,ink[1]);text(39,92-headShift,'左手音名',13,ink[0])
   text(39,111,'右手首调',13,ink[1]);text(39,353,'左手首调',13,ink[0])
   line(8,112-headShift,W-8,112-headShift,'#363d54')
+  svg+='<defs><radialGradient id="chordGlowGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff0bd" stop-opacity=".85"/><stop offset="52%" stop-color="#ffcf79" stop-opacity=".3"/><stop offset="100%" stop-color="#ffcf79" stop-opacity="0"/></radialGradient></defs>'
   svg+='<g transform="translate(0 40)">'
   for(let h of [0,1]){
    const top=h?150:237
@@ -65,7 +76,7 @@ function pianoScore(){
      const pitch=(ensemble?names:flat)[pc]
      const size=Math.min(notes.length>2?12:15,Math.max(10,(dx-4)/2))
      svg+='<g class="fixedPitch" data-midi="'+n.m+'"><title>'+pitch+oct+'</title>'
-     text(x,numY,pitch,size)
+     text(x,numY,pitch,size,ink[h])
      svg+='</g>'
      const top=h?150:237
      for(let z=top-10;z>=y;z-=10)line(x-10,z,x+10,z,'white')
@@ -85,21 +96,21 @@ function pianoScore(){
      const down=(hi+lo)/2<(h?170:257),sx=x+(down?-5.5:5.5),sy=down?lo+29:hi-29
      if(q<3.8)line(sx,down?hi:lo,sx,sy,'white',1.4)
      if(q<.8)text(sx+5,sy,q<.42?(down?'\ue243':'\ue242'):(down?'\ue241':'\ue240'),36,'white','Bravura')
-     // Reserve separate rows above and below the ledger lines.
-     const gap=Math.min(27,(dx-2)/(h?1:notes.length))
-     // Ascending pitch order: higher notes share the onset x and rise up the page.
-     const stepY=Math.min(20,56/notes.length)
-     notes.forEach((n,i)=>{
-      const deg=degrees[(n.m-tonic()+12)%12]
-      const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
-      const cx=h?x:x+(i-(notes.length-1)/2)*gap,cy=h?71+((notes.length-1)/2-i)*stepY:312
-      const size=Math.min(h?stepY*.8:15,15,gap/(deg.length===2?1.32:.85))
-      svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
-      text(cx,cy,deg,size,ink[h])
-      const dots=Math.min(3,Math.abs(register))
-      for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(h&&notes.length>1?size*.71:0)+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(h&&notes.length>1?(register>0?-.74*size:1):(register>0?-size*.92:4)))+'" r="1.15" fill="'+ink[h]+'"/>'
-      svg+='</g>'
-     })
+    // Reserve separate rows above and below the ledger lines.
+    const stacked=notes.length>1,colW=dx-2
+    // Ascending pitch order: simultaneous notes share the onset x and stack vertically (higher note above) — both hands.
+    const stepY=Math.min(20,56/notes.length)
+    notes.forEach((n,i)=>{
+     const deg=degrees[(n.m-tonic()+12)%12]
+     const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
+     const cx=x,cy=(h?71:312)+(stacked?((notes.length-1)/2-i)*stepY:0)
+     const size=Math.min(stacked?stepY*.82:15,15,colW/(deg.length===2?1.32:.85))
+     svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
+     text(cx,cy,deg,size,ink[h])
+     const dots=Math.min(3,Math.abs(register))
+     for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(stacked?size*.71:0)+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(stacked?(register>0?-.74*size:1):(register>0?-size*.92:4)))+'" r="1.15" fill="'+ink[h]+'"/>'
+     svg+='</g>'
+    })
     if(notes.length===2){
      const info=intervalInfo(notes[1].m-notes[0].m)
      const full=info.name,shortTxt=info.degree
@@ -113,12 +124,27 @@ function pianoScore(){
    }
    return x
   })
+  // Dashed harmony frames around chord / both-hands onsets, with the chord name written beside them.
+  let boxSvg=''
+  rows.forEach((f,j)=>{
+   const m=chordMomentInfo(f);if(!m)return
+   const b=barMap.get(f.bar)
+   const x=locations[j],ys=f.hit.map(staffY)
+   const top=Math.min(...ys)-18,bot=Math.max(...ys)+18,h=Math.max(40,bot-top)
+   const label=b&&b.degree?b.name:(m.notes>=3?'和弦':'双音')
+   const col=m.both?'#ffd479':(m.hands[0]?'#c599ff':'#ffae68')
+   const lw=[...label].reduce((a,c)=>a+(c.charCodeAt(0)>255?11:8),0),bw=Math.max(38,lw+16)
+   boxSvg+='<g class="chordBox" data-frame="'+j+'" data-bar="'+f.bar+'" data-chord="'+label+'">'+
+    '<rect x="'+(x-bw/2).toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="8" fill="none" stroke="'+col+'" stroke-width="1.3" stroke-dasharray="5 4"/>'+
+    '<text x="'+(x-bw/2+3).toFixed(1)+'" y="'+(top-5).toFixed(1)+'" font-size="11" font-weight="700" fill="'+col+'" stroke="#0b1016" stroke-width="2.8" paint-order="stroke" stroke-linejoin="round">'+label+'</text></g>'
+  })
+  svg+=boxSvg
   drawPedals(page,W,barWidth)
   const right=85+page.length*barWidth
   scoreRight=right
   line(right,-32-headShift,right,99,'#536379');line(right,150,right,277)
-  ui.staff.innerHTML=svg+'<g class="touches" pointer-events="none"/></g></svg>'
-  litNotes=''
+  ui.staff.innerHTML=svg+'<g class="touches" pointer-events="none"/><g class="chordFx" pointer-events="none"></g></g></svg>'
+  litNotes='';fxStamp='';fxInfo=null;hotBoxIdx=-1
  }
  syncContour(barMap.get(currentBar))
  highlightBar(frames[index].bar)
@@ -137,6 +163,39 @@ function pianoScore(){
    const y=staffY(n),color=ink[n.h]
    return '<circle cx="'+noteHeads.get(n)+'" cy="'+y+'" r="9" stroke="'+color+'" stroke-width="2" fill="'+color+'" fill-opacity=".14"/>'
   }).join('')
+ }
+ // Chord / both-hands moment: glow + ripple ring + badge on the score (one burst per onset).
+ const hj=index-firstFrame
+ if(hj!==hotBoxIdx){
+  hotBoxIdx=hj
+  const prevBox=ui.staff.querySelector('.chordBox.hot')
+  if(prevBox)prevBox.classList.remove('hot')
+  const curBox=ui.staff.querySelector('.chordBox[data-frame="'+hj+'"]')
+  if(curBox)curBox.classList.add('hot')
+ }
+ const curFrame=frames[index],moment=chordMomentInfo(curFrame)
+ const fxKey=moment?index+'|'+moment.notes+'|'+moment.hands.join(''):''
+ if(fxKey!==fxStamp){
+  fxStamp=fxKey
+  const layer=ui.staff.querySelector('.chordFx')
+  fxInfo=null
+  if(layer){
+   if(!moment)layer.innerHTML=''
+   else{
+    const x=locations[index-firstFrame]??0
+    const chord=barMap.get(curFrame.bar)
+    const color=moment.both?'#ffd479':(moment.hands[0]?'#c599ff':'#ffae68')
+    const title=chord&&chord.degree?chord.name+' 和弦':'同时发声'
+    const label=title+' · '+moment.handTxt
+    const tw=[...label].reduce((a,c)=>a+(c.charCodeAt(0)>255?11.2:6.4),0),bw=Math.max(70,tw+22)
+    const bx=Math.max(bw/2+6,Math.min(scoreWidth-bw/2-6,x))
+    layer.innerHTML='<circle class="chordGlow" cx="'+x.toFixed(1)+'" cy="213" r="78" fill="url(#chordGlowGrad)"/>'+
+     '<ellipse class="chordRing" cx="'+x.toFixed(1)+'" cy="213" rx="20" ry="62" fill="none" stroke="'+color+'" stroke-width="2.4"/>'+
+     '<ellipse class="chordRing chordRing2" cx="'+x.toFixed(1)+'" cy="213" rx="20" ry="62" fill="none" stroke="'+color+'" stroke-width="1.4"/>'+
+     '<g class="chordBadge"><rect x="'+(bx-bw/2).toFixed(1)+'" y="90" width="'+bw.toFixed(1)+'" height="21" rx="10.5" fill="#14130c" stroke="'+color+'" stroke-width="1.1"/><text x="'+bx.toFixed(1)+'" y="104.5" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+label+'</text></g>'
+    fxInfo={index,bar:curFrame.bar,label,color,notes:moment.notes,both:moment.both,hands:moment.hands}
+   }
+  }
  }
  ui.scan.style.left=(100*left/scoreWidth)+'%'
 }
@@ -216,3 +275,7 @@ function highlightBar(bar){
  const b=barMap.get(bar)
  ui.barTheory.textContent='第 '+bar+' 小节　'+b.name+'　'+(b.degree||'')+'　'+b.text+'　·　'+b.source+' 推测'+(analysisMode&&b.degree?'　｜　'+functionHint(b):'')
 }
+// Debug / regression hooks for the score-side chord highlight.
+window.__fretChordFx=()=>fxInfo
+window.__fretChordBoxes=()=>[...document.querySelectorAll('.chordBox')].map(g=>({frame:+g.dataset.frame,bar:+g.dataset.bar,chord:g.dataset.chord,hot:g.classList.contains('hot'),dash:g.querySelector('rect')?.getAttribute('stroke-dasharray')}))
+window.__fretChordMoments=()=>frames.filter(f=>chordMomentInfo(f)).map(f=>{const m=chordMomentInfo(f);return{bar:f.bar,at:f.at,notes:m.notes,hands:m.hands,both:m.both}})

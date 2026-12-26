@@ -89,22 +89,29 @@ const URL='http://127.0.0.1:48631/'
   const cardText=await p.locator('#apprCards').innerText()
   assert(/降六级|降七级|五级|一级/.test(cardText),'级数缺少中文读法')
   assert(/一级 → 五级|五级 → 一级|四级|六级/.test(cardText),'和声进行缺少“几级到几级”的中文说明')
+  assert(/和声位置/.test(cardText)&&/双手/.test(cardText)&&/(仅左手|左手)/.test(cardText)&&/(仅右手|右手)/.test(cardText),'赏析未说明和声位置（左手 / 右手 / 双手）')
+  assert(meta.some(m=>/·(双手|左手|右手)/.test(m.label)),'小节/进行链接未标出和声落在哪只手：'+meta.slice(0,8).map(m=>m.label).join(' | '))
   assert.equal(await p.locator('.apprEx').count(),0,'“去听”按钮仍堆在卡片末尾')
   // 点句中链接：跳到那一小节，自动设 A/B 并把这一段循环播放
   const state=()=>p.evaluate(()=>({now:+document.getElementById('bars').querySelector('.now')?.dataset.bar,picked:[...document.querySelectorAll('#bars .picked')].map(b=>+b.dataset.bar),a:document.getElementById('a').textContent,b:document.getElementById('b').textContent,playing:document.getElementById('play').innerText.includes('暂停'),seek:+document.getElementById('seek').value}))
   const iDyad=meta.findIndex(m=>/小三度|大三度/.test(m.label)&&m.span===1)
-  await chips.nth(iDyad).scrollIntoViewIfNeeded();await chips.nth(iDyad).click();await p.waitForTimeout(800)
+  await chips.nth(iDyad).scrollIntoViewIfNeeded();await p.waitForTimeout(250)
+  const y0=await p.evaluate(()=>window.scrollY)
+  await chips.nth(iDyad).click();await p.waitForTimeout(800)
   const cy=meta[iDyad]
   let ls=await state()
   assert.equal(ls.now,cy.bar,'点句中链接未跳到对应小节')
   assert.deepEqual(ls.picked,[cy.bar],'单小节链接未把这一小节圈为循环：'+JSON.stringify(ls.picked))
   assert(/^A \d/.test(ls.a)&&/^B \d/.test(ls.b)&&ls.playing,'点小节链接后未自动开启 A/B 循环播放：'+JSON.stringify(ls))
-  const vis=await p.evaluate(()=>{const s=document.getElementById('scene').getBoundingClientRect(),a=document.getElementById('appreciation').getBoundingClientRect();return{sceneTop:Math.round(s.top),sceneBottom:Math.round(s.bottom),sheetTop:Math.round(a.top)}})
-  assert(vis.sceneTop>=0&&vis.sceneBottom<=vis.sheetTop+2,'跳转后 3D 键盘未回到卡片上方可视区 '+JSON.stringify(vis))
+  const y1=await p.evaluate(()=>window.scrollY)
+  assert.equal(y1,y0,'点跳转链接不应强制滚动/跳回居中（只需跳进度）：'+y0+' -> '+y1)
   // 和声进行链接：连前一小节一起圈起来（两小节循环）
   const iProg=meta.findIndex(m=>m.span===2)
   assert(iProg>=0,'和声进行链接缺少前一小节→这一小节的循环跨度')
-  await chips.nth(iProg).scrollIntoViewIfNeeded();await chips.nth(iProg).click();await p.waitForTimeout(700)
+  await chips.nth(iProg).scrollIntoViewIfNeeded();await p.waitForTimeout(250)
+  const y2=await p.evaluate(()=>window.scrollY)
+  await chips.nth(iProg).click();await p.waitForTimeout(700)
+  assert.equal(await p.evaluate(()=>window.scrollY),y2,'点和声进行链接不应滚动页面')
   ls=await state()
   const pj=meta[iProg]
   assert.equal(ls.picked.length,2,'和弦进行链接未把前一小节到这一小节一起圈起来：'+JSON.stringify(ls.picked))
@@ -112,9 +119,44 @@ const URL='http://127.0.0.1:48631/'
   assert(ls.picked[0]<pj.bar,'和弦进行循环起点应为前一小节')
   assert(ls.now===ls.picked[0],'点和弦进行链接后应从循环段开头播放：'+JSON.stringify(ls))
   assert(/^A \d/.test(ls.a)&&/^B \d/.test(ls.b)&&ls.playing,'和弦进行链接未自动开启 A/B 循环播放')
-  // 停掉播放并取消循环，继续后面的键盘/学习模式测试
-  await p.locator('#play').click();await p.waitForTimeout(200)
-  await p.locator('#clear').click();await p.waitForTimeout(200)
+  // 左手 / 右手同时按下的多音：五线谱首调数字上下叠放（不并排），且高音在上
+  const checkStack=async hand=>{
+   const ds=await p.evaluate(h=>[...document.querySelectorAll('.movableDegree[data-hand="'+h+'"]')].map(g=>{const t=g.querySelector('text');return{midi:+g.dataset.midi,x:+t.getAttribute('x'),y:+t.getAttribute('y')}}),hand)
+   const byX={}
+   for(const d of ds)(byX[Math.round(d.x)]??=[]).push(d)
+   const groups=Object.values(byX).filter(g=>g.length>1)
+   assert(groups.length>0,(hand?'右手':'左手')+'同时按下多音的样本未出现在五线谱上')
+   for(const g of groups){
+    assert.equal(new Set(g.map(d=>Math.round(d.x))).size,1,(hand?'右手':'左手')+'同时按下的首调数字未对齐同一列')
+    assert.equal(new Set(g.map(d=>Math.round(d.y))).size,g.length,(hand?'右手':'左手')+'同时按下的首调数字仍并排（应上下分开）：'+JSON.stringify(g))
+    const s=[...g].sort((a,b)=>a.midi-b.midi)
+    for(let i=1;i<s.length;i++)assert(s[i].y<s[i-1].y,'同时按下的高音应在低音上方：'+JSON.stringify(s))
+   }
+  }
+  const iLeftHand=meta.findIndex(m=>m.span===1&&/左手/.test(m.title))
+  assert(iLeftHand>=0,'赏析里找不到左手双音链接样本')
+  await chips.nth(iLeftHand).scrollIntoViewIfNeeded();await chips.nth(iLeftHand).click();await p.waitForTimeout(520)
+  await checkStack(0)
+  const iRightHand=meta.findIndex(m=>m.span===1&&/右手/.test(m.title))
+  assert(iRightHand>=0,'赏析里找不到右手双音链接样本')
+  await chips.nth(iRightHand).scrollIntoViewIfNeeded();await chips.nth(iRightHand).click();await p.waitForTimeout(520)
+  await checkStack(1)
+  // 音名颜色：右手紫、左手黄（与下方首调数字一致）
+  const pitchColors=await p.evaluate(()=>[...new Set([...document.querySelectorAll('.fixedPitch text')].map(t=>t.getAttribute('fill')))])
+  assert(pitchColors.includes('#c599ff')&&pitchColors.includes('#ffae68'),'左右手音名未按手别着色（右手紫 / 左手黄）：'+JSON.stringify(pitchColors))
+  // 停掉播放并取消循环，检查五线谱上的和弦虚线与亮光
+  await p.locator('#play').click();await p.waitForTimeout(150)
+  await p.locator('#clear').click();await p.waitForTimeout(150)
+  const moment=await p.evaluate(()=>{const ms=window.__fretChordMoments();return ms.find(m=>m.notes>=3&&m.both)||ms.find(m=>m.notes>=3)||ms[0]})
+  assert(moment,'未找到和弦/双手同时发声样本')
+  await p.evaluate(at=>{const s=document.getElementById('seek');s.value=at;s.dispatchEvent(new Event('input',{bubbles:true}))},moment.at)
+  await p.waitForTimeout(420)
+  const fx=await p.evaluate(()=>({info:window.__fretChordFx(),boxes:window.__fretChordBoxes(),glow:!!document.querySelector('.chordFx .chordGlow'),ring:!!document.querySelector('.chordFx .chordRing'),badge:document.querySelector('.chordFx .chordBadge text')?.textContent||'',hotChord:document.querySelector('.chordBox.hot')?.dataset.chord||'',hotDash:document.querySelector('.chordBox.hot rect')?.getAttribute('stroke-dasharray')||''}))
+  assert(fx.info&&/和弦|同时发声/.test(fx.info.label)&&/双手同时|左手|右手/.test(fx.info.label),'和弦提示未写明和弦与左右手：'+JSON.stringify(fx.info))
+  assert(fx.glow&&fx.ring&&fx.badge===fx.info.label,'五线谱上和弦亮光/标签未出现：'+JSON.stringify({glow:fx.glow,ring:fx.ring,badge:fx.badge,info:fx.info}))
+  assert(fx.hotChord&&fx.hotDash.includes('5'),'和弦位置未用虚线框起来并写和弦名：'+JSON.stringify({hotChord:fx.hotChord,hotDash:fx.hotDash,boxes:fx.boxes.length}))
+  assert(fx.boxes.length>=1&&fx.boxes.some(b=>b.chord===fx.hotChord&&b.hot),'当前和弦的虚线框未高亮')
+  console.log('[score] 左右手首调数字上下叠放、音名右手紫/左手黄、和弦虚线框与亮光（'+fx.info.label+'）通过')
   // 点击头部收起；再点一次回到最大高度；拖到中间停住；拖到底才收起
   await p.locator('#apprToggle').click();await p.waitForTimeout(450)
   sh=await sheet();assert(!sh.open&&sh.expanded==='false'&&sh.chev==='上拉展开','点击卡片头部未收起 '+JSON.stringify(sh))

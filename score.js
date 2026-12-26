@@ -156,7 +156,7 @@ play.onclick=()=>{
  if(!ctx||ctx.state==='closed')ctx=new AudioContext()
  if(!levelNode||levelNode.context!==ctx){levelNode=ctx.createAnalyser();levelNode.fftSize=1024;levelNode.connect(ctx.destination)}
  ctx.resume().catch(()=>{if(!original()){stop();ui.status.textContent='音频设备未就绪，请重新点击播放'}})
- playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
+ playing=true;play.textContent='Ⅱ 暂停';resetChordFx();jump(t>=end||B&&t>=B?A:t)
 }
 seek.oninput=()=>jump(+seek.value)
 // ±3 s stepping: ArrowLeft / ArrowRight on desktop, small side buttons on touch devices.

@@ -280,25 +280,45 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
    console.log(`[layout] ${label} 820x1180: controls ${r.count} OK`)
    await c2.close()
   }
-  // Desktop (fine pointer) stays untouched: tempo and camera hand switch remain in #cameras, sound hand switch stays in #keyTools.
+  // Desktop (fine pointer): tempo strip now also lives beside the progress bar; the rest of the PC layout stays as before.
   {
    const c3=await b.newContext({viewport:{width:1280,height:800}})
    const q=await c3.newPage()
    await q.goto(URL);await q.waitForTimeout(900)
-   const d=await q.evaluate(()=>({
-    coarse:matchMedia('(hover:none) and (pointer:coarse)').matches,
-    cameras:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),
-    tempoInCameras:!!document.querySelector('#cameras .tempo'),
-    tempoInNav:!!document.querySelector('nav .tempo'),
-    listenInTop:!!document.querySelector('#keyTools #listenHands'),
-    listenInNav:!!document.querySelector('nav #listenHands'),
-    labels:[...document.querySelectorAll('#listenHands button')].map(e=>e.textContent.trim()),
-    rowBreak:!!document.querySelector('.navBreak')
-   }))
+   const d=await q.evaluate(()=>{
+    const t=document.querySelector('nav .tempo'),s=document.getElementById('seek')
+    const tr=t?.getBoundingClientRect(),sr=s?.getBoundingClientRect()
+    const box=r=>r?{x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),right:Math.round(r.right)}:null
+    return {
+     coarse:matchMedia('(hover:none) and (pointer:coarse)').matches,
+     cameras:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),
+     tempoInCameras:!!document.querySelector('#cameras .tempo'),
+     tempoInNav:!!document.querySelector('nav .tempo'),
+     t:box(tr),s:box(sr),
+     sameRow:!!tr&&!!sr&&Math.abs((tr.top+tr.bottom)/2-(sr.top+sr.bottom)/2)<14,
+     adjacent:tr&&sr?Math.round(sr.left-tr.right):-999,
+     listenInTop:!!document.querySelector('#keyTools #listenHands'),
+     listenInNav:!!document.querySelector('nav #listenHands'),
+     seekBack:!!document.getElementById('seekBack'),seekFwd:!!document.getElementById('seekFwd'),
+     rowBreak:!!document.querySelector('.navBreak'),
+     overflow:document.documentElement.scrollWidth-innerWidth,
+     labels:[...document.querySelectorAll('#listenHands button')].map(e=>e.textContent.trim())
+    }
+   })
    assert.equal(d.coarse,false,'桌面视口被误判为触屏设备')
-   assert(d.cameras&&d.tempoInCameras&&!d.tempoInNav&&d.listenInTop&&!d.listenInNav&&!d.rowBreak,'PC 端布局受到 iPad 迁移逻辑影响: '+JSON.stringify(d))
+   assert(d.tempoInNav&&!d.tempoInCameras,'PC 端倍速条未移到进度条旁: '+JSON.stringify(d))
+   assert(d.sameRow&&d.adjacent>=0&&d.adjacent<24,'PC 端倍速条没有紧邻进度条左侧: '+JSON.stringify({t:d.t,s:d.s,adj:d.adjacent}))
+   assert(d.cameras&&d.listenInTop&&!d.listenInNav,'PC 端视角按钮/分手试听位置被误改: '+JSON.stringify(d))
+   assert(!d.seekBack&&!d.seekFwd&&!d.rowBreak,'PC 端不应出现触屏专用 ±3s 按钮或换行符: '+JSON.stringify(d))
+   assert(d.overflow<=0,'PC 端 1280 宽出现横向溢出: '+d.overflow)
+   const before=await q.locator('#normalRate').textContent()
+   await q.locator('#faster').click();await q.waitForTimeout(250)
+   const after=await q.locator('#normalRate').textContent()
+   assert.notEqual(after,before,'PC 端倍速条移到进度条旁后失效 '+before+' -> '+after)
+   await q.locator('#normalRate').click();await q.waitForTimeout(200)
+   assert.equal(await q.locator('#normalRate').textContent(),'1.00×','恢复原速按钮失效')
    assert.deepEqual(d.labels,['听双手','只听左手','只听右手'],'PC 端分手试听文案被修改')
-   console.log('[desktop] 1280x800: 倍速条、视角按钮仍在舞台工具行，分手试听仍在上方工具行，PC 端未改动')
+   console.log('[desktop] 1280x800: 倍速条已紧邻进度条左侧且可用，视角按钮仍在舞台工具行，分手试听仍在上方工具行，无 ±3s/换行/横向溢出')
    await c3.close()
   }
   console.log('ipadcheck OK')

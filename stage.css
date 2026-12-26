@@ -86,6 +86,12 @@ html{scrollbar-gutter:stable}
 #level{width:46px;height:14px;accent-color:#65edd6}
 .tempo{display:flex;align-items:center;gap:2px}
 .tempo button{padding:5px 8px}
+/* Desktop: tempo strip sits in the playback bar immediately left of the progress slider. */
+nav .tempo{flex:0 0 auto;gap:3px;margin:0}
+nav .tempo #speed{width:clamp(80px,9vw,150px)}
+nav .tempo #normalRate{width:4.2em}
+#seekGroup{display:flex;align-items:center;gap:8px;flex:1 1 300px;min-width:0}
+#seekGroup #seek{flex:1 1 auto;min-width:100px}
 #speed{font-variant-numeric:tabular-nums;color:#ffda8a}
 #practice{display:none}
 .keys #practice{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 12px;background:#13151a}
@@ -250,6 +256,21 @@ body:not(.keys) #lesson>.row:has(#chord){display:none}
 #keyTools #cameras{flex-wrap:wrap;flex:1 1 auto}
 #keyTools #cameras #pos{margin-left:auto}
 #staff .movableDegree text{font-weight:600}
+/* ---------- 五线谱上的和弦提示：虚线和弦框 + 当前和弦光晕 ---------- */
+.chordBoxes,.chordFx{pointer-events:none}
+.chordBox{opacity:.55;transition:opacity .18s ease}
+.chordBox.hot{opacity:1}
+.chordBox.hot rect{stroke-width:2.1;filter:drop-shadow(0 0 5px #ffd479aa)}
+.chordBox text{font-family:"Microsoft YaHei","微软雅黑",sans-serif}
+.chordFx{pointer-events:none}
+.chordGlow{animation:chordGlow .95s ease-out forwards}
+.chordRing{transform-box:fill-box;transform-origin:center;animation:chordRing .85s cubic-bezier(.2,.7,.3,1) forwards}
+.chordRing2{animation-delay:.14s}
+.chordBadge{animation:chordBadge 1.05s ease-out forwards}
+@keyframes chordGlow{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
+@keyframes chordRing{0%{transform:scale(.35);opacity:.95}70%{opacity:.55}100%{transform:scale(1.9);opacity:0}}
+@keyframes chordBadge{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.chordGlow,.chordRing,.chordBadge{animation:none}.chordGlow{opacity:.35}.chordRing{opacity:0}}
 
 /* ---------- 学习模式 ---------- */
 #learnPanel{margin:8px 0 0;padding:10px 14px;background:#0f1917;border:1px solid #24423d;border-top:2px solid #60e5cf;border-radius:9px;color:#e7f3ee}

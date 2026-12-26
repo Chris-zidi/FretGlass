@@ -3,12 +3,13 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {importer} from '@coderline/alphatab'
 import {Midi} from '@tonejs/midi'
 const $=id=>document.getElementById(id), ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(e=>[e.id,e]))
-// Tablets: keep the tempo strip and the sound hand-isolation switch (听双手/只听左手/只听右手) beside the playback progress bar.
-if(matchMedia('(hover:none) and (pointer:coarse)').matches){
- ui.seek.before(document.querySelector('.tempo'))
- const group=document.createElement('div');group.id='seekGroup'
- ui.seek.before(group);group.append(ui.seek)
- // Small ±3 s step buttons flanking the progress bar on tablets and phones, kept together with the slider when rows wrap.
+// Every layout (desktop + tablet + phone): keep the tempo strip beside the playback progress bar.
+const coarseTouch=matchMedia('(hover:none) and (pointer:coarse)').matches
+ui.seek.before(document.querySelector('.tempo'))
+const group=document.createElement('div');group.id='seekGroup'
+ui.seek.before(group);group.append(ui.seek)
+if(coarseTouch){
+ // Tablets/phones: small ±3 s step buttons flanking the progress bar, sound hand-isolation switch (听双手/只听左手/只听右手) right of it, and the practice controls on their own row.
  for(const [id,label,text,side] of [['seekBack','后退 3 秒','−3s','before'],['seekFwd','前进 3 秒','+3s','after']]){
   const btn=document.createElement('button')
   btn.type='button';btn.id=id;btn.textContent=text;btn.title=label;btn.setAttribute('aria-label',label)

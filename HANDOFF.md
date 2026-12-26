@@ -92,3 +92,15 @@ iPad 单手/双手切换（#both/#left/#right）由 main.js 在触屏设备包�
 2) 句中内联链接：删除卡片末尾的 `去听：第 N 小节…`（`.apprEx`/`barBtn`），`jmp()/jmps()` 生成内联按钮 `第 N 小节 · <内容>`，标签写明跳到的那一节是什么：双音标音程（`小三度`）、柱式和弦标和弦名（`Gm`，title 附组成音）、小节和弦标记标和弦名（`G♭`）、和声进行标 `I→V`、终止标 `V→I`、借用和弦标名称、重复组标 `同 30、50 小节`、变奏标 `变奏型 A/B/C`、音域标 `最低音/最高音`。卡片摘要标签 `.apprTag.apprJump` 也可点，跳到首次出现处。每个链接 title 带小节时间 `m:ss` 与“自动循环…”。
 3) 级数中文：`degreeCN()`（`♭VI`→`降六级`、`V7`→`五级属七`、`vi`→`六级小`、`Imaj7`→`一级大七`、`ø7`→`半减七` 等）与 `pairCN()`；和声进行标题 `2 次 V→I（五级→一级）`，小节列表 `♭VI → ♭VI（降六级 → 降六级）`，终止/借用和弦都补中文，小节和弦标记补 `♭VI（降六级）`。
 4) 点击即循环：`ui.appreciation` 的 `.apprJump` 处理改为 `repeatBars(lo,hi)`（`data-span=2` 的和声进行/终止连前一小节一起圈；单小节只圈自己），自动设 A/B、`picked` 小节奏并开始播放；`repeatBars()` 现在同步更新 `#a/#b` 文案为 `A xx.xx / B xx.xx`（原先拖选小节不刷新标签）。学习模式下点击只 `jump()` 不自动播放。learncheck 覆盖：拖到 294px/174px 停在中间、拖到顶到最大、拖 900px 才收起、121 个内联链接文本与 title、点击音程小节圈 1 小节并播放、点击和声进行圈 2 小节并自动播放、跳转后键盘回到卡片上方。ipadcheck 通过。
+
+
+PC 倍速条 / 跳转不滚动 / 五线谱教学化升级（2026-12-26 傍晚二）：
+(1) PC 端倍速条也移入播放栏：`main.js` 把 `ui.seek.before(document.querySelector('.tempo'))` 提到 `if(coarseTouch)` 之外——所有端都执行；`#seekGroup` 包裹 `#seek`，PC 端 CSS（stage.css）为 `nav .tempo{flex:0 0 auto;gap:3px}`、`nav .tempo #speed{width:clamp(80px,9vw,150px)}`、`#seekGroup{display:flex;align-items:center;gap:8px;flex:1 1 300px;min-width:0}`；±3s 按钮、`#listenHands` 迁移、`.navBreak` 仍只在触屏分支。`ipadcheck` 桌面断言改为：倍速条在 nav 且紧邻 #seek 左侧同行、可调、无 ±3s/换行/横向溢出，视角按钮/分手试听位置不变。
+(2) 点赏析跳转链接不再滚动页面：`ui.appreciation` click 里去掉 `revealStage()`（只 `repeatBars`/`jump`）；learncheck 断言点链接前后 `window.scrollY` 不变。拖动/点击展开卡片本身仍有 revealStage。
+(3) 五线谱（piano.js）：
+ - 音名（fixedPitch）按手别着色：右手 `ink[1]=#c599ff`（紫）、左手 `ink[0]=#ffae68`（黄/橙），左侧“右手音名/左手音名”标签同色。
+ - 左手首调（movableDegree h=0）多音改为上下叠放（同一列 x，高音在上：`cy=312+((n-1)/2-i)*stepY`，`stepY=min(20,56/n)`，字号 `min(stepY*.82,15,colW/fit)`），与右手一致；不再左右并排。
+ - 和弦提示：`chordMomentInfo(f)` 仅当 `f.hit.length>=3`（真正和弦）时返回 `{notes,hands,both,handTxt}`；页面上为每个和弦帧画 `.chordBox`（虚线 rect `stroke-dasharray="5 4"` + 左上角和弦名 `b.name`，双手金色/右手紫/左手橙），当前帧加 `.hot` 高亮（pianoScore 里 `hotBoxIdx` 跟踪，重建页时重置）。
+ - 当前和弦亮光：`chordFx` 层在帧切换时写入 `.chordGlow`（径向渐变光晕）、两圈 `.chordRing`（缩放涟漪）、`.chordBadge`（如“B♭ 和弦 · 双手同时”深色胶囊）；CSS keyframes 在 stage.css，`prefers-reduced-motion` 下只留静态光晕；`resetChordFx()` 在 `play.onclick` 开始时调用，保证从暂停处播放同一和弦帧也会重新亮一次。
+ - 调试钩子：`__fretChordFx()`、`__fretChordBoxes()`、`__fretChordMoments()`。
+(4) 和声位置赏析（learn.js）：`barHands` 每小节统计实际发声手别；`handMix(bar)`→双手/左手/右手，`handDetail`→“左手低音 + 右手和弦/旋律”等，`mixSummary` 统计分布，`handTotal` 全曲分布。和声进行卡每个进行条目写“和声位置：双手 N 次、…”，新增“和声位置”段落（全曲双手/仅左手/仅右手小节数、标签含义、点小节可在五线谱上看虚线框）；终止/借用和弦、柱式和弦分布（`chordHands`）同样写明；所有内联小节标签追加 `·双手 / ·左手 / ·右手`（双音标签为 `音程·左手` 等）。learncheck 新增：左右手首调叠放、音名配色、和弦虚线框/亮光/标签、（和声位置文案）断言，且已通过 ipadcheck。
