@@ -1,11 +1,14 @@
-const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
-const types={'index.html':'text/html; charset=utf-8','player.js':'text/javascript; charset=utf-8','stage.css':'text/css; charset=utf-8','red-swan.mp3':'audio/mpeg','lead.mp3':'audio/mpeg','.local-work/piano.mp3':'audio/mpeg','.local-work/piano-c.mp3':'audio/mpeg','node_modules/@coderline/alphatab/dist/font/Bravura.woff2':'font/woff2'}
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os')
+const types={'index.html':'text/html; charset=utf-8','player.js':'text/javascript; charset=utf-8','stage.css':'text/css; charset=utf-8','touch.css':'text/css; charset=utf-8','red-swan.mp3':'audio/mpeg','lead.mp3':'audio/mpeg','.local-work/piano.mp3':'audio/mpeg','.local-work/piano-c.mp3':'audio/mpeg','node_modules/@coderline/alphatab/dist/font/Bravura.woff2':'font/woff2'}
 for(const file of ['mix.mp3','piano.mp3','other.mp3','guitar.mp3','analysis.json','Piano.mid']){
  types['.local-work/lilac/'+file]=file.endsWith('.mp3')?'audio/mpeg':file.endsWith('.mid')?'audio/midi':'application/json'
 }
 for(const song of ['small','lilac'])for(const hand of ['left','right','low','high'])for(const key of ['','-c','-clean','-clean-c']){
  types[`.local-work/hands/${song}/${hand}${key}.mp3`]='audio/mpeg'
 }
+const port=Number(process.env.PORT)||48631
+// LAN binding lets an iPad on the same Wi-Fi open http://<computer-ip>:48631/.
+const host=process.env.HOST||'0.0.0.0'
 const app=http.createServer((req,res)=>{
  res.setHeader('Cache-Control','no-store')
  const fail=code=>{res.writeHead(code);res.end()}
@@ -28,14 +31,23 @@ const app=http.createServer((req,res)=>{
   res.on('close',()=>stream.destroy())
   stream.on('error',()=>res.destroy()).pipe(res)
  })
-}).listen(48631,'127.0.0.1')
+}).listen(port,host)
 
-const url='http://127.0.0.1:48631/'
+const url=`http://127.0.0.1:${port}/`
+function lanURLs(){
+ const seen=new Set()
+ return Object.values(os.networkInterfaces()).flat()
+  .filter(n=>n&&n.family==='IPv4'&&!n.internal&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))
+  .filter(n=>!seen.has(n.address)&&seen.add(n.address))
+  .map(n=>`http://${n.address}:${port}/`)
+}
 function openPage(){
  console.log('FretGlass '+url)
+ console.log('iPad 域名   http://fretglass.local:'+port+'/   (同一 Wi-Fi / 局域网，Bonjour mDNS)')
+ for(const lan of lanURLs())console.log('iPad 直连   '+lan)
  if(process.argv.includes('--open'))require('node:child_process').execFile('C:/Program Files/Google/Chrome/Application/chrome.exe',[url],err=>{if(err)console.error(err.message)})
 }
-app.once('listening',openPage)
+app.once('listening',()=>{openPage();require('./mdns-alias.cjs')()})
 app.once('error',err=>{
  if(err.code!=='EADDRINUSE')throw err
  http.get(url,res=>{

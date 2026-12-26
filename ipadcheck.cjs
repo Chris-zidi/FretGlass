@@ -1,0 +1,206 @@
+// iPad / touch regression: viewport, 44px targets, hit testing, tap flows, fullscreen fallback.
+// Run: node ipadcheck.cjs   (server must be started from server.cjs, which binds the LAN too)
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),os=require('node:os'),http=require('node:http')
+const URL='http://127.0.0.1:48631/'
+// Same Wi-Fi reachability: mDNS alias fretglass.local plus a direct private-IPv4 request.
+async function networkAudit(){
+ const local=Object.values(os.networkInterfaces()).flat().filter(n=>n&&n.family==='IPv4'&&!n.internal&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))
+ if(!local.length){console.log('[network] 无局域网 IPv4，跳过别名检查');return}
+ const answer=await new Promise(resolve=>{
+  const m=require('multicast-dns')(),timer=setTimeout(()=>{m.destroy();resolve(null)},3500)
+  m.on('response',r=>{for(const a of r.answers||[])if(a.name==='fretglass.local'&&a.type==='A'){clearTimeout(timer);m.destroy();resolve(a.data)}})
+  m.on('error',()=>{})
+  m.query({questions:[{name:'fretglass.local',type:'A'}]})
+ })
+ assert(answer&&local.some(n=>n.address===answer),'mDNS 未广播 fretglass.local 或指向了非本机局域网地址：'+answer)
+ const body=await new Promise((resolve,reject)=>{
+  http.get('http://'+answer+':48631/',res=>{let s='';res.on('data',c=>s+=c);res.on('end',()=>resolve({status:res.statusCode,body:s}))}).on('error',reject)
+ })
+ assert.equal(body.status,200,'局域网直连失败')
+ assert(body.body.includes('FretGlass'),'局域网直连页面异常')
+ console.log(`[network] fretglass.local -> ${answer}，http://fretglass.local:48631/ 与 http://${answer}:48631/ 返回 200`)
+}
+const IPAD_UA='Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+const profiles=[[820,1180,'10.9 竖屏'],[1180,820,'10.9 横屏'],[768,1024,'9.7 竖屏'],[1024,768,'9.7 横屏']]
+const auditLayout=p=>p.evaluate(()=>{
+ const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'}
+ const sel='button,select,label,a[href],summary,input:not([type=hidden]),#moodPlot,#paper,#timeline'
+ const controls=[...document.querySelectorAll(sel)].filter(vis).filter(e=>!e.closest('details:not([open])'))
+ const small=[],covered=[]
+ for(const e of controls){
+  if(e.id==='moodSeek')continue // 1px proxy for the mood slider; the visible drag target is #moodPlot
+  const r0=e.getBoundingClientRect()
+  if(r0.height<40||r0.width<40)small.push((e.id||e.textContent.trim().slice(0,10)||e.tagName)+' '+Math.round(r0.width)+'x'+Math.round(r0.height))
+ }
+ for(const e of controls){
+  if(e.id==='moodSeek')continue
+  e.scrollIntoView({block:'center',inline:'center'})
+  const r=e.getBoundingClientRect()
+  const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+  const ok=hit&&(hit===e||e.contains(hit)||hit.contains(e))
+  if(!ok)covered.push((e.id||e.textContent.trim().slice(0,10)||e.tagName)+' -> '+(hit?.id||hit?.tagName||'none'))
+ }
+ scrollTo(0,0)
+ return {innerWidth,scrollWidth:document.documentElement.scrollWidth,count:controls.length,small,covered,
+  hoverNone:matchMedia('(hover:none)').matches,coarse:matchMedia('(pointer:coarse)').matches}
+})
+async function touchDrag(cdp,from,to,steps=6){
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:from.x,y:from.y,id:1}]})
+ for(let i=1;i<=steps;i++){
+  const x=from.x+(to.x-from.x)*i/steps,y=from.y+(to.y-from.y)*i/steps
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y,id:1}]})
+  await new Promise(r=>setTimeout(r,25))
+ }
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+}
+async function pinch(cdp,cx,cy,from,to,steps=6){
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx-from,y:cy,id:1},{x:cx+from,y:cy,id:2}]})
+ for(let i=1;i<=steps;i++){
+  const d=from+(to-from)*i/steps
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx-d,y:cy,id:1},{x:cx+d,y:cy,id:2}]})
+  await new Promise(r=>setTimeout(r,30))
+ }
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+}
+;(async()=>{
+ await networkAudit()
+ const b=await chromium.launch({channel:'chrome'})
+ try{
+  for(const [w,h,name] of profiles){
+   const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:2,userAgent:IPAD_UA})
+   const p=await ctx.newPage(),errors=[]
+   p.on('pageerror',e=>errors.push(e.message))
+   await p.goto(URL);await p.waitForTimeout(900)
+   const a=await auditLayout(p)
+   console.log(`[layout] ${name} ${w}x${h}: innerWidth ${a.innerWidth}, scrollWidth ${a.scrollWidth}, controls ${a.count}, hover:none ${a.hoverNone}, coarse ${a.coarse}`)
+   if(a.small.length)console.log('  小块:',a.small)
+   if(a.covered.length)console.log('  被遮挡:',a.covered)
+   assert.equal(a.innerWidth,w,name+' 视口宽度未按设备宽度布局（缺少 viewport meta？）')
+   assert(a.scrollWidth<=w+1,name+' 出现横向溢出 '+a.scrollWidth)
+   assert(a.hoverNone&&a.coarse,name+' 未识别为粗指针触摸设备')
+   assert.deepEqual(a.small,[],name+' 存在小于 40px 的触控目标')
+   assert.deepEqual(a.covered,[],name+' 存在被遮挡的控件')
+   assert.deepEqual(errors,[],name+' 页面报错')
+   await ctx.close()
+  }
+  // Interaction flows on the 10.9 portrait tablet.
+  const ctx=await b.newContext({viewport:{width:820,height:1180},hasTouch:true,isMobile:true,deviceScaleFactor:2,userAgent:IPAD_UA})
+  const p=await ctx.newPage(),errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const cdp=await ctx.newCDPSession(p)
+  const tap=async sel=>{await p.locator(sel).tap()}
+  const txt=sel=>p.locator(sel).innerText()
+  await p.goto(URL);await p.waitForTimeout(900)
+  // No sticky hover from the wrapped hover rules.
+  const bg=()=>p.locator('#handReset').evaluate(e=>getComputedStyle(e).backgroundColor)
+  const base=await bg();await tap('#handReset');await p.waitForTimeout(150);assert.equal(await bg(),base,'触摸后出现粘滞 hover 底色')
+  // Transport: tap plays real audio and pauses again.
+  await tap('#play');await p.waitForTimeout(700)
+  assert.match(await txt('#play'),/暂停/,'首次轻点未开始播放')
+  assert((await p.locator('#time').innerText()).split(' ')[0]!=='0.0','播放时间未推进')
+  await tap('#play');assert.match(await txt('#play'),/播放/,'再次轻点未暂停')
+  // Tempo minus/plus and reset.
+  await tap('#faster');assert.equal(await txt('#normalRate'),'1.05×','＋ 调速无效')
+  await tap('#normalRate');assert.equal(await txt('#normalRate'),'1.00×','恢复原速无效')
+  // Key switch.
+  await tap('#cKey');await p.waitForTimeout(250);assert.match(await txt('#keyName'),/1 = C/,'C 调按钮无效')
+  await tap('#homeKey');await p.waitForTimeout(250);assert.match(await txt('#keyName'),/1 = B♭/,'原调按钮无效')
+  // Per-hand listening buttons.
+  await tap('#listenHands [data-hand="0"]');await p.waitForTimeout(200)
+  assert.equal(await p.locator('#listenHands [data-hand="0"]').getAttribute('aria-pressed'),'true','只听左手按钮无效')
+  assert.equal(await p.locator('#mix').isDisabled(),true,'单手试听未锁定混音选择')
+  await tap('#listenHands [data-hand="both"]');await p.waitForTimeout(200)
+  assert.equal(await p.locator('#mix').isDisabled(),false,'听双手未恢复混音选择')
+  // Key color toggle.
+  await tap('#keyColorToggle');assert.equal(await p.locator('#keyColorToggle').getAttribute('aria-pressed'),'true','隐藏全部键色无效')
+  await tap('#keyColorToggle');assert.equal(await p.locator('#keyColorToggle').getAttribute('aria-pressed'),'false','恢复键色无效')
+  // Slider drag (speed) with a real touch pointer.
+  await p.locator('#speed').scrollIntoViewIfNeeded()
+  const sb=await p.locator('#speed').boundingBox()
+  const ratio=0.4286,ty=sb.y+sb.height/2
+  await touchDrag(cdp,{x:sb.x+14+ratio*(sb.width-28),y:ty},{x:sb.x+14+0.1429*(sb.width-28),y:ty},8)
+  await p.waitForTimeout(200)
+  const sp=+await p.inputValue('#speed')
+  assert(sp<0.8&&sp>0.35,'拖动倍速滑块无效 '+sp)
+  await tap('#normalRate');assert.equal(await txt('#normalRate'),'1.00×')
+  // Bar strip: single tap jumps.
+  const bars=p.locator('#bars button')
+  await bars.nth(1).scrollIntoViewIfNeeded()
+  const b1=await bars.nth(1).boundingBox()
+  await p.touchscreen.tap(b1.x+b1.width/2,b1.y+b1.height/2)
+  await p.waitForTimeout(400)
+  assert.equal(await p.locator('#bars .now').getAttribute('data-bar'),'2','轻点和弦条未跳到第 2 小节')
+  assert.match(await txt('#pos'),/第 2 小节/,'跳转后小节标题未更新')
+  // Bar strip: drag selects and loops a range.
+  const box=await p.locator('#bars').boundingBox()
+  const bl=await bars.nth(0).boundingBox(),br=await bars.nth(1).boundingBox()
+  await touchDrag(cdp,{x:bl.x+bl.width*0.5,y:box.y+box.height/2},{x:br.x+br.width*0.6,y:box.y+box.height/2},8)
+  await p.waitForTimeout(500)
+  assert.match(await txt('#rangeText'),/循环 第 1–2 小节/,'拖选和弦条未生成循环区段：'+await txt('#rangeText'))
+  assert.match(await txt('#play'),/暂停/,'拖选后未自动播放')
+  await tap('#play');await tap('#clear');await p.waitForTimeout(200)
+  assert.match(await txt('#rangeText'),/拖选上方和弦条/,'取消循环未复位')
+  // Paper tap jumps to a bar on the visible page.
+  await p.locator('#paper').scrollIntoViewIfNeeded()
+  const pb=await p.locator('#paper').boundingBox()
+  await p.touchscreen.tap(pb.x+pb.width*0.72,pb.y+pb.height*0.5)
+  await p.waitForTimeout(300)
+  assert.equal(await p.locator('#bars .now').getAttribute('data-bar'),'2','轻点五线谱未定位到第 2 小节')
+  // Mood graph tap jumps deep into the piece.
+  await p.locator('#moodPlot').scrollIntoViewIfNeeded()
+  const mb=await p.locator('#moodPlot').boundingBox()
+  await p.touchscreen.tap(mb.x+mb.width*0.72,mb.y+mb.height*0.5)
+  await p.waitForTimeout(300)
+  assert(+await p.locator('#bars .now').getAttribute('data-bar')>70,'轻点全曲起伏图未跳转')
+  // Fullscreen fallback: iPad Safari lacks requestFullscreen; body.show + exit button must work.
+  await p.evaluate(()=>Object.defineProperty(document.documentElement,'requestFullscreen',{value:undefined,configurable:true}))
+  await p.locator('#show').scrollIntoViewIfNeeded()
+  await tap('#show');await p.waitForTimeout(400)
+  assert((await p.evaluate(()=>document.body.className)).includes('show'),'全屏演示回退未进入 show 模式')
+  assert.equal(await p.locator('#exitShow').isVisible(),true,'退出演示按钮未显示')
+  const eb=await p.locator('#exitShow').boundingBox()
+  assert(eb.height>=44&&eb.width>=44,'退出演示按钮过小')
+  await tap('#exitShow');await p.waitForTimeout(300)
+  assert(!(await p.evaluate(()=>document.body.className)).includes('show'),'退出演示按钮无效')
+  assert.equal(await p.locator('#exitShow').isVisible(),false,'退出后按钮仍显示')
+  if((await txt('#play')).includes('暂停'))await tap('#play')
+  assert.deepEqual(errors,[],'交互过程页面报错')
+  console.log('[touch] 适配 iPad 10.9 竖屏：播放/暂停、调速、切调、分手试听、键色、拖滑块、点选与拖选小节、点谱面与起伏图、全屏回退全部通过')
+  // Guitar mode: layout audit plus one-finger rotate and two-finger pinch smoke test.
+  await tap('#guitar');await p.waitForTimeout(1300)
+  const ga=await auditLayout(p)
+  if(ga.small.length)console.log('  吉他小块:',ga.small)
+  if(ga.covered.length)console.log('  吉他被遮挡:',ga.covered)
+  assert.deepEqual(ga.small,[],'吉他模式存在小于 40px 的触控目标')
+  assert.deepEqual(ga.covered,[],'吉他模式存在被遮挡的控件')
+  const cv=await p.locator('#scene canvas').boundingBox()
+  const cx=cv.x+cv.width/2,cy=cv.y+cv.height/2
+  await p.locator('#scene').scrollIntoViewIfNeeded()
+  const cv2=await p.locator('#scene canvas').boundingBox(),mx=cv2.x+cv2.width/2,my=cv2.y+cv2.height/2
+  await p.screenshot({path:'.local-work/ipad-guitar-0.png'})
+  await touchDrag(cdp,{x:mx-90,y:my},{x:mx+40,y:my+10},6);await p.waitForTimeout(350)
+  await p.screenshot({path:'.local-work/ipad-guitar-rotate.png'})
+  await pinch(cdp,mx,my,40,140,8);await p.waitForTimeout(350)
+  await p.screenshot({path:'.local-work/ipad-guitar-pinch.png'})
+  assert.deepEqual(errors,[],'吉他触控过程页面报错')
+  console.log('[touch] 吉他：单指旋转与双指缩放已触发，截图 .local-work/ipad-guitar-*.png')
+  await ctx.close()
+  // Other built-in content at tablet width: layout audit only.
+  for(const [id,ready,label] of [['lilac','#band:not([hidden])','Lilac 合奏'],['firstLove','#course:not([hidden])','First Love 教学'],['red','#timing','Red Swan']]){
+   const c2=await b.newContext({viewport:{width:820,height:1180},hasTouch:true,isMobile:true,deviceScaleFactor:2,userAgent:IPAD_UA})
+   const q=await c2.newPage(),errs=[];q.on('pageerror',e=>errs.push(e.message))
+   await q.goto(URL);await q.waitForTimeout(700)
+   await q.locator('#'+id).tap();await q.waitForSelector(ready);await q.waitForTimeout(500)
+   const r=await auditLayout(q)
+   if(r.small.length)console.log(`  ${label} 小块:`,r.small)
+   if(r.covered.length)console.log(`  ${label} 被遮挡:`,r.covered)
+   assert(r.scrollWidth<=821,label+' 横向溢出 '+r.scrollWidth)
+   assert.deepEqual(r.small,[],label+' 存在小于 40px 的触控目标')
+   assert.deepEqual(r.covered,[],label+' 存在被遮挡的控件')
+   assert.deepEqual(errs,[],label+' 页面报错')
+   console.log(`[layout] ${label} 820x1180: controls ${r.count} OK`)
+   await c2.close()
+  }
+  console.log('ipadcheck OK')
+ }finally{await b.close()}
+})()

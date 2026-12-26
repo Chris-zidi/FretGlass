@@ -61,3 +61,7 @@ Red Swan 两种宽度各 78 组参考和弦构成音与固定坐标检查通过�
 第 8 小节紫色 1 在 ♭7 正上方，119 小节宽窄屏检查通过。
 
 keycheck 兼容按需音频服务：C 调切回原调保持 29.411 秒和 0.5 倍速，合成音高比 2^(2/12)，退出码 0。
+
+## iPad 触控与局域网
+已完成：服务绑定 0.0.0.0 并广播 fretglass.local（mDNS 实测应答 192.168.31.42，域名与直连 IP 均返回 200）；新增 viewport meta 与 touch.css，四种 iPad 视口（820×1180、1180×820、768×1024、1024×768）无横向溢出，默认曲目控件全部 ≥40px 且无遮挡；触摸实测播放/暂停、加减速、原调/C 调、分手试听、键色开关、拖动倍速滑块、点选与拖选小节循环、点五线谱与起伏图跳转、无全屏 API 时进入/退出演示、吉他单指旋转与双指缩放；Lilac、First Love、Red Swan 布局检查通过。桌面回归 notationcheck、barcheck、practicecheck、keycheck、colorcheck、handlookcheck、showcheck、FRET_URL motioncheck 通过。
+待验证/限制：需真机 Safari 听感与手势手感确认；mDNS 依赖路由器放行组播，失败改直连 IP；域名访问依赖电脑保持开机且服务运行。

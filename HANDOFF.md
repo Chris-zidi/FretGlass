@@ -62,3 +62,8 @@ piano.js 固定音名与首调分行。倍速随 #cameras 放在上方。先跑 
 右手首调列在 piano.js 按 MIDI 音高竖排。node notationcheck.cjs 检查第 8 小节双音，node barcheck.cjs 检查全曲。
 
 keycheck.cjs 同时接受旧版内嵌 base64 音频与新服务按需 URL（.local-work/piano.mp3、piano-c.mp3）。iPad 触控适配先读 HANDOFF 的 iPad 小节。
+
+## iPad 触控与局域网访问
+D:\项目库\1. Tool\FretGlass，双击桌面快捷方式或 node server.cjs --open 后，iPad 与电脑连同一 Wi-Fi，Safari 打开 http://fretglass.local:48631/（备用 http://<电脑Wi-Fi IP>:48631/，本机现为 192.168.31.42，DHCP 可能变）。iPad 上的 127.0.0.1 指向它自己，不能直接用。server.cjs 默认监听 0.0.0.0（HOST/PORT 环境变量可覆盖），启动输出域名和直连地址；mdns-alias.cjs 用 multicast-dns 应答 fretglass.local 的 A 记录，按询问来源选同网段地址并优先 Wi-Fi。改动 server.cjs 后旧进程必须重启；若组播或域名解析被路由器拦截，用直连 IP。Clash 等 TUN 会劫持本机对 .local 的解析，所以本机用 ipadcheck 内的 mDNS 查询验证，不要在 Windows 上以浏览器能否打开 fretglass.local 判定。
+index.html 含 viewport/apple meta；touch.css 仅在 (hover:none) and (pointer:coarse) 生效：控件最小 44px、16px 文字避免聚焦缩放、28px 滑块拇指、安全区、文件输入放大。stage.css 的悬停底色/透明度规则已包进 @media(hover:hover)，全屏 .show 高度用 100dvh，#exitShow 退出按钮固定在右上；show.js 在无 requestFullscreen 时留在 body.show 并靠退出按钮离开。main.js 吉他支持单指旋转、双指捏合缩放；钢琴仍由 OrbitControls 处理触控。
+回归：先 node ipadcheck.cjs（mDNS 与局域网 HTTP、四种 iPad 视口无横向溢出且控件不小于 40px、无遮挡、触摸播放/暂停、调速、切调、分手试听、键色、拖动倍速滑块、点选与拖选小节、点五线谱与起伏图、全屏退回、吉他旋转/捏合、Lilac/First Love/Red Swan 布局）。桌面端再跑 node notationcheck.cjs、barcheck.cjs、practicecheck.cjs、keycheck.cjs、colorcheck.cjs、handlookcheck.cjs、showcheck.cjs 和 FRET_URL=http://127.0.0.1:48631/ node motioncheck.cjs。multicast-dns 已加入 package.json 与 package-lock.json，换机 npm ci 后可用。

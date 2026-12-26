@@ -115,26 +115,44 @@ ui.runLoop.onclick=()=>{
  ui.a.textContent='A 11.46';ui.b.textContent='B 15.48';jump(A)
  if(!playing)play.click()
 }
-let orbitDrag=null
-const surface=r.domElement
-surface.addEventListener('pointerdown',e=>{
- if(piano||e.button!==0)return
- orbitDrag={id:e.pointerId,x:e.clientX,y:e.clientY}
- surface.setPointerCapture(e.pointerId)
-})
-surface.addEventListener('pointermove',e=>{
- if(piano||orbitDrag?.id!==e.pointerId)return
- const dx=e.clientX-orbitDrag.x,dy=e.clientY-orbitDrag.y
- orbitDrag.x=e.clientX;orbitDrag.y=e.clientY
+const touches=new Map(),surface=r.domElement
+let pinch=0
+function zoomBy(f){
+ const d=T.MathUtils.clamp(cam.position.distanceTo(orbit.target)*f,3,150)
+ cam.position.sub(orbit.target).setLength(d).add(orbit.target)
+}
+function rotateBy(dx,dy){
  const delta=new T.Quaternion().setFromEuler(new T.Euler(-dy*.008,-dx*.008,0,'YXZ'))
  const distance=cam.position.distanceTo(orbit.target)
  cam.quaternion.multiply(delta).normalize()
  cam.position.set(0,0,distance).applyQuaternion(cam.quaternion).add(orbit.target)
+}
+// One finger rotates the guitar, two fingers pinch to zoom. OrbitControls handles the piano.
+surface.addEventListener('pointerdown',e=>{
+ if(piano||e.button!==0)return
+ touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ pinch=0
+ surface.setPointerCapture(e.pointerId)
 })
-surface.addEventListener('lostpointercapture',()=>orbitDrag=null)
+surface.addEventListener('pointermove',e=>{
+ if(piano)return
+ const p=touches.get(e.pointerId)
+ if(!p)return
+ const dx=e.clientX-p.x,dy=e.clientY-p.y
+ p.x=e.clientX;p.y=e.clientY
+ if(touches.size===1)rotateBy(dx,dy)
+ else if(touches.size===2){
+  const [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y)
+  if(pinch>0&&d>0)zoomBy(pinch/d)
+  pinch=d
+ }
+})
+const releaseTouch=e=>{touches.delete(e.pointerId);pinch=0}
+surface.addEventListener('pointerup',releaseTouch)
+surface.addEventListener('pointercancel',releaseTouch)
+surface.addEventListener('lostpointercapture',releaseTouch)
 surface.addEventListener('wheel',e=>{
  if(piano)return
  e.preventDefault()
- const d=T.MathUtils.clamp(cam.position.distanceTo(orbit.target)*Math.exp(e.deltaY*.001),3,150)
- cam.position.sub(orbit.target).setLength(d).add(orbit.target)
+ zoomBy(Math.exp(e.deltaY*.001))
 },{passive:false})

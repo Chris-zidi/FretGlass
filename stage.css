@@ -3,7 +3,8 @@ header{padding-bottom:8px}header strong{color:#ffd482;font-size:19px}
 header small,#song,#time{color:#d5cfc5}body>small{display:none}
 header .row,nav,.row{gap:7px}
 select,button,label{color:#eee9e1;background:#1b1b20;border:1px solid #343337;border-radius:6px;padding:5px 10px}
-button:hover,.on,#play,label{background:#ffcf79;color:#231805}
+.on,#play,label{background:#ffcf79;color:#231805}
+@media(hover:hover){button:hover{background:#ffcf79;color:#231805}}
 section,nav{background:#111114;border:none;margin:0;border-radius:0}
 nav{background:#19191d;border-block:1px solid #323236;padding:7px 12px}
 #status{color:#ab9f93;font-size:12px;margin:0 0 6px}
@@ -11,7 +12,7 @@ nav{background:#19191d;border-block:1px solid #323236;padding:7px 12px}
 #stage>.row{position:absolute;z-index:1;top:8px;left:12px}
 #stage>.row span{display:none}
 #stage button{font-size:12px;background:#131317db;color:#dfd9ce}
-#stage button:hover{border-color:#ffcc74}
+@media(hover:hover){#stage button:hover{border-color:#ffcc74}}
 #scene canvas{background:none;height:clamp(220px,31vh,430px)}
 #notes{position:absolute;bottom:9px;left:12px;background:#09090bc9;padding:6px 11px;border-left:2px solid #f4c46b;border-radius:2px;color:#ffe2a4}
 #lesson{padding:8px 12px;background:#111114}
@@ -37,7 +38,10 @@ nav{background:#19191d;border-block:1px solid #323236;padding:7px 12px}
 @media(max-width:900px){#study>div:first-child{gap:6px}#progression{margin-left:0}#neck svg{min-width:720px}#neck{overflow-x:auto}#scene canvas{height:260px}}
 @media(max-height:800px){#scene canvas{height:215px}#neck{max-width:1060px;margin:auto}}
 #film{width:100%;height:32vh;object-fit:contain;background:black}
-body.show{margin:0;max-width:none;padding:0;overflow:hidden;height:100vh;background:#060606;display:flex;flex-direction:column}
+body.show{margin:0;max-width:none;padding:0;overflow:hidden;height:100vh;height:100dvh;background:#060606;display:flex;flex-direction:column}
+#exitShow{display:none}
+body.show #exitShow{display:block;position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:9;background:#0b1620;color:#d9f5ef;border:1px solid #3d5a66;padding:9px 14px;min-height:44px;font-size:15px;box-shadow:0 6px 18px #000a}
+@media(hover:hover){body.show #exitShow:hover{background:#17332f;color:#8ef4db;border-color:#3e8076}}
 .show header,.show nav,.show details,.show #status,.show #stage>.row,.show #timing,.show #progression,.show #notes{display:none!important}
 .show #stage{flex:1;min-height:0;cursor:pointer}
 .show #scene,.show #scene canvas,.show #film{height:100%;width:100%}
@@ -62,8 +66,7 @@ body.show{margin:0;max-width:none;padding:0;overflow:hidden;height:100vh;backgro
 .keys.show #paper{height:62.95vh}
 .keys.show #lesson{display:none}
 .keys.show #scene canvas{height:100%}
-.keys #stage>.row{opacity:.16}
-.keys #stage:hover>.row{opacity:1}
+@media(hover:hover){.keys #stage>.row{opacity:.16}.keys #stage:hover>.row{opacity:1}}
 .keys #notes{font-size:13px}
 
 html{scrollbar-gutter:stable}
@@ -75,7 +78,8 @@ html{scrollbar-gutter:stable}
 .keys #lesson{padding:0}
 .keys #bars{display:block;position:relative;height:42px;background:#101723}
 #bars button{position:absolute;top:0;height:42px;border:0;border-left:1px solid #45526a;border-radius:0;background:transparent;color:#c2cce0;white-space:nowrap;overflow:hidden;padding:0 3px;font:600 15px system-ui}
-#bars button.now,#bars button:hover{background:#17332f;color:#77f5d9;box-shadow:inset 0 2px #65edd6}
+#bars button.now{background:#17332f;color:#77f5d9;box-shadow:inset 0 2px #65edd6}
+@media(hover:hover){#bars button:hover{background:#17332f;color:#77f5d9;box-shadow:inset 0 2px #65edd6}}
 .keys #barTheory{display:block;height:44px;padding:10px 14px;color:#e5eaf3;overflow:auto;line-height:22px}
 .keys #notes{white-space:nowrap;max-width:96%;overflow-x:auto;height:39px}
 @media(max-width:760px){.keys #barTheory{height:66px}#bars button{font-size:12px}}
@@ -231,9 +235,10 @@ body:not(.keys) #lesson>.row:has(#chord){display:none}
 #pedalVoice[aria-pressed=true]{color:#71e7d4;border-color:#467e75}
 @media(max-width:960px){.keys #musicTools{display:block}#pedalPanel{justify-content:flex-end}}
 @media(max-height:760px){#pedalArt{height:53px;width:152px}}
-#pedalVoice[aria-pressed=true],#pedalVoice:hover{background:#153933;color:#84f5de;border-color:#357c70}
+@media(hover:hover){#pedalVoice:hover{background:#153933;color:#84f5de;border-color:#357c70}}
+#pedalVoice[aria-pressed=true]{background:#153933;color:#84f5de;border-color:#357c70}
 #pedalVoice{min-width:6em}
-#motifList button:hover{background:#1b403d;color:#b4f6ea}
+@media(hover:hover){#motifList button:hover{background:#1b403d;color:#b4f6ea}}
 #handLook{display:none}
 .keys:not(.show) #handLook{grid-column:1;display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:4px 10px;font-size:13px;color:#b9ccdf}
 #handLook input{width:clamp(100px,13vw,215px);min-width:0;flex:none;accent-color:#8fc9f0;cursor:pointer}

@@ -21,8 +21,11 @@ function leave(){
 ui.show.onclick=()=>{
  document.body.classList.add('show')
  if(!playing)play.click()
- document.documentElement.requestFullscreen().catch(()=>{})
+ // iPad Safari may not expose requestFullscreen; body.show alone is the fallback.
+ const root=document.documentElement
+ if(root.requestFullscreen)root.requestFullscreen().catch(()=>{})
 }
+ui.exitShow.onclick=e=>{e.stopPropagation();leave()}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)leave()})
 document.addEventListener('keydown',e=>{
  if(e.code==='Space'||e.key===' '){
@@ -39,4 +42,6 @@ document.addEventListener('keydown',e=>{
 })
 ui.stage.onclick=e=>{if(document.body.classList.contains('show'))play.click()}
 ui.stage.ondblclick=()=>{if(document.body.classList.contains('show'))leave()}
+// Touch browsers do not reliably fire dblclick; long-press-free double-tap leaves via exitShow.
+ui.exitShow.addEventListener('pointerdown',e=>e.stopPropagation())
 
