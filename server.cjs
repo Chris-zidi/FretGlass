@@ -3,7 +3,7 @@ const types={'index.html':'text/html; charset=utf-8','player.js':'text/javascrip
 for(const file of ['mix.mp3','piano.mp3','other.mp3','guitar.mp3','analysis.json','Piano.mid']){
  types['.local-work/lilac/'+file]=file.endsWith('.mp3')?'audio/mpeg':file.endsWith('.mid')?'audio/midi':'application/json'
 }
-for(const song of ['small','lilac'])for(const hand of ['left','right','low','high'])for(const key of ['','-c']){
+for(const song of ['small','lilac'])for(const hand of ['left','right','low','high'])for(const key of ['','-c','-clean','-clean-c']){
  types[`.local-work/hands/${song}/${hand}${key}.mp3`]='audio/mpeg'
 }
 const app=http.createServer((req,res)=>{

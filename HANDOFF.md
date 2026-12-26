@@ -40,3 +40,7 @@ D:\项目库\1. Tool\FretGlass，原端口 48631，node server.cjs。先读 skil
 
 ### 原声分离与吉他把位
 D:\项目库\1. Tool\FretGlass，node build.cjs 后 node server.cjs --open，http://127.0.0.1:48631/ 。先跑 node handaudio.cjs 和 node auditcheck.cjs。新服务按需读 player.portable.js 和本地 mp3。旧进程用含音频的 player.web.js 兼容包，禁止提交该包、player.js 和录音。生成步骤见 skills/fretglass/references/piano-practice.md。study.js 只移动亮区，保留品号坐标。
+
+吉他 study.js gripGuide 就近选相邻弦和弦指型，非视频实拍。运行 node auditcheck.cjs，再查 Small Happiness 第 81–82 小节。
+
+单手音色入口 solo.js，键色 motion.js。先跑 node colorcheck.cjs、node blendcheck.cjs、node handaudio.cjs --clean。按 skills/fretglass/references/piano-practice.md 生成两档音频再构建。旧进程兼容包约 201 MB，新服务按需读取。

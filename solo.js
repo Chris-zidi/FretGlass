@@ -3,7 +3,70 @@ backing.preservesPitch=true
 let red=false
 let recording=false
 let heardHand=null,priorMix=0
+const balance=document.getElementById('balanceHands'),isolation=document.getElementById('isolation')
+let partner=null,otherId='',baseHand=0,pitchMode=false
+function stemAudio(id){
+ if(!tracks.has(id)){
+  if(tracks.size>=6){
+   for(const [key,a] of tracks)if(a!==backing&&a!==partner){tracks.delete(key);break}
+  }
+  tracks.set(id,new Audio(window.localHands?.[id]||'.local-work/hands/'+id+'.mp3'))
+ }
+ return tracks.get(id)
+}
+function stopPartner(){
+ partner?.pause()
+ partner=null
+}
+function syncPartner(){
+ if(!partner)return
+ const a=partner
+ a.currentTime=backing.currentTime
+ a.playbackRate=backing.playbackRate
+ if(!playing)return
+ if(!a.bus&&ctx){
+  a.bus=ctx.createMediaElementSource(a)
+  a.bus.connect(levelNode)
+ }
+ a.play().catch(e=>{
+  if(a===partner&&e.name!=='AbortError'){stop();ui.handSource.textContent='另一轨加载失败'}
+ })
+}
+function updateBlend(){
+ const r=+balance.value
+ document.getElementById('mixL').textContent=(pitchMode?'低音 ':'左手 ')+(100-r)+'%'
+ document.getElementById('mixR').textContent=(pitchMode?'高音 ':'右手 ')+r+'%'
+ if(!handTrack)return
+ const other=(baseHand?100-r:r)/100
+ backing.volume=1-other
+ if(other&&!partner){
+  partner=stemAudio(otherId)
+  partner.volume=other
+  syncPartner()
+ }else if(partner)partner.volume=other
+ if(heardHand!==null){
+  for(const b of ui.listenHands.children)b.setAttribute('aria-pressed',String(b.dataset.hand===(r===100?'1':r===0?'0':'mix')))
+  const side=pitchMode?['低音','高音']:['左手','右手']
+  ui.handSource.textContent=(inC?'移调 · ':'')+(ensemble?'钢琴分轨再分离':'原录音分离')+' · '+(r===0?side[0]:r===100?side[1]:'自调')
+ }
+}
+balance.oninput=()=>{
+ if(!handTrack){
+  const val=balance.value
+  backing.pause()
+  setListening(+val>50?1:0)
+  balance.value=val
+  routeHands()
+  jump(t)
+ }else updateBlend()
+}
+isolation.onchange=()=>{
+ if(handTrack){backing.pause();routeHands();jump(t)}
+ else if(isolation.value)balance.oninput()
+}
 function setListening(hand){
+ stopPartner()
+ balance.value=hand===null?50:hand*100
  if(heardHand===null)priorMix=ui.mix.selectedIndex
  heardHand=hand
  ui.mix.options[1].text='谱音对照'
@@ -29,27 +92,34 @@ ui.splitBy.onchange=()=>{
 let handTrack=false
 const tracks=new Map()
 function routeHands(){
+ stopPartner()
  handTrack=false
  const h=heardHand??(ui.solo.selectedIndex?ui.solo.selectedIndex-1:null)
  const supported=piano&&(recording||ensemble)
  ui.splitBy.hidden=!supported||!!ui.solo.selectedIndex
  const pitch=!ui.splitBy.hidden&&ui.splitBy.value==='pitch'
+ pitchMode=pitch
+ document.getElementById('stemTools').hidden=!supported
+ document.getElementById('blendBar').hidden=!!ui.solo.selectedIndex
+ if(ui.solo.selectedIndex)balance.value=h*100
+ updateBlend()
  const titles=pitch?['听全音区','只听低音','只听高音']:['听双手','只听左手','只听右手']
  Array.from(ui.listenHands.children).forEach((button,i)=>button.textContent=titles[i])
- const stem=pitch?(h?'high':'low'):(h?'right':'left')
- const id=supported&&h!==null?(recording?'small':'lilac')+'/'+stem+(inC?'-c':''):null
+ const stemId=side=>(recording?'small':'lilac')+'/'+(pitch?['low','high']:['left','right'])[side]+isolation.value+(inC?'-c':'')
+ const id=supported&&h!==null?stemId(h):null
  ui.layer.disabled=!!id
  ui.handSource.textContent=''
  if(!piano)return
  ui.mix.options[0].text=recording&&inC?'C 调录音':'原声'
  if(id){
   backing.pause()
-  if(!tracks.has(id)&&tracks.size>=4)tracks.delete(tracks.keys().next().value)
-  if(!tracks.has(id))tracks.set(id,new Audio(window.localHands?.[id]||'.local-work/hands/'+id+'.mp3'))
-  backing=tracks.get(id)
+  baseHand=h
+  otherId=stemId(1-h)
+  backing=stemAudio(id)
   backing.preservesPitch=true
   handTrack=true
   ui.handSource.textContent=(inC?'移调 · ':'')+(ensemble?'钢琴分轨再分离':'原录音分离')+' · '+(pitch?(h?'高音':'低音'):(h?'右手':'左手'))
+  updateBlend()
   if(recording)ui.mix.options[0].text='原声分离'
  }else if(recording)backing=pianoRecording()
  else if(ensemble&&ui.layer.value!=='score')backing=new Audio(bandFile(ui.layer.value+'.mp3'))
@@ -103,6 +173,7 @@ function syncAudio(){
    }catch(e){console.warn('Direct playback',e)}
   }
  }
+ syncPartner()
  if(playing)source.play().catch(e=>{
   if(source!==backing||!playing||!original()||e.name==='AbortError')return
   if(handTrack){

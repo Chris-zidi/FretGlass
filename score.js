@@ -145,7 +145,7 @@ function update(force=false){
  if(piano){pianoScore();if(teaching)syncCourse();if(ensemble)ensembleHint()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
-function stop(){backing.pause();playing=false;play.textContent='▶ 播放';mute()}
+function stop(){partner?.pause();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 play.onclick=()=>{
  if(playing){stop();update(true);return}
  if(!ctx||ctx.state==='closed')ctx=new AudioContext()
@@ -157,7 +157,7 @@ seek.oninput=()=>jump(+seek.value);for(let i=5;i<=40;i++)ui.speed.add(new Option
 ui.speed.value='1'
 function changeRate(step){
  ui.speed.selectedIndex=Math.max(0,Math.min(ui.speed.length-1,ui.speed.selectedIndex+step))
- if(original())backing.playbackRate=+ui.speed.value
+ if(original()){backing.playbackRate=+ui.speed.value;if(partner)partner.playbackRate=backing.playbackRate}
  else if(playing)jump(t)
 }
 ui.speed.onchange=()=>changeRate(0)
@@ -171,6 +171,7 @@ ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed
 ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
 function tick(now){
  requestAnimationFrame(tick)
+ if(playing&&partner&&partner.readyState>=3&&!partner.seeking&&!backing.seeking&&Math.abs(partner.currentTime-backing.currentTime)>.045)partner.currentTime=backing.currentTime
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
  if(!piano&&readyHands)leftFrame();syncFilm();presentHands()
  readLevel();r.render(world,cam)

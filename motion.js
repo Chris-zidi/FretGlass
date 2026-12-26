@@ -237,8 +237,22 @@ function restingMotion(h,now,dt){
  const drift=weight*.071*Math.sin(phase*.74+h)
  return {lift,drift,phase,weight}
 }
+const colorButton=document.getElementById('keyColorToggle')
+let hideKeyColors=localStorage.getItem('hideKeyColors')==='1'
+function paintColorButton(){
+ colorButton.textContent=hideKeyColors?'恢复琴键颜色':'隐藏全部键色'
+ colorButton.setAttribute('aria-pressed',String(hideKeyColors))
+}
+paintColorButton()
+colorButton.onclick=()=>{
+ hideKeyColors=!hideKeyColors
+ paintColorButton()
+ localStorage.setItem('hideKeyColors',hideKeyColors?'1':'0')
+}
 function pianoMotion(){
  if(!piano||index<0||!plans[index])return
+ // Pitch ranges can cross hands. Filter by hand only in hand-listening mode.
+ const side=handTrack?(pitchMode?null:balance.value==='0'?0:balance.value==='100'?1:null):heardHand
  for(let m=21;m<=108;m++){
   let key=keys[m],data=key.userData,[a,b]=pairAt(keyEvents[m])
   let depth=Math.max(keyDepth(a),keyDepth(b))
@@ -247,7 +261,7 @@ function pianoMotion(){
   key.rotation.x=(data.black?.044:.034)*depth
   key.position.z=data.z-(data.black?2.42:4)*Math.sin(key.rotation.x)
   key.material.color.copy(data.rest)
-  if(a&&(a.up??a.e)>t)key.material.color.lerp(a.h?purple:orange,.9)
+  if(!hideKeyColors&&a&&(side===null||side===a.h)&&(a.up??a.e)>t)key.material.color.lerp(a.h?purple:orange,.9)
  }
  const next=frames[index+1],u=next?smooth(1-(next.at-t)/Math.min(.32,next.at-frames[index].at)):0
  const mix=(a,b)=>a+u*(b-a)

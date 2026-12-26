@@ -1,0 +1,43 @@
+const fs=require('fs'),{chromium}=require('playwright-core'),assert=require('node:assert/strict')
+const patch=fs.readFileSync('build.cjs','utf8').split('const {Midi}')[0].replace("outfile:'player.js'","outfile:'.local-work/color-test.js'")
+const probe=`
+window.checkKeyColors=()=>{
+ const f=frames.find(q=>q.hit.some(n=>n.h===0)&&q.hit.some(n=>n.h===1))
+ t=f.at+.04;index=frames.indexOf(f);pianoMotion()
+ return f.hit.map(n=>[n.h,!keys[n.m].material.color.equals(keys[n.m].userData.rest),keys[n.m].rotation.x])
+}
+`
+const proxy={...fs,readFileSync:(n,...a)=>n==='score.js'?fs.readFileSync(n,'utf8')+probe:fs.readFileSync(n,...a)}
+new Function('require',patch)(n=>n==='fs'?proxy:require(n))
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome'})
+ try{
+ const p=await b.newPage()
+ p.setDefaultTimeout(8000)
+ const url='http://127.0.0.1:48631/'
+ await p.goto(url)
+ await p.click('#love')
+ await p.click('[data-hand="0"]')
+ await p.click('#play')
+ await p.click('#keyColorToggle')
+ await p.waitForFunction(()=>document.querySelector('#level').value>0)
+ await p.reload()
+ await p.click('#love')
+ assert.equal(await p.getAttribute('#keyColorToggle','aria-pressed'),'true')
+ await p.click('#keyColorToggle')
+ await p.route('**/player.js',r=>r.fulfill({path:'.local-work/color-test.js',contentType:'text/javascript'}))
+ await p.reload()
+ await p.click('#love')
+ await p.waitForFunction(()=>typeof checkKeyColors==='function')
+ for(const side of ['0','1','both']){
+  await p.click('[data-hand="'+side+'"]')
+  const on=await p.evaluate(()=>checkKeyColors())
+  await p.click('#keyColorToggle')
+  const off=await p.evaluate(()=>checkKeyColors())
+  console.log(side,on,off)
+  assert(on.every(([h,c,d])=>c===(side==='both'||h===+side)&&d>0))
+  assert(off.every(([,c,d],i)=>!c&&d===on[i][2]))
+  await p.click('#keyColorToggle')
+ }
+ }finally{await b.close()}
+})()

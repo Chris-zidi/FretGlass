@@ -17,6 +17,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    await p.click(song==='small'?'#love':'#lilac')
    if(song==='lilac')await p.waitForSelector('#bandHint')
    await p.selectOption('#speed','0.5')
+   if(process.argv.includes('--clean'))await p.selectOption('#isolation','-clean')
    await p.click('#play')
    for(const split of ['hands','pitch']){
    await p.selectOption('#splitBy',split)
@@ -24,7 +25,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
     if(key)await p.click('#cKey')
     for(const h of [0,1]){
      await p.click('[data-hand="'+h+'"]')
-     const id=song+'/'+(split==='pitch'?['low','high']:['left','right'])[h]+key
+     const id=song+'/'+(split==='pitch'?['low','high']:['left','right'])[h]+(process.argv.includes('--clean')?'-clean':'')+key
      const start=+await p.inputValue('#seek')
      await p.waitForFunction(({id,start})=>{
       const a=window.activeTrack

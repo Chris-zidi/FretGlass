@@ -24,7 +24,7 @@ def registers(ns):
  line=np.interp(times,np.unique(times),centers)
  return [dict(n,h=int(n['m']>=cut)) for n,cut in zip(ns,line)]
 
-def separate(src,score,dest,shift,by_pitch=False):
+def separate(src,score,dest,shift,by_pitch=False,strict=False):
  data=json.loads(score.read_text('utf-8-sig'))
  ns=data if isinstance(data,list) else data['notes']
  if by_pitch:
@@ -48,6 +48,7 @@ def separate(src,score,dest,shift,by_pitch=False):
    line[lo:hi]+=np.exp(-.5*((bins[lo:hi]-center)/width)**2)/h**1.27
   profiles[m]=line
  out=np.zeros_like(x)
+ if strict:right=np.zeros_like(x)
  chunk=rate*8
  for start in range(0,len(x),chunk):
   lo=max(0,start-rate);hi=min(start+chunk+rate,len(x))
@@ -69,13 +70,22 @@ def separate(src,score,dest,shift,by_pitch=False):
   floor=.007/(1+bins[:,None]/1300)*(total+.001)
   w=(weights[0]+floor*prior)/(weights.sum(0)+floor)
   w=ndimage.gaussian_filter(w.astype('f'),(.85,1.15))
-  _,y=signal.istft(z*w,rate,nperseg=size,noverlap=size-hop)
   length=min(chunk,len(x)-start)
-  out[start:start+length]=y.T[start-lo:start-lo+length]
+  def render(mask,target):
+   _,y=signal.istft(z*mask,rate,nperseg=size,noverlap=size-hop)
+   target[start:start+length]=y.T[start-lo:start-lo+length]
+  if strict:
+   # Reject ambiguous bins and diffuse tails instead of sharing them.
+   for h,target in enumerate((out,right)):
+    own=weights[h]
+    mask=own/(own+3.5*weights[1-h]+.002*(total+.05)/(1+bins[:,None]/1300))
+    render(ndimage.gaussian_filter(mask.astype('f'),(.55,.8)),target)
+  else:render(w,out)
   if start%(chunk*6)==0:print(dest.name,round(100*start/len(x)),'%',flush=True)
- right=x-out
+ if not strict:right=x-out
  gain=min(1,.97/max(float(np.max(abs(out))),float(np.max(abs(right))),.01))
  for hand,y in zip(('low','high') if by_pitch else ('left','right'),(out,right)):
+  if strict:hand+='-clean'
   temp=dest/(hand+'.wav')
   sf.write(temp,y*gain,rate,subtype='FLOAT')
   for suffix,steps in [('',0),('-c',shift)]:
@@ -86,4 +96,4 @@ def separate(src,score,dest,shift,by_pitch=False):
    path.with_suffix('.tmp.mp3').replace(path)
  print('complete',dest,round(len(x)/rate,3),'gain',gain,flush=True)
 if __name__=='__main__':
- separate(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),int(sys.argv[4]),'--pitch' in sys.argv)
+ separate(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),int(sys.argv[4]),'--pitch' in sys.argv,'--clean' in sys.argv)

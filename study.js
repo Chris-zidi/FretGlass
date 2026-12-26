@@ -38,7 +38,14 @@ function contextAt(at){
   return {start,root,name,tones:[root,(root+(name==='Cm'?3:4))%12,(root+7)%12],type:'BTC 推测 · '+(name==='Cm'?'小三和弦':'大三和弦')}
  }
  const pcs=[...new Set(frames[index].ns.map(n=>n.m%12))]
- return {start:index,tones:pcs,name:ui.chord.textContent,type:ui.source.textContent}
+ const name=ui.chord.textContent.trim()
+ const m=/^([A-G])([#♯b♭]?)(maj7|m7|7|m)?$/.exec(name)
+ if(m&&(pcs.length>=3||frames[index].hit.some(n=>n.label))){
+  const root=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+12+(['#','♯'].includes(m[2])?1:m[2]?-1:0))%12
+  const intervals={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10]}
+  return {start:index,root,tones:intervals[m[3]||''].map(i=>(root+i)%12),name,type:ui.source.textContent}
+ }
+ return {start:index,tones:pcs,name,type:ui.source.textContent}
 }
 let old='',pixels=215
 function resetStudy(){
@@ -97,6 +104,55 @@ ui.timeline.onclick=e=>{
  const at=t+(e.offsetX-ui.timeline.clientWidth*.28)/pixels
  jump(frames.reduce((a,b)=>Math.abs(a.at-at)<Math.abs(b.at-at)?a:b).at)
 }
+function gripGuide(frame,c,tuning){
+ const put=(id,value)=>document.getElementById(id).textContent=value
+ const notes=frame.hit
+ const next=frames.findIndex((q,i)=>i>index&&q.home!==frame.home)
+ const q=frames[next]
+ put('prepare',q?'再过 '+(next-index)+' 组 · '+(q.home>frame.home?'往琴身 →':'← 往琴头'):'本段结束前')
+ put('shiftCue',q?'第 '+q.home+' 把位 · '+q.hit[0].s+' 弦 '+q.hit[0].f+' 品':'保持当前把位')
+ const roles=['根音','小二度','大二度','小三音','大三音','四度','减五音','五音','增五音','六度','小七音','大七音']
+ const label=n=>{
+  const pc=n.m%12
+  if(c.root==null)return flat[pc]+' · '+n.s+' 弦 '+n.f+' 品'
+  return flat[pc]+' · '+(c.tones.includes(pc)?roles[(pc-c.root+12)%12]:'和弦外音')
+ }
+ const info=notes.map(label).join(' / ')
+ put('interval',info)
+ document.getElementById('interval').title=info
+ // Prefer a complete compact voicing on adjacent strings near the hand.
+ let grip=notes,cost=Infinity
+ if(c.root!=null){
+  for(let s=1;s<=strings-c.tones.length+1;s++){
+   const options=c.tones.map((_,i)=>s+i).map(str=>c.tones.flatMap(pc=>{
+    const first=(pc-tuning[str-1]%12+12)%12
+    return [first,first+12,first+24].filter(f=>f<=24&&Math.abs(f-frame.home-1.5)<=6).map(f=>({s:str,f,pc}))
+   }))
+   const shapes=options.reduce((rows,choices)=>rows.flatMap(row=>choices.filter(x=>!row.some(y=>x.pc===y.pc)).map(x=>[...row,x])),[[]])
+   for(const triad of shapes){
+    const frets=triad.map(x=>x.f)
+    const span=Math.max(...frets)-Math.min(...frets)
+    if(span>3)continue
+    const score=span+s*.2+frets.reduce((sum,f)=>sum+Math.abs(f-frame.home-1.5),0)
+    if(score<cost){cost=score;grip=triad}
+   }
+  }
+ }
+ put('voicing',cost<Infinity?c.name:'实弹指型')
+ const first=Math.max(0,Math.min(...grip.map(x=>x.f)))
+ const count=Math.max(5,Math.max(...grip.map(x=>x.f))-first+1)
+ const x=f=>32+(f-first+.5)*228/count,y=s=>20+(s-1)*13
+ let svg='<svg viewBox="0 0 264 '+(16+strings*13)+'" width="100%" height="100%" text-anchor="middle" font-size="10" fill="#b6cecc">'
+ for(let i=0;i<count;i++)svg+='<text x="'+x(first+i)+'" y="10">'+(first+i)+'</text><path stroke="#345050" d="M'+(32+i*228/count)+' 14v'+strings*13+'"/>'
+ for(let s=1;s<=strings;s++){
+  const point=grip.find(n=>n.s===s)
+  svg+='<text x="7" y="'+(y(s)+3)+'">'+s+'</text><path stroke="#426362" d="M32 '+y(s)+'H260"/>'
+  if(!point){svg+='<text x="22" y="'+(y(s)+3)+'">×</text>';continue}
+  const active=notes.some(n=>n.s===s&&n.f===point.f)
+  svg+='<circle data-string="'+s+'" data-position="'+point.f+'" cx="'+x(point.f)+'" cy="'+y(s)+'" r="5.6" fill="'+(active?gold:shade)+'"/>'
+ }
+ document.getElementById('diagram').innerHTML=svg+'</svg>'
+}
 function study(){
  if(piano||index<0)return
  drawTab()
@@ -111,6 +167,7 @@ function study(){
  ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&f.hit[0].review?' · 快段听辨草稿，需复核':'')
  Array.from(ui.progression.children).forEach((b,j)=>b.classList.toggle('on',changes[j][0]===c.start))
  const tuning=parts[+track.value]?.tuning?.length?parts[+track.value].tuning:[64,59,55,50,45,40]
+ gripGuide(f,c,tuning)
  const start=neckStart,step=1092/neckColumns,H=33+strings*24
  const deg=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
  ui.grade.innerHTML=red?[...new Set([0,2,4,5,7,9,11,(n.m+4)%12])].sort((a,b)=>a-b).map(d=>'<i class="'+((n.m+4)%12===d?'lit':'')+'">'+deg[d]+'</i>').join(''):''

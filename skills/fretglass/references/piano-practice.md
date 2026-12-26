@@ -24,3 +24,5 @@ foreach ($mode in @('hands','pitch')) {
 node build.cjs
 node handaudio.cjs
 ```
+
+强分离另跑上述两条 split_hands.py 命令，在 @opts 之前加 --clean，同时保留自然版。构建后运行 node handaudio.cjs --clean 和 node blendcheck.cjs。强分离抑制共享泛音和混响，不能保证无串音。

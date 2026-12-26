@@ -53,13 +53,13 @@ body.show{margin:0;max-width:none;padding:0;overflow:hidden;height:100vh;backgro
 .show #grade i{font-size:1vw;line-height:1.7vw;width:1.7vw}
 @media(max-width:800px){.show #detail{display:none}}
 @font-face{font-family:Bravura;src:url("node_modules/@coderline/alphatab/dist/font/Bravura.woff2")}
-#paper{position:relative;background:linear-gradient(#050b18,#0b172c);height:clamp(285px,37vh,480px);overflow:hidden;cursor:pointer}
+#paper{position:relative;background:linear-gradient(#050b18,#0b172c);height:clamp(325px,42.15vh,547px);overflow:hidden;cursor:pointer}
 #staff,#staff svg{width:100%;height:100%;display:block}
 #scan{position:absolute;inset:0 auto 0 0;width:32px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#ddd1ff36,transparent);pointer-events:none;border-bottom:3px solid #d7b7ff}
 .keys #stage{border-radius:0}
 .keys #strip{display:none}
 .keys #scene canvas{height:34vh}
-.keys.show #paper{height:49vh}
+.keys.show #paper{height:55.82vh}
 .keys.show #lesson{display:none}
 .keys.show #scene canvas{height:100%}
 .keys #stage>.row{opacity:.16}
@@ -193,3 +193,19 @@ body:not(.keys) #lesson>.row:has(#chord){display:none}
 #drillPick{max-width:55vw}
 @media(max-width:930px){#coach{align-items:flex-start;flex-direction:column}#coach>div:first-child{height:70px}}
 .show #coach{display:none}
+#grip{display:grid;grid-template-columns:1fr 2.4fr 2fr 2fr;align-items:center;gap:12px;background:#0b191c;border-block:1px solid #214144;padding:4px 14px;margin-bottom:5px;font-variant-numeric:tabular-nums}
+#grip span,#grip b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#grip span{font-size:13px;color:#a6bdbc}
+#grip b{font-size:clamp(14px,1.35vw,21px);color:#ffda90;margin-top:4px}
+#grip #voicing{font-size:24px;color:white}
+#grip #shiftCue{color:#76ead4}
+#diagram{height:96px}
+#grip>div{min-width:0}
+.show #diagram{height:11vh}
+@media(max-width:760px){#grip{grid-template-columns:1fr 1.4fr;gap:4px;padding:4px}#grip span{font-size:11px}}
+#stemTools,#blendBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+#stemTools{background:#111820;padding:5px 12px;border-bottom:1px solid #28343d}
+#blendBar output{width:6em;font-variant-numeric:tabular-nums;color:#ffb476}
+#blendBar #mixR{color:#d1adff;text-align:right}
+#balanceHands{width:clamp(120px,30vw,460px);accent-color:#69e7cf;cursor:pointer}
+.show #stemTools{display:none}
