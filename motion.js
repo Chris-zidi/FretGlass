@@ -1,7 +1,7 @@
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const spread=[-1.88,-.8,.05,.86,1.69]
 const smooth=u=>{u=T.MathUtils.clamp(u,0,1);return u*u*(3-2*u)}
-let plans=[],travel=[],keyEvents=[],cameraPath=[]
+let plans=[],travel=[],keyEvents=[],keyRanges=[]
 function keyboard(){
  const white=new RoundedBoxGeometry(.973,8,.76,2,.055)
  const black=new RoundedBoxGeometry(.59,4.85,.64,2,.075)
@@ -118,13 +118,15 @@ function planMotion(){
   })
   return events
  })
- // Precompute a steady view across surrounding phrases.
- let stable=0
- cameraPath=plans.map((q,i)=>{
-  const around=plans.slice(Math.max(0,i-10),i+11).flat()
-  const center=(Math.min(...around)+Math.max(...around))/2
-  if(!i||Math.abs(center-stable)>3)stable=center
-  return stable
+ // Use one range per view for the entire score, independent of wrist animation.
+ keyRanges=[null,0,1].map(hand=>{
+  let lo=Infinity,hi=-Infinity
+  for(const notes of keyEvents)for(const n of notes){
+   if(hand!==null&&n.h!==hand)continue
+   const x=keys[n.m].position.x
+   lo=Math.min(lo,x);hi=Math.max(hi,x)
+  }
+  return hi>=lo?{center:(lo+hi)/2,width:hi-lo+5}:null
  })
  for(const line of travel.flat())for(let i=0;i<line.length;i++){
   const n=line[i],next=line[i+1]
@@ -268,23 +270,18 @@ function pianoMotion(){
   key.material.color.copy(data.rest)
   if(!hideKeyColors&&a&&(side===null||side===a.h)&&(a.up??a.e)>t)key.material.color.lerp(a.h?purple:orange,.9)
  }
- const next=frames[index+1],u=next?smooth(1-(next.at-t)/Math.min(.32,next.at-frames[index].at)):0
- const mix=(a,b)=>a+u*(b-a)
  const now=performance.now()/1000,dt=Math.min(.1,now-lastBreath)
  lastBreath=now
  const wrists=[wristPath(0),wristPath(1)]
  const separation=Math.max(0,(5.58-(wrists[1].x-wrists[0].x))/2)
  wrists[0].x-=separation;wrists[1].x+=separation
- focus=wrists[0].x;rightX=wrists[1].x
  const poses=wrists.map((w,h)=>handPose(h,w,restingMotion(h,now,dt)))
  spreadTips(poses)
  for(const [h,{wrist,weights,targets}] of poses.entries()){
   articulate(h+1,wrist,targets,weights.map(x=>+(x>=.99999)))
   targets.forEach((p,i)=>tips[h*5+i].copy(p))
  }
- const aim=view===1?focus:view===2?rightX:mix(cameraPath[index],cameraPath[index+1]??cameraPath[index])
- const delta=aim-orbit.target.x
- cam.position.x+=delta;orbit.target.x=aim;orbit.update()
+
 }
 const orange=new T.Color(L),purple=new T.Color(R)
 

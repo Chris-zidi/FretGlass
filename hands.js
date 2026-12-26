@@ -32,21 +32,33 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
    depth.renderOrder=-2
    skin.renderOrder=-1
    skin.parent.add(depth)
-   material.color.setHex(0xd6c8c1)
+   // Follow the rig's finger weights so the opacity transition moves with the hand.
+   const geo=skin.geometry
+   if(!geo.hasAttribute('fingerCover')){
+    const {skinIndex,skinWeight}=geo.attributes
+    const fingers=skin.skeleton.bones.map(b=>b.name.includes('phalanx')||b.name.endsWith('tip'))
+    const cover=new Float32Array(skinIndex.count)
+    for(let j=0;j<cover.length;j++)for(let c=0;c<4;c++){
+     if(fingers[skinIndex.getComponent(j,c)])cover[j]+=skinWeight.getComponent(j,c)
+    }
+    geo.setAttribute('fingerCover',new T.BufferAttribute(cover,1))
+   }
+   material.color.setHex(0xbcdcff)
    material.clearcoat=.03
    material.roughness=.72
    material.onBeforeCompile=shader=>{
     // Elevation shading stays attached to the moving joints, not screen pixels.
-    shader.vertexShader='varying float handHeight;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    shader.vertexShader='attribute float fingerCover; varying float fingerMask; varying float handHeight;\n'+shader.vertexShader.replace('#include <project_vertex>',`
      #include <project_vertex>
+     fingerMask=fingerCover;
      handHeight=(modelMatrix*vec4(transformed,1.)).z;`)
-    shader.fragmentShader='varying float handHeight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.fragmentShader='varying float fingerMask; varying float handHeight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
      float facing=clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);
      float rim=pow(1.-facing,3.);
      float arch=smoothstep(.65,2.95,handHeight);
-     vec3 tint=mix(vec3(.62,.60,.64),vec3(.99,.98,1.),arch);
-     outgoingLight=outgoingLight*tint+rim*vec3(.18,.20,.23);
-     diffuseColor.a=.66+.17*rim+.09*arch;
+     vec3 tint=mix(vec3(.52,.63,.81),vec3(.95,1.,1.06),arch);
+     outgoingLight=outgoingLight*tint+rim*vec3(.20,.31,.40);
+     diffuseColor.a=.64+.16*smoothstep(.0,.92,fingerMask)+.11*rim+.045*arch;
      #include <opaque_fragment>`)
    }
   }

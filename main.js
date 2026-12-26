@@ -67,8 +67,9 @@ function camera(){
  cam.updateProjectionMatrix()
  let x=view===1?focus:view===2?(piano?rightX:24):piano?0:4
  if(piano){
- const center=view===1?focus:view===2?rightX:(focus+rightX)/2
- const z=Math.max(17,((view?9:24)/cam.aspect)*1.72)
+ const range=keyRanges[view]??keyRanges[0]
+ const center=range?.center??0
+ const z=Math.max(17,Math.max(view?9:24,range?.width??0)*1.72/cam.aspect)
  // Longer focal length keeps black-key sidewalls out of the gaps.
  const distance=z*Math.tan(17*Math.PI/180)/Math.tan(cam.fov*Math.PI/360)
  orbit.target.set(center,-.85,0);cam.position.set(center,-.85,distance);orbit.update();return
@@ -99,7 +100,7 @@ function pose(ns){
  }else{
  leftFrame()
  }
- if(piano&&!readyHands)camera()
+
 }
 
 
