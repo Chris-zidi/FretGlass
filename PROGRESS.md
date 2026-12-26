@@ -70,3 +70,6 @@ keycheck 兼容按需音频服务：C 调切回原调保持 29.411 秒和 0.5 �
 已完成：3D 模型（钢琴键盘与吉他）不再响应拖动、双指捏合和滚轮，OrbitControls 恒禁用，视角只由视图按钮切换，控件文案改为“视角锁定 · 指法为建议”；iPad/iOS 上原声不再接入 createMediaElementSource，audio 元素直接输出且保留音高，桌面仍保留 WebAudio 电平表，iPad 电平表按当前帧按住的音估算；播放中调速的 playbackRate 写入合并（160ms 尾随 + change 立即），单次点击 ± 仍立即生效。
 原因：WebKit #215314（iOS 上媒体元素接入 WebAudio 会因重采样产生噼啪/卡顿）、#240405（接入 AudioContext 后媒体元素不按 playbackRate/preservesPitch 正确处理，2026 年才修复）、#163433（播放中改 playbackRate 每次引入约 90–300ms 停顿）。
 验证：ipadcheck 通过（含钢琴/吉他拖动+捏合后相机不变、iPad UA 下 graph=false、0.9× 时 rate=.9 与 pitch=true）；桌面 keycheck、practicecheck、colorcheck、notationcheck、showcheck、handaudio、barcheck、blendcheck、FRET_URL motioncheck 通过。已验证 iPad 触屏倍速条移入播放栏紧邻进度条（820×1180 与 768×1024 竖屏两行：第一行传输按钮+时间，第二行倍速条+进度条+A/B/取消循环；1180×820 与 1024×768 横屏倍速条与进度条同行），触屏双击舞台/空白切换播放暂停、快速双击按钮不误触发。待真机 iPad 听感复核 0.9×/0.5× 是否已无滋滋声。
+
+
+已验证 iPad 单手/双手切换移入播放栏 #seek 右侧紧邻（四视口同行且间距 <24px，点按切换视角正常）；播放栏固定两行，768/820 竖屏与 1024/1180 横屏均无溢出；PC 端 1280x800 下仍位于舞台工具行。

@@ -100,14 +100,24 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   await p.waitForTimeout(250)
   assert.equal(await cam(),c0,'拖动钢琴键盘后视角发生漂移')
   await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(150)
-  // Tempo strip sits inside the transport bar, immediately left of the seek slider.
+  // Tempo strip and the both/left/right switch sit inside the transport bar beside the seek slider.
   const bar=await p.evaluate(()=>{
    const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,right:b.right}}
-   const t=document.querySelector('nav .tempo'),s=document.getElementById('seek')
-   return {t:t&&box(t),s:box(s),old:!!document.querySelector('#cameras .tempo')}
+   const t=document.querySelector('nav .tempo'),s=document.getElementById('seek'),h=document.getElementById('handSwitch')
+   return {t:t&&box(t),s:box(s),h:h&&box(h),old:!!document.querySelector('#cameras .tempo'),oldHands:!!document.querySelector('#cameras #both'),btns:h?[...h.children].map(e=>e.id+'='+e.textContent.trim()):[]}
   })
   assert(bar.t&&!bar.old,'倍速条未从舞台工具行移入播放栏')
   assert(Math.abs((bar.t.y+bar.t.h/2)-(bar.s.y+bar.s.h/2))<6&&bar.s.x-bar.t.right>=0&&bar.s.x-bar.t.right<24,'倍速条未紧邻播放进度条（同行且相邻）')
+  assert(bar.h&&!bar.oldHands,'单手/双手切换未从舞台工具行移入播放栏')
+  assert(Math.abs((bar.h.y+bar.h.h/2)-(bar.s.y+bar.s.h/2))<6&&bar.h.x-bar.s.right>=0&&bar.h.x-bar.s.right<24,'单手/双手切换未紧邻播放进度条右侧（同行且相邻）')
+  assert.deepEqual(bar.btns,['both=双手','left=左手','right=右手'],'单手/双手切换按钮缺失或文案不符')
+  const view0=await cam()
+  await tap('#left');await p.waitForTimeout(250)
+  const viewLeft=await cam();assert.notEqual(viewLeft,view0,'点击左手未切换到左手视角')
+  await tap('#right');await p.waitForTimeout(250)
+  const viewRight=await cam();assert.notEqual(viewRight,viewLeft,'点击右手未切换到右手视角')
+  await tap('#both');await p.waitForTimeout(250)
+  assert.equal(await cam(),view0,'点击双手未回到双手视角')
   // No sticky hover from the wrapped hover rules.
   const bg=()=>p.locator('#handReset').evaluate(e=>getComputedStyle(e).backgroundColor)
   const base=await bg();await tap('#handReset');await p.waitForTimeout(150);assert.equal(await bg(),base,'触摸后出现粘滞 hover 底色')
@@ -241,6 +251,24 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
    assert.deepEqual(errs,[],label+' 页面报错')
    console.log(`[layout] ${label} 820x1180: controls ${r.count} OK`)
    await c2.close()
+  }
+  // Desktop (fine pointer) stays untouched: tempo and hand switch remain in #cameras, none of the tablet-only nodes appear.
+  {
+   const c3=await b.newContext({viewport:{width:1280,height:800}})
+   const q=await c3.newPage()
+   await q.goto(URL);await q.waitForTimeout(800)
+   const d=await q.evaluate(()=>({
+    coarse:matchMedia('(hover:none) and (pointer:coarse)').matches,
+    cameras:['both','left','right'].every(id=>!!document.querySelector('#cameras #'+id)),
+    tempoInCameras:!!document.querySelector('#cameras .tempo'),
+    tempoInNav:!!document.querySelector('nav .tempo'),
+    handSwitch:!!document.getElementById('handSwitch'),
+    rowBreak:!!document.querySelector('.navBreak')
+   }))
+   assert.equal(d.coarse,false,'桌面视口被误判为触屏设备')
+   assert(d.cameras&&d.tempoInCameras&&!d.tempoInNav&&!d.handSwitch&&!d.rowBreak,'PC 端布局受到 iPad 迁移逻辑影响: '+JSON.stringify(d))
+   console.log('[desktop] 1280x800: 倍速条与单手/双手仍在舞台工具行，PC 端未改动')
+   await c3.close()
   }
   console.log('ipadcheck OK')
  }finally{await b.close()}

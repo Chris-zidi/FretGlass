@@ -69,3 +69,6 @@ index.html 含 viewport/apple meta；touch.css 仅在 (hover:none) and (pointer:
 触屏双击播放/暂停：score.js 监听 pointerdown/pointerup（仅 pointerType=touch），两次落点间隔<340ms 且位移<40px，且按下目标不在 button/select/input/label/a/summary/details/#bars/#moodPlot/#paper/#timeline/#neck/视频 内才触发 play.click()；body.show 时不处理（演示模式单击已是播放暂停）。
 macOS/Windows 桌面 Chrome 走原路径。
 回归：先 node ipadcheck.cjs（mDNS 与局域网 HTTP、四种 iPad 视口无横向溢出且控件不小于 40px、无遮挡、触摸播放/暂停、调速、切调、分手试听、键色、拖动倍速滑块、点选与拖选小节、点五线谱与起伏图、全屏退回、钢琴与吉他拖动/捏合后 __fretStage() 相机状态不变、iPad 原声 __fretAudio().graph=false 且 0.9× 时 rate=.9/pitch=true、Lilac/First Love/Red Swan 布局）。桌面端再跑 node notationcheck.cjs、barcheck.cjs、practicecheck.cjs、keycheck.cjs、colorcheck.cjs、handlookcheck.cjs、showcheck.cjs 和 FRET_URL=http://127.0.0.1:48631/ node motioncheck.cjs。multicast-dns 已加入 package.json 与 package-lock.json，换机 npm ci 后可用。
+
+
+iPad 单手/双手切换（#both/#left/#right）由 main.js 在触屏设备包进 #handSwitch 移到 #seek 右侧，并用 .navBreak 强制第二行；播放栏两行固定为：第一行传输按钮+时间，第二行 倍速条+进度条+单手双手+A/B/取消循环。PC 端不执行该迁移，按钮仍留在 #cameras。ipadcheck.cjs 含桌面 1280x800 断言确认 PC 未受影响。
