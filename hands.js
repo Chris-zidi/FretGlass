@@ -3,6 +3,50 @@ import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js'
 import handBinary from './node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand/left.glb'
 const actors=[]
 let readyHands=false
+const alphaControl=document.getElementById('handAlpha'),lengthControl=document.getElementById('fingerLength')
+const handFade={value:.55}
+let fingerScale=1
+function fitFingers(actor){
+ // Always resize from the rest pose. Leave the palm and key targets alone.
+ for(const chain of actor.chains){
+  for(const joint of chain.slice(2)){
+   joint.original??=joint.pos.clone()
+   joint.pos.lerpVectors(chain[1].pos,joint.original,fingerScale)
+  }
+ }
+ actor.measure=actor.chains.map(c=>fingerRest(c,actor.origin))
+}
+function syncLook(save){
+ handFade.value=+alphaControl.value/100
+ const scale=+lengthControl.value/100
+ if(scale!==fingerScale){
+  fingerScale=scale
+  actors.slice(1).forEach(fitFingers)
+  for(const line of wristEvents)for(const event of line)event.pose=null
+ }
+ const status=document.getElementById('handSaved')
+ for(const [control,out] of [[alphaControl,'alphaRead'],[lengthControl,'lengthRead']]){
+  document.getElementById(out).textContent=control.value+'%'
+  control.setAttribute('aria-valuetext',control.value+'%')
+  try{
+   if(save)localStorage.setItem('fretglass.'+control.id,control.value)
+   status.textContent='自动保存'
+  }catch{status.textContent='仅本次有效'}
+ }
+}
+for(const control of [alphaControl,lengthControl]){
+ try{
+  const saved=localStorage.getItem('fretglass.'+control.id)
+  if(saved!==null&&Number.isFinite(+saved))control.value=saved
+ }catch{}
+ control.oninput=()=>syncLook(true)
+}
+document.getElementById('handReset').onclick=()=>{
+ alphaControl.value=alphaControl.defaultValue
+ lengthControl.value=lengthControl.defaultValue
+ syncLook(true)
+}
+syncLook(false)
 // The WebXR rest pose uses -Y along the fingers and +Z toward the little finger.
 new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.byteOffset+handBinary.length),'',g=>{
  for(let k=0;k<3;k++){
@@ -52,13 +96,15 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
      #include <project_vertex>
      fingerMask=fingerCover;
      handHeight=(modelMatrix*vec4(transformed,1.)).z;`)
-    shader.fragmentShader='varying float fingerMask; varying float handHeight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.uniforms.handFade=handFade
+    shader.fragmentShader='uniform float handFade; varying float fingerMask; varying float handHeight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
      float facing=clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);
      float rim=pow(1.-facing,2.3);
      float arch=smoothstep(.65,2.95,handHeight);
      vec3 tint=mix(vec3(.66,.75,.88),vec3(.85,.93,1.),arch);
      outgoingLight=outgoingLight*tint+rim*vec3(.45,.65,.82);
-     diffuseColor.a=.445+.095*smoothstep(.0,.92,fingerMask)+.32*rim+.025*arch;
+     float base=.445+.095*smoothstep(.0,.92,fingerMask)+.32*rim+.025*arch;
+     diffuseColor.a=handFade<.55?mix(1.,base,handFade/.55):base*(1.-handFade)/.45;
      #include <opaque_fragment>`)
    }
   }
@@ -70,6 +116,7 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
    return list.map(b=>({b,pos:b.getWorldPosition(v()),rest:b.quaternion.clone()}))
   })
   actors.push({obj,wrist,chains,origin:wrist.getWorldPosition(v()),prev:null})
+  if(keyboard)fitFingers(actors[k])
  }
  if(piano)for(const key of Object.values(keys))key.material.color.copy(key.userData.rest)
  readyHands=true
@@ -108,7 +155,7 @@ function articulate(k,want,targets,weights){
  }
 }
 function presentHands(){
- actors.forEach(({obj},k)=>obj.visible=piano?k>0:k===0)
+ actors.forEach(({obj},k)=>obj.visible=piano?k>0&&handFade.value<1:k===0)
  if(readyHands&&piano)pianoMotion()
 }
 

@@ -54,6 +54,15 @@ new Function('require',patch)(n=>n==='fs'?proxy:require(n))
   await p.waitForSelector('#barAudit',{timeout:4000})
  }
  await p.waitForTimeout(300)
+ if(process.argv.includes('--lengths')){
+  for(const length of ['95','105','110','115']){
+   await p.fill('#fingerLength',length)
+   const {near,cross,miss,worst}=await p.evaluate(()=>testRig())
+   console.log('LENGTH',length,near,cross,miss,worst)
+   if(near||cross||miss>.001||worst>1.06501)process.exitCode=1
+  }
+  return
+ }
  const result=await p.evaluate(()=>testRig())
  console.log(result)
  if(process.argv.includes('--golden')){

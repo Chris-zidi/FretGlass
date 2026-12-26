@@ -234,3 +234,10 @@ body:not(.keys) #lesson>.row:has(#chord){display:none}
 #pedalVoice[aria-pressed=true],#pedalVoice:hover{background:#153933;color:#84f5de;border-color:#357c70}
 #pedalVoice{min-width:6em}
 #motifList button:hover{background:#1b403d;color:#b4f6ea}
+#handLook{display:none}
+.keys:not(.show) #handLook{grid-column:1;display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:4px 10px;font-size:13px;color:#b9ccdf}
+#handLook input{width:clamp(100px,13vw,215px);min-width:0;flex:none;accent-color:#8fc9f0;cursor:pointer}
+#handLook output{width:3.6em;color:#e0f2ff;font-variant-numeric:tabular-nums}
+#handLook button{padding:4px 8px;font-size:12px}
+#handLook small{color:#96adbd}
+@media(max-width:660px){.keys:not(.show) #handLook{display:grid;grid-template-columns:5em 1fr 4em}#handLook input{width:100%}}

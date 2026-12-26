@@ -147,6 +147,7 @@ function planMotion(){
  }
 }
 function wristPath(h){
+ const restY=-7.85-2.6*(fingerScale-1)
  const [a,b]=pairAt(wristEvents[h])
  function knot(event){
   if(event.pose)return event.pose
@@ -156,11 +157,11 @@ function wristPath(h){
    const i=n.finger-1
    targets[i]=keyTarget(n,i,1);weights[i]=1
   }
-  event.pose=v(event.x+(h?1:-1)*.1,-7.85,1.91)
+  event.pose=v(event.x+(h?1:-1)*.1,restY,1.91)
   placeWrist(actors[h+1],event.pose,targets,weights)
   return event.pose
  }
- if(!a&&!b)return v(h?6:-6,-7.85,1.91)
+ if(!a&&!b)return v(h?6:-6,restY,1.91)
  if(!a||!b)return knot(a||b).clone()
  const p=knot(a),q=knot(b)
  const span=Math.min(b.t-a.t,.48,.17+.024*p.distanceTo(q))
@@ -293,12 +294,13 @@ function finishKey(m,dark,n){
  m.material.roughness=dark?.29:.42
  m.material.onBeforeCompile=s=>{
   s.uniforms.handTips={value:tips}
+  s.uniforms.handFade=handFade
   s.uniforms.neighbors={value:new T.Vector2(+[1,3,6,8,10].includes((pc+11)%12),+[1,3,6,8,10].includes(pc+1))}
   s.vertexShader='varying vec3 surface;varying vec3 localKey;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    localKey=position;
    surface=(modelMatrix*vec4(position,1.)).xyz;`)
-  s.fragmentShader='varying vec3 surface;varying vec3 localKey;uniform vec3 handTips[10];uniform vec2 neighbors;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.fragmentShader='varying vec3 surface;varying vec3 localKey;uniform float handFade;uniform vec3 handTips[10];uniform vec2 neighbors;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    float x=localKey.x, y=surface.y;
    float shade=1.;
    #ifdef EBONY
@@ -324,7 +326,7 @@ function finishKey(m,dark,n){
     float lift=max(.0,p.z-surface.z);
     shadow=max(shadow,(1.-smoothstep(.06,.40+.32*lift,length(delta)))*(.55-.25*min(1.,lift)));
    }
-   outgoingLight*=shade*(1.-shadow);
+   outgoingLight*=shade*(1.-shadow*min(1.,(1.-handFade)/.45));
    #include <opaque_fragment>`)
  }
  if(dark)m.material.defines={...m.material.defines,EBONY:1}
