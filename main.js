@@ -3,6 +3,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {importer} from '@coderline/alphatab'
 import {Midi} from '@tonejs/midi'
 const $=id=>document.getElementById(id), ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(e=>[e.id,e]))
+// Tablets: keep the tempo strip beside the playback progress bar instead of floating over the stage.
+if(matchMedia('(hover:none) and (pointer:coarse)').matches)ui.seek.before(document.querySelector('.tempo'))
 const {scene,mode,track,strip,seek,play}=ui
 const world=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.1,400),r=new T.WebGLRenderer({antialias:true,alpha:true})
 scene.append(r.domElement)

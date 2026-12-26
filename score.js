@@ -156,6 +156,20 @@ play.onclick=()=>{
  playing=true;play.textContent='Ⅱ 暂停';jump(t>=end||B&&t>=B?A:t)
 }
 seek.oninput=()=>jump(+seek.value)
+// Touch: double-tap empty areas (stage, notes, page background) to toggle playback; controls keep their own taps.
+let tapAt=0,tapX=0,tapY=0,tapDown=null
+const tapControls='button,select,input,label,a,summary,details,#bars,#moodPlot,#paper,#timeline,#neck,#film,video,audio'
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return
+ tapDown=e.target.closest(tapControls)||document.body.classList.contains('show')?null:{x:e.clientX,y:e.clientY}
+},{passive:true})
+document.addEventListener('pointerup',e=>{
+ const down=tapDown;tapDown=null
+ if(e.pointerType!=='touch'||!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>14)return
+ const now=performance.now()
+ if(now-tapAt<340&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<40){tapAt=0;play.click()}
+ else{tapAt=now;tapX=e.clientX;tapY=e.clientY}
+},{passive:true})
 ui.speed.value='1'
 let rateTimer=0
 function applyRate(){

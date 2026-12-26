@@ -100,9 +100,31 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   await p.waitForTimeout(250)
   assert.equal(await cam(),c0,'拖动钢琴键盘后视角发生漂移')
   await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(150)
+  // Tempo strip sits inside the transport bar, immediately left of the seek slider.
+  const bar=await p.evaluate(()=>{
+   const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,right:b.right}}
+   const t=document.querySelector('nav .tempo'),s=document.getElementById('seek')
+   return {t:t&&box(t),s:box(s),old:!!document.querySelector('#cameras .tempo')}
+  })
+  assert(bar.t&&!bar.old,'倍速条未从舞台工具行移入播放栏')
+  assert(Math.abs((bar.t.y+bar.t.h/2)-(bar.s.y+bar.s.h/2))<6&&bar.s.x-bar.t.right>=0&&bar.s.x-bar.t.right<24,'倍速条未紧邻播放进度条（同行且相邻）')
   // No sticky hover from the wrapped hover rules.
   const bg=()=>p.locator('#handReset').evaluate(e=>getComputedStyle(e).backgroundColor)
   const base=await bg();await tap('#handReset');await p.waitForTimeout(150);assert.equal(await bg(),base,'触摸后出现粘滞 hover 底色')
+  // Double-tap on the stage toggles playback; a quick double tap on a button must not.
+  await tap('#handReset');await p.waitForTimeout(70);await tap('#handReset');await p.waitForTimeout(150)
+  assert.match(await txt('#play'),/播放/,'快速双击按钮误触发了播放')
+  await p.locator('#scene canvas').scrollIntoViewIfNeeded()
+  const db=await p.locator('#scene canvas').boundingBox()
+  const dxp=db.x+db.width/2,dyp=db.y+db.height*.55
+  await p.touchscreen.tap(dxp,dyp);await p.waitForTimeout(80);await p.touchscreen.tap(dxp,dyp)
+  await p.waitForTimeout(650)
+  assert.match(await txt('#play'),/暂停/,'双击舞台未开始播放')
+  assert((await p.locator('#time').innerText()).split(' ')[0]!=='0.0','双击舞台播放后时间未推进')
+  await p.touchscreen.tap(dxp,dyp);await p.waitForTimeout(80);await p.touchscreen.tap(dxp,dyp)
+  await p.waitForTimeout(250)
+  assert.match(await txt('#play'),/播放/,'双击舞台未暂停')
+  await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(120)
   // Transport: tap plays real audio and pauses again.
   await tap('#play');await p.waitForTimeout(700)
   assert.match(await txt('#play'),/暂停/,'首次轻点未开始播放')
