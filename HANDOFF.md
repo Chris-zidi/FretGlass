@@ -123,3 +123,8 @@ PC 倍速条 / 跳转不滚动 / 五线谱教学化升级（2026-12-26 傍晚二
 (3) 移除“全曲起伏”与“难点预检”：`index.html` 删除 `#mood`（moodZoom/moodTitle/moodPlot/moodTicks/moodSeek）与 `#coach`；`build.cjs` 移除 `contour.js`、`coach.js`；`piano.js` 删除 `buildContour/pageContour/syncContour/showPractice` 调用（保留 `colorBars`）；`score.js` 删除 `planPractice()`；删除源文件 `contour.js`/`coach.js` 与旧测试 `coachcheck.cjs`；`stage.css`/`touch.css` 清理相关规则；`ipadcheck.cjs` 去掉 `#moodPlot/#moodSeek` 断言与点击测试；`barcheck.cjs` 删除 mood 对齐断言与旧 406 高度 spacing 断言。
 (4) 赏析卡片展开时为页面补底部留白：`learn.js` `apprSync()` 在 `apprOpen` 时设 `document.body.style.paddingBottom=Math.ceil(apprH+18)+'px'`，`collapseApprSheet()` 清空；解决移除顶部面板后页面变短、展开卡片挡住播放栏导致无法滚出的问题。
 (5) 回归：`learncheck.cjs` 新增行分组与文字无重叠断言（通过）；`ipadcheck.cjs` 通过（四种 iPad 视口 + 三首曲子 + 桌面 1280 断言）。
+
+常驻服务（2026-12-26 深夜）：
+- 服务不再依赖 WorkBuddy 会话：已注册计划任务 `FretGlass Service`（AtLogOn，当前用户），执行 `C:\Program Files\nodejs\node.exe "D:\项目库\1. Tool\FretGlass\server.cjs"`，工作目录为工程目录，无超时、崩溃 1 分钟后重启（最多 999 次）、单实例。任务父进程为 svchost，WorkBuddy 退出不会连带杀掉。
+- 手动静默启动可用 `service.vbs`（纯 ASCII，由系统 `wscript.exe` 运行，端口已有 FretGlass 时直接退出）。
+- 不要把服务作为 WorkBuddy 后台任务长期运行（会话结束会被回收）；验证时用 `Start-ScheduledTask -TaskName 'FretGlass Service'` 或直接访问 `http://fretglass.local:48631/`。注意工程 git 仓库 local 提交身份为 `Codex <codex@localhost>`。
