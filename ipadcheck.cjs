@@ -91,6 +91,15 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   const tap=async sel=>{await p.locator(sel).tap()}
   const txt=sel=>p.locator(sel).innerText()
   await p.goto(URL);await p.waitForTimeout(900)
+  // Stage lock: touching or dragging the 3D keyboard must not move the camera.
+  const cam=()=>p.evaluate(()=>window.__fretStage())
+  const c0=await cam()
+  await p.locator('#scene canvas').scrollIntoViewIfNeeded()
+  const cb=await p.locator('#scene canvas').boundingBox()
+  await touchDrag(cdp,{x:cb.x+cb.width*.35,y:cb.y+cb.height*.5},{x:cb.x+cb.width*.65,y:cb.y+cb.height*.62},6)
+  await p.waitForTimeout(250)
+  assert.equal(await cam(),c0,'拖动钢琴键盘后视角发生漂移')
+  await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(150)
   // No sticky hover from the wrapped hover rules.
   const bg=()=>p.locator('#handReset').evaluate(e=>getComputedStyle(e).backgroundColor)
   const base=await bg();await tap('#handReset');await p.waitForTimeout(150);assert.equal(await bg(),base,'触摸后出现粘滞 hover 底色')
@@ -98,7 +107,19 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   await tap('#play');await p.waitForTimeout(700)
   assert.match(await txt('#play'),/暂停/,'首次轻点未开始播放')
   assert((await p.locator('#time').innerText()).split(' ')[0]!=='0.0','播放时间未推进')
+  const a0=await p.evaluate(()=>window.__fretAudio())
+  assert.equal(a0.graph,false,'iPad 上原声仍接入 WebAudio 图，会触发 AVFoundation 重采样杂音')
+  assert.equal(a0.rate,1,'初始倍速不是 1')
   await tap('#play');assert.match(await txt('#play'),/播放/,'再次轻点未暂停')
+  // 0.9x while playing: rate reaches the element directly, pitch stays preserved, still no WebAudio graph.
+  await p.fill('#speed','0.9');await tap('#play');await p.waitForTimeout(500)
+  const a1=await p.evaluate(()=>window.__fretAudio())
+  assert.equal(a1.rate,.9,'播放中调到 0.9× 未写入播放速率')
+  assert.equal(a1.pitch,true,'降速后未保持音高')
+  assert.equal(a1.graph,false,'iPad 上原声仍接入 WebAudio 图')
+  assert.match(await txt('#play'),/暂停/,'0.9× 下未处于播放状态')
+  await tap('#play');await p.waitForTimeout(150);assert.match(await txt('#play'),/播放/,'0.9× 测试后暂停失败')
+  await p.fill('#speed','1')
   // Tempo minus/plus and reset.
   await tap('#faster');assert.equal(await txt('#normalRate'),'1.05×','＋ 调速无效')
   await tap('#normalRate');assert.equal(await txt('#normalRate'),'1.00×','恢复原速无效')
@@ -166,24 +187,22 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   if((await txt('#play')).includes('暂停'))await tap('#play')
   assert.deepEqual(errors,[],'交互过程页面报错')
   console.log('[touch] 适配 iPad 10.9 竖屏：播放/暂停、调速、切调、分手试听、键色、拖滑块、点选与拖选小节、点谱面与起伏图、全屏回退全部通过')
-  // Guitar mode: layout audit plus one-finger rotate and two-finger pinch smoke test.
+  // Guitar mode: layout audit plus the same stage lock check.
   await tap('#guitar');await p.waitForTimeout(1300)
   const ga=await auditLayout(p)
   if(ga.small.length)console.log('  吉他小块:',ga.small)
   if(ga.covered.length)console.log('  吉他被遮挡:',ga.covered)
   assert.deepEqual(ga.small,[],'吉他模式存在小于 40px 的触控目标')
   assert.deepEqual(ga.covered,[],'吉他模式存在被遮挡的控件')
-  const cv=await p.locator('#scene canvas').boundingBox()
-  const cx=cv.x+cv.width/2,cy=cv.y+cv.height/2
+  const g0=await cam()
   await p.locator('#scene').scrollIntoViewIfNeeded()
   const cv2=await p.locator('#scene canvas').boundingBox(),mx=cv2.x+cv2.width/2,my=cv2.y+cv2.height/2
-  await p.screenshot({path:'.local-work/ipad-guitar-0.png'})
-  await touchDrag(cdp,{x:mx-90,y:my},{x:mx+40,y:my+10},6);await p.waitForTimeout(350)
-  await p.screenshot({path:'.local-work/ipad-guitar-rotate.png'})
-  await pinch(cdp,mx,my,40,140,8);await p.waitForTimeout(350)
-  await p.screenshot({path:'.local-work/ipad-guitar-pinch.png'})
+  await touchDrag(cdp,{x:mx-90,y:my},{x:mx+40,y:my+10},6)
+  await pinch(cdp,mx,my,40,140,8)
+  await p.waitForTimeout(350)
+  assert.equal(await cam(),g0,'拖动或捏合吉他模型后视角发生漂移')
   assert.deepEqual(errors,[],'吉他触控过程页面报错')
-  console.log('[touch] 吉他：单指旋转与双指缩放已触发，截图 .local-work/ipad-guitar-*.png')
+  console.log('[touch] 吉他：单指拖动与双指捏合均不再移动镜头')
   await ctx.close()
   // Other built-in content at tablet width: layout audit only.
   for(const [id,ready,label] of [['lilac','#band:not([hidden])','Lilac 合奏'],['firstLove','#course:not([hidden])','First Love 教学'],['red','#timing','Red Swan']]){

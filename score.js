@@ -157,15 +157,25 @@ play.onclick=()=>{
 }
 seek.oninput=()=>jump(+seek.value)
 ui.speed.value='1'
+let rateTimer=0
+function applyRate(){
+ clearTimeout(rateTimer);rateTimer=0
+ if(original())backing.playbackRate=+ui.speed.value
+}
 function changeRate(step){
  if(step)ui.speed.stepUp(step)
  const label=Number(ui.speed.value).toFixed(2)+'×'
  document.getElementById('normalRate').textContent=label
  ui.speed.setAttribute('aria-valuetext',label)
- if(original()){backing.playbackRate=+ui.speed.value}
- else if(playing)jump(t)
+ if(original()){
+  // iOS pauses briefly on every rate write, so while playing only the latest slider value is applied.
+  if(step||!playing)applyRate()
+  else{clearTimeout(rateTimer);rateTimer=setTimeout(applyRate,160)}
+ }else if(playing)jump(t)
 }
 ui.speed.oninput=()=>changeRate(0)
+ui.speed.onchange=()=>{if(original())applyRate()}
+document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;applyRate();const l='1.00×';document.getElementById('normalRate').textContent=l;ui.speed.setAttribute('aria-valuetext',l)}
 document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;changeRate(0)}
 ui.slower.onclick=()=>changeRate(-1)
 ui.faster.onclick=()=>changeRate(1)

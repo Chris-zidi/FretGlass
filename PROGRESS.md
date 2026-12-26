@@ -65,3 +65,8 @@ keycheck 兼容按需音频服务：C 调切回原调保持 29.411 秒和 0.5 �
 ## iPad 触控与局域网
 已完成：服务绑定 0.0.0.0 并广播 fretglass.local（mDNS 实测应答 192.168.31.42，域名与直连 IP 均返回 200）；新增 viewport meta 与 touch.css，四种 iPad 视口（820×1180、1180×820、768×1024、1024×768）无横向溢出，默认曲目控件全部 ≥40px 且无遮挡；触摸实测播放/暂停、加减速、原调/C 调、分手试听、键色开关、拖动倍速滑块、点选与拖选小节循环、点五线谱与起伏图跳转、无全屏 API 时进入/退出演示、吉他单指旋转与双指缩放；Lilac、First Love、Red Swan 布局检查通过。桌面回归 notationcheck、barcheck、practicecheck、keycheck、colorcheck、handlookcheck、showcheck、FRET_URL motioncheck 通过。
 待验证/限制：需真机 Safari 听感与手势手感确认；mDNS 依赖路由器放行组播，失败改直连 IP；域名访问依赖电脑保持开机且服务运行。
+
+## 锁定模型与 iPad 降速噪音
+已完成：3D 模型（钢琴键盘与吉他）不再响应拖动、双指捏合和滚轮，OrbitControls 恒禁用，视角只由视图按钮切换，控件文案改为“视角锁定 · 指法为建议”；iPad/iOS 上原声不再接入 createMediaElementSource，audio 元素直接输出且保留音高，桌面仍保留 WebAudio 电平表，iPad 电平表按当前帧按住的音估算；播放中调速的 playbackRate 写入合并（160ms 尾随 + change 立即），单次点击 ± 仍立即生效。
+原因：WebKit #215314（iOS 上媒体元素接入 WebAudio 会因重采样产生噼啪/卡顿）、#240405（接入 AudioContext 后媒体元素不按 playbackRate/preservesPitch 正确处理，2026 年才修复）、#163433（播放中改 playbackRate 每次引入约 90–300ms 停顿）。
+验证：ipadcheck 通过（含钢琴/吉他拖动+捏合后相机不变、iPad UA 下 graph=false、0.9× 时 rate=.9 与 pitch=true）；桌面 keycheck、practicecheck、colorcheck、notationcheck、showcheck、handaudio、barcheck、blendcheck、FRET_URL motioncheck 通过。待真机 iPad 听感复核 0.9×/0.5× 是否已无滋滋声。

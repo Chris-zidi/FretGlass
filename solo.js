@@ -1,5 +1,14 @@
-let backing=new Audio('red-swan.mp3')
-backing.preservesPitch=true
+// iOS/iPadOS: routing an <audio> element through createMediaElementSource makes AVFoundation resample it
+// quickly (crackle, worse at non-1x rates) and the playbackRate update pauses the stream. Let the element
+// play straight to the output there; desktop keeps the analyser graph.
+const appleMobile=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+function musicAudio(src){
+ const a=src?new Audio(src):new Audio()
+ a.preservesPitch=true
+ if('webkitPreservesPitch' in a)a.webkitPreservesPitch=true
+ return a
+}
+let backing=musicAudio('red-swan.mp3')
 let red=false
 let recording=false
 let heardHand=null,priorMix=0
@@ -60,11 +69,12 @@ function routeHands(){
   backing.pause()
   backing=stemAudio(id)
   backing.preservesPitch=true
+  if('webkitPreservesPitch' in backing)backing.webkitPreservesPitch=true
   handTrack=true
   ui.handSource.textContent=(inC?'移调 · ':'')+(ensemble?'钢琴分轨再分离':'原录音分离')+' · '+(pitch?(h?'高音':'低音'):(h?'右手':'左手'))
   if(recording)ui.mix.options[0].text='原声分离'
  }else if(recording)backing=pianoRecording()
- else if(ensemble&&ui.layer.value!=='score')backing=new Audio(bandFile(ui.layer.value+'.mp3'))
+ else if(ensemble&&ui.layer.value!=='score')backing=musicAudio(bandFile(ui.layer.value+'.mp3'))
  else if(h!==null)ui.handSource.textContent='无原录音 · 钢琴采样'
 }
 const original=()=>handTrack|| (ensemble?ensembleAudio():red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0)
@@ -75,7 +85,7 @@ function selectAudio(isPiano){
  backing.pause()
  ui.mix.selectedIndex=0
  ui.mix.options[2].hidden=isPiano
- backing=isPiano?pianoRecording():new Audio('red-swan.mp3')
+ backing=isPiano?pianoRecording():musicAudio('red-swan.mp3')
 }
 // Seconds in the supplied mix. Pitches approximate bends by their target.
 const phrases=[
@@ -100,7 +110,7 @@ function openRed(){
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.red.onclick=openRed
-ui.mix.onchange=()=>{backing.pause();if(red)backing=new Audio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');jump(t)}
+ui.mix.onchange=()=>{backing.pause();if(red)backing=musicAudio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');jump(t)}
 function syncAudio(){
  if(!original())return
  backing.playbackRate=+ui.speed.value
@@ -108,7 +118,7 @@ function syncAudio(){
  const source=backing
  if(playing){
   source.muted=false
-  if((location.protocol!=='file:'||source.src.startsWith('data:'))&&!source.bus){
+  if(!appleMobile&&(location.protocol!=='file:'||source.src.startsWith('data:'))&&!source.bus){
    try{
     source.bus=ctx.createMediaElementSource(source)
     source.bus.connect(levelNode)
@@ -127,3 +137,4 @@ function syncAudio(){
   jump(t)
  })
 }
+window.__fretAudio=()=>({graph:!!backing.bus,rate:backing.playbackRate,pitch:!!backing.preservesPitch})

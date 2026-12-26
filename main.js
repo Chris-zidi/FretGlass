@@ -7,7 +7,9 @@ const {scene,mode,track,strip,seek,play}=ui
 const world=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.1,400),r=new T.WebGLRenderer({antialias:true,alpha:true})
 scene.append(r.domElement)
 r.setPixelRatio(Math.min(devicePixelRatio,1.5))
+// The model is locked: no orbit, zoom or pan, so a stray touch cannot shift the framing.
 const orbit=new OrbitControls(cam,r.domElement)
+orbit.enabled=false
 world.add(new T.HemisphereLight(0xffffff,0x738498,2))
 const light=new T.DirectionalLight(0xffffff,2);light.position.set(-2,6,9);world.add(light)
 const base=new T.Group(),moving=new T.Group();world.add(base,moving)
@@ -55,7 +57,6 @@ function build(){
 }
 function camera(){
  if(!piano)focus=neckCenter
- orbit.enabled=piano
  cam.up.set(0,1,0)
  if(!piano&&view===3){
   cam.fov=42;cam.updateProjectionMatrix()
@@ -115,44 +116,5 @@ ui.runLoop.onclick=()=>{
  ui.a.textContent='A 11.46';ui.b.textContent='B 15.48';jump(A)
  if(!playing)play.click()
 }
-const touches=new Map(),surface=r.domElement
-let pinch=0
-function zoomBy(f){
- const d=T.MathUtils.clamp(cam.position.distanceTo(orbit.target)*f,3,150)
- cam.position.sub(orbit.target).setLength(d).add(orbit.target)
-}
-function rotateBy(dx,dy){
- const delta=new T.Quaternion().setFromEuler(new T.Euler(-dy*.008,-dx*.008,0,'YXZ'))
- const distance=cam.position.distanceTo(orbit.target)
- cam.quaternion.multiply(delta).normalize()
- cam.position.set(0,0,distance).applyQuaternion(cam.quaternion).add(orbit.target)
-}
-// One finger rotates the guitar, two fingers pinch to zoom. OrbitControls handles the piano.
-surface.addEventListener('pointerdown',e=>{
- if(piano||e.button!==0)return
- touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
- pinch=0
- surface.setPointerCapture(e.pointerId)
-})
-surface.addEventListener('pointermove',e=>{
- if(piano)return
- const p=touches.get(e.pointerId)
- if(!p)return
- const dx=e.clientX-p.x,dy=e.clientY-p.y
- p.x=e.clientX;p.y=e.clientY
- if(touches.size===1)rotateBy(dx,dy)
- else if(touches.size===2){
-  const [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y)
-  if(pinch>0&&d>0)zoomBy(pinch/d)
-  pinch=d
- }
-})
-const releaseTouch=e=>{touches.delete(e.pointerId);pinch=0}
-surface.addEventListener('pointerup',releaseTouch)
-surface.addEventListener('pointercancel',releaseTouch)
-surface.addEventListener('lostpointercapture',releaseTouch)
-surface.addEventListener('wheel',e=>{
- if(piano)return
- e.preventDefault()
- zoomBy(Math.exp(e.deltaY*.001))
-},{passive:false})
+// Camera framing is fixed: only the view buttons change it. Pointer, wheel and pinch input on the canvas are ignored.
+window.__fretStage=()=>[...cam.position.toArray(),...orbit.target.toArray(),...cam.quaternion.toArray()].map(x=>x.toFixed(5)).join(',')

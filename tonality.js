@@ -43,6 +43,7 @@ function switchKey(next){
 function pianoRecording(){
  const audio=new Audio(inC?(window.localPianoC||'.local-work/piano-c.mp3'):(window.localPiano||'.local-work/piano.mp3'))
  audio.preservesPitch=true
+ if('webkitPreservesPitch' in audio)audio.webkitPreservesPitch=true
  return audio
 }
 flat.forEach((name,i)=>ui.tonic.add(new Option('原曲 1='+name,i)))

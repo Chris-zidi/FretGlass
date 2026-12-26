@@ -48,8 +48,15 @@ let levelNode
 const samples=new Float32Array(1024)
 function readLevel(){
  if(!playing||!levelNode){if(ui.level.value)ui.level.value=0;return}
- levelNode.getFloatTimeDomainData(samples)
  let peak=0
- for(const x of samples)peak=Math.max(peak,Math.abs(x))
+ if(original()&&!backing.bus){
+  // iOS keeps the element out of the WebAudio graph, so estimate the meter from the notes being held.
+  const f=frames[index]
+  if(f)for(const n of f.ns)if((n.up??n.e)>t&&n.t<=t)peak=Math.min(1,peak+.16*(n.vel??80)/80)
+  peak*=.55
+ }else{
+  levelNode.getFloatTimeDomainData(samples)
+  for(const x of samples)peak=Math.max(peak,Math.abs(x))
+ }
  ui.level.value=Math.max(ui.level.value*.85,Math.sqrt(peak))
 }
