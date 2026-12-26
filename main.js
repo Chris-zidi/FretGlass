@@ -56,36 +56,14 @@ function hand(x,y,sign,c,targets,scale=1){
  }
 }
 let piano=false,keys={},strings=6,focus=0,view=0
-const fret=f=>-21+55*(1-2**(-f/12)),fx=f=>f?(fret(f)+fret(f-1))/2:-21.6,sy=s=>(s-(strings+1)/2)*.62
 function build(){
  clear(base);keys={}
- if(piano){
- keyboard();planMotion()
- }else{
- box(base,0x36251d,0,0,-.5,42,strings*.62+.16,.8)
- mesh(base,new T.SphereGeometry(1,48,24),0x221a1a,26,0,-1).scale.set(9,8,.85)
- box(base,0x252c38,25,0,-.1,2,strings*.62+.5,.35)
- for(let i=0;i<=24;i++){
- if(i)fretLabel(i)
- box(base,0xb7bfc9,fret(i),0,0,i?.09:.3,strings*.62,.15)
- if([3,5,7,9,12,15,17,19,21,24].includes(i))for(let y of i%12?[0]:[-1,1])mesh(base,new T.SphereGeometry(.21),0xeee2c5,fx(i),y,0)
- }
- for(let s=1;s<=strings;s++)wires[s]=[0,1].map(()=>box(base,0xd0c3a9,3,sy(s),.21,1,.036+s*.012,.05))
- }
+ if(piano){loadPianoHands();keyboard();planMotion()}
 }
 function camera(){
- if(!piano)focus=neckCenter
+ if(!piano)return
  cam.up.set(0,1,0)
- if(!piano&&view===3){
-  cam.fov=42;cam.updateProjectionMatrix()
-  orbit.target.set(focus,-.8,0)
-  cam.position.set(4,-11,11).setLength(Math.max(16,1.5*neckSpan/cam.aspect)).add(orbit.target)
-  cam.lookAt(orbit.target);return
- }
- cam.fov=piano?6:34
- cam.updateProjectionMatrix()
- let x=view===1?focus:view===2?(piano?rightX:24):piano?0:4
- if(piano){
+ cam.fov=6;cam.updateProjectionMatrix()
  const range=keyRanges[view]??keyRanges[0]
  const center=range?.center??0
  const z=Math.max(17,Math.max(view?9:24,range?.width??0)*1.72/cam.aspect)
@@ -93,9 +71,6 @@ function camera(){
  const distance=z*Math.tan(17*Math.PI/180)/Math.tan(cam.fov*Math.PI/360)
  orbit.target.set(center,-.85,0);cam.position.set(center,-.85,distance);orbit.update();return
  }
- if(!piano&&view===1){orbit.target.set(x,-1.35,0);cam.position.set(x,1,Math.max(17,1.75*neckSpan/cam.aspect));orbit.update();return}
- orbit.target.set(x,0,0);cam.position.set(x,-6,(view?Math.max(20,16/cam.aspect):Math.max(29,99/cam.aspect)));orbit.update()
-}
 new ResizeObserver(()=>{let w=scene.clientWidth,h=r.domElement.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera()}).observe(scene)
 ;['both','left','right'].forEach((id,i)=>$(id).onclick=()=>{view=i;camera()})
 let rightX=5
@@ -116,18 +91,8 @@ function pose(ns){
  })
  if(!readyHands)glassHand(x,h,targets)
  }
- }else{
- leftFrame()
  }
-
 }
-
-
-
-
-// Rotate about camera-local axes; a spherical polar clamp would stop at the poles.
-ui.playerView.onclick=()=>{view=3;camera()}
-ui.resetView.onclick=()=>{view=1;camera()}
 ui.runLoop.onclick=()=>{
  if(!red)return
  ui.speed.value='0.5';changeRate(0);A=11.46;B=15.48

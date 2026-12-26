@@ -20,9 +20,20 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   assert((await p.locator('.movableDegree[data-midi="'+m+'"] text').allTextContents()).every(x=>x==='♭6'))
   if(m===66)await p.click('#cKey')
  }
+ await p.click('#homeKey')
+ await p.evaluate(()=>{const seek=document.querySelector('#seek');seek.value=22.45;seek.oninput()})
+ const octave=await p.evaluate(()=>[...document.querySelectorAll('.movableDegree[data-hand="0"]')].map(g=>{
+  const text=g.querySelector('text')
+  return {midi:+g.dataset.midi,x:+text.getAttribute('x'),y:+text.getAttribute('y'),degree:text.textContent,dots:g.querySelectorAll('circle').length}
+ }))
+ const hi=octave.find(n=>n.midi===63)
+ const lo=octave.find(n=>n.midi===51&&n.x===hi?.x)
+ assert(lo&&hi&&hi.y<lo.y,'left octave in bar 9 must share an x coordinate, with the higher pitch above')
+ assert.equal(lo.degree,hi.degree)
+ assert.equal(lo.dots,hi.dots+1)
  for(const id of ['love','red','lilac']){
   await p.click('#'+id)
-  await p.waitForSelector('#cameras #speed')
+  await p.waitForSelector('.tempo #speed')
   await p.fill('#speed','0.65')
   assert.equal(await p.innerText('#normalRate'),'0.65×')
   await p.click('#normalRate')

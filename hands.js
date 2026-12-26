@@ -47,27 +47,23 @@ document.getElementById('handReset').onclick=()=>{
  syncLook(true)
 }
 syncLook(false)
+let handsLoading=false
+function loadPianoHands(){
+ if(readyHands||handsLoading)return
+ handsLoading=true
 // The WebXR rest pose uses -Y along the fingers and +Z toward the little finger.
 new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.byteOffset+handBinary.length),'',g=>{
- for(let k=0;k<3;k++){
-  const obj=cloneRig(g.scene),keyboard=k>0,s=keyboard?43.3:54
+ for(let k=1;k<=2;k++){
+  const obj=cloneRig(g.scene),s=43.3
   obj.scale.setScalar(s)
-  obj.rotation.setFromRotationMatrix(new T.Matrix4().set(0,0,keyboard?-1:1,0,0,-1,0,0,keyboard?-1:1,0,0,0,0,0,0,1))
-  if(!keyboard)obj.rotateOnWorldAxis(v(1,0,0),.43)
+  obj.rotation.setFromRotationMatrix(new T.Matrix4().set(0,0,-1,0,0,-1,0,0,-1,0,0,0,0,0,0,1))
   if(k===2){const mirror=new T.Group();mirror.scale.x=-1;mirror.add(obj);world.add(mirror)}
   else world.add(obj)
   obj.updateWorldMatrix(true,true)
   let skin=obj.getObjectByProperty('isSkinnedMesh',true)
   skin.frustumCulled=false
   const material=new T.MeshPhysicalMaterial({color:0xd9dded,transparent:true,opacity:.68,roughness:.51,metalness:.04,depthWrite:true,clearcoat:.12})
-  material.onBeforeCompile=shader=>{
-   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-    float edge = pow(1.0 - abs(dot(normalize(vViewPosition),normal)), 2.2);
-    outgoingLight = outgoingLight * vec3(.76,.83,.94) + edge * vec3(.52,.76,.95);
-    diffuseColor.a = .51 + edge*.44;
-    #include <opaque_fragment>`)
-  }
-  if(keyboard){
+  {
    // Draw only the front surface of the translucent hand. Otherwise the
    // underside of folded fingers blends over the palm as a second outline.
    const depth=skin.clone(false)
@@ -115,13 +111,14 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
     .map(suffix=>obj.getObjectByName(prefix+'-'+suffix)).filter(Boolean)
    return list.map(b=>({b,pos:b.getWorldPosition(v()),rest:b.quaternion.clone()}))
   })
-  actors.push({obj,wrist,chains,origin:wrist.getWorldPosition(v()),prev:null})
-  if(keyboard)fitFingers(actors[k])
+  actors[k]={obj,wrist,chains,origin:wrist.getWorldPosition(v()),prev:null}
+  fitFingers(actors[k])
  }
  if(piano)for(const key of Object.values(keys))key.material.color.copy(key.userData.rest)
  readyHands=true
- if(index>=0){makeRig();update(true)}
-},e=>{ui.status.textContent='手部模型加载失败 '+e.message})
+ if(piano&&index>=0)update(true)
+},e=>{handsLoading=false;ui.status.textContent='手部模型加载失败 '+e.message})
+}
 function articulate(k,want,targets,weights){
  const actor=actors[k]
  if(!actor)return
@@ -155,7 +152,7 @@ function articulate(k,want,targets,weights){
  }
 }
 function presentHands(){
- actors.forEach(({obj},k)=>obj.visible=piano?k>0&&handFade.value<1:k===0)
+ actors.forEach(({obj},k)=>obj.visible=handFade.value<1)
  if(readyHands&&piano)pianoMotion()
 }
 

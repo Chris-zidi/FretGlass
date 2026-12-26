@@ -7,20 +7,43 @@ trainer=root.parent/'hotel-california-chord-trainer'/'backend'
 py=trainer/'.venv/Scripts/python.exe'
 audio=root/'.local-work/audio/Scripts/python.exe'
 parser=argparse.ArgumentParser()
-parser.add_argument('task',choices=['preflight','golden','dual','compare','layers','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
+parser.add_argument('task',choices=['preflight','golden','dual','compare','layers','board','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
 parser.add_argument('source',nargs='?')
 parser.add_argument('--start',type=float,default=0)
 parser.add_argument('--duration',type=float)
 parser.add_argument('--lang')
+parser.add_argument('--brief',action='store_true',help='Keep heavy command logs local and print a short result')
 args=parser.parse_args()
 task=args.task
 def run(*cmd,cwd=root):
- print('>',Path(cmd[0]).name,flush=True)
- subprocess.run(cmd,cwd=cwd,check=True)
+ name=Path(cmd[1] if cmd[0]=='node' else cmd[0]).name
+ if not args.brief or task not in ('golden','stagecheck','build','check','guitar','piano','dual','lesson','ensemble'):
+  print('>',name,flush=True)
+  subprocess.run(cmd,cwd=cwd,check=True)
+  return
+ logdir=root/'.local-work'/'checks'
+ logdir.mkdir(exist_ok=True,parents=True)
+ log=logdir/f'{task}-{name}.log'
+ print('>',name,log,flush=True)
+ with log.open('wb') as stream:
+  result=subprocess.run(cmd,cwd=cwd,stdout=stream,stderr=subprocess.STDOUT)
+ if result.returncode:
+  with log.open('rb') as stream:
+   stream.seek(max(0,log.stat().st_size-1200))
+   print(stream.read().decode('utf8',errors='replace'))
+  result.check_returncode()
+ print(name,'OK',flush=True)
 if task=='golden':
  run(audio,'-X','utf8',root/'golden.py')
  run('node','reachcheck.cjs','--golden')
- run('node','coachcheck.cjs')
+ run('node','barcheck.cjs')
+ run('node','notationcheck.cjs')
+ sys.exit()
+if task=='board':
+ source=Path(args.source).resolve(strict=True) if args.source else None
+ if source and source.suffix.lower() not in ('.gp','.gp3','.gp4','.gp5','.gpx','.mid','.midi','.xml','.musicxml','.mxl'):
+  parser.error('board expects a score. Use guitar first for audio/video.')
+ run('node','guitarcheck.cjs',*([source] if source else []))
  sys.exit()
 if task=='stagecheck':
  for cmd in [('auditcheck.cjs',),('bandcheck.cjs',),('guitarcheck.cjs',),('reachcheck.cjs','--lilac')]:

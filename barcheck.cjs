@@ -17,17 +17,36 @@ starts.splice(16,0,{bar:17,t:42.54})
   }
  },zones)
  await p.goto('http://127.0.0.1:48631/')
- const scan=()=>p.evaluate(starts=>{
+ const scan=()=>p.evaluate(({starts,notes})=>{
   const seek=document.querySelector('#seek'),report=[]
   for(const n of starts){
    seek.value=n.t;seek.dispatchEvent(new Event('input'))
    const buttons=[...document.querySelectorAll('#bars button')]
-   const onset=new Map()
-   for(const g of document.querySelectorAll('.movableDegree[data-hand="1"]')){
-    const text=g.querySelector('text'), x=text.getAttribute('x'), y=+text.getAttribute('y')
-    const lower=onset.get(x)
-    if(lower&&(+g.dataset.midi<lower.pitch||y>=lower.y))throw Error('right-hand chord order '+n.bar)
-    onset.set(x,{pitch:+g.dataset.midi,y})
+   // Check both hands against the source: grouping by rendered x alone
+   // would miss a chord that accidentally split across adjacent columns.
+   const bars=new Set(buttons.map(button=>Number(button.dataset.bar)))
+   const onsets=new Map()
+   for(const note of notes){
+    if(!bars.has(note.bar))continue
+    if(!onsets.has(note.t))onsets.set(note.t,[[],[]])
+    onsets.get(note.t)[note.h].push(note.m)
+   }
+   for(const hand of [0,1]){
+    const labels=[...document.querySelectorAll('.movableDegree[data-hand="'+hand+'"]')]
+    let offset=0
+    for(const group of onsets.values()){
+     const pitches=group[hand].sort((a,b)=>a-b)
+     const column=labels.slice(offset,offset+pitches.length)
+     let x,lowerY=Infinity
+     for(const [i,g] of column.entries()){
+      const text=g.querySelector('text'),cx=+text.getAttribute('x'),cy=+text.getAttribute('y')
+      if(i===0)x=cx
+      if(cx!==x||cy>=lowerY||+g.dataset.midi!==pitches[i])throw Error('chord order: hand '+hand+', page at bar '+n.bar)
+      lowerY=cy
+     }
+     offset+=pitches.length
+    }
+    if(offset!==labels.length)throw Error('degree count: hand '+hand+', page at bar '+n.bar)
    }
    const active=document.querySelector('#bars .now')
    const lines=[...document.querySelectorAll('#staff path')].filter(path=>path.getAttribute('d').match(/^M[^ ]+ 150L[^ ]+ 277$/)).slice(1)
@@ -45,7 +64,7 @@ starts.splice(16,0,{bar:17,t:42.54})
    report.push([n.bar,active.querySelector('strong').textContent,active.title.includes('BTC'),cue.textContent])
   }
   return report
- },starts)
+ },{starts,notes})
  const report=await scan()
  assert.equal(report.length,119)
  console.log('listening',report.slice(14,18),'high',report.filter(r=>r[3].includes('高涨')).length)

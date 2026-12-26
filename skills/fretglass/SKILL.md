@@ -1,9 +1,9 @@
 ---
 name: fretglass
-description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴和吉他虚拟手、分轨合奏、乐理与节奏教学，排查琴谱音画同步时使用。
+description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴双手和动态吉他指板、分轨合奏、乐理与节奏教学，排查琴谱音画同步时使用。
 ---
 
-先按曲名、作曲者、剧名多语言检索参考谱，读 references/sources.md。核对谱面而非只看页面调名。把新增有用网站和实际验证范围写回项目及本机同名索引。不要把用户录音上传到搜索站。
+先查同版谱与已有任务，按曲名、作曲者、剧名多语言检索参考谱，读 references/sources.md。核对谱面而非只看页面调名。把新增有用网站和实际验证范围写回项目及本机同名索引。不要把用户录音上传到搜索站。
 项目 D:\项目库\1. Tool\FretGlass。在该目录运行以下固定命令，其他目录用本技能 scripts/run.py 绝对路径。
 - python -X utf8 skills/fretglass/scripts/run.py inspect "音频或视频路径"
 - 同命令把 inspect 换为 piano（ByteDance 钢琴 MIDI）、guitar（Demucs 六轨、Basic Pitch、超过 10 秒时 BTC）、ensemble（完整分轨、两次钢琴对照、练习 MIDI 和证据 JSON）、lesson（Whisper small 本地口播时间轴，可加 --lang ja）。可选 --start 秒 --duration 秒，或给可公开访问的 URL。遇到登录限制请用户给本地文件，不读取 cookies。
@@ -16,5 +16,10 @@ description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴和吉�
 - 现成 MIDI / MusicXML / GP 先导入。纯钢琴用 piano，独奏电吉他用 guitar，配乐或不确定乐器用 ensemble，教学视频先 lesson 加关键帧再针对示范段用 --start 与 --duration。只有相关差异才人工复听。详细步骤看 references/workflows.md。
 - 有参考谱运行 compare 配置.json，铺底分析用 layers 分轨目录。真实入口验证用 stagecheck。优先复用已有输出，尽量只读摘要与冲突小节。没有必要对每帧调用对话模型。
 
+## 电吉他跟练
+- 先读 references/guitar-board.md。只显示固定指板和连续 TAB，不再生成模拟吉他手。琴头左、琴身右、1 弦在上，按音频时间平滑切换逐弦轮廓，准时亮起弦品。下一音用虚线圈。
+- 最短路径为 board 谱子路径。音视频先 guitar 文件 --brief，再 board 生成的 Practice.mid。若同任务有 BTC 识别，会另存携带和弦标记的 Guitar.mid。保留原 MIDI，GP 弦品优先于 MIDI 建议。不要移植其他曲目的调、时间锚或推弦。
+- board 不传谱时验证 Red Swan。改动前端后用 build，再 board、stagecheck --brief，改动时钟或音频另跑 wave。详细日志保留在 .local-work/checks。默认只读摘要和差异。
+
 ## 钢琴练习难点
-每首钢琴曲先读 references/piano-practice.md。用户偏爱《Small Happiness》的对齐，质量优先用 dual 文件路径生成 practice.json，preflight 分手JSON路径输出难点摘要，golden 校验用户认可版本。网页自动预警，重点是双手分工转移、同手旋律与伴奏分层、交替和八度。输出候选并安排三小节练习，不以起音密度断言旋律。
+每首钢琴曲先读 references/piano-practice.md。左右手首调简谱同时发声同列，高音在上，低音在下。固定音用字母。用户偏爱《Small Happiness》的对齐，质量优先用 dual 文件路径生成 practice.json，preflight 分手JSON路径输出难点摘要，golden 校验用户认可版本。网页自动预警，重点是双手分工转移、同手旋律与伴奏分层、交替和八度。输出候选并安排三小节练习，不以起音密度断言旋律。

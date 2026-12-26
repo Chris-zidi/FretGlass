@@ -45,3 +45,6 @@ ui.stage.ondblclick=()=>{if(document.body.classList.contains('show'))leave()}
 // Touch browsers do not reliably fire dblclick; long-press-free double-tap leaves via exitShow.
 ui.exitShow.addEventListener('pointerdown',e=>e.stopPropagation())
 
+
+ui.neck.onclick=()=>{if(!piano)play.click()}
+ui.neck.title='点击指板播放或暂停'

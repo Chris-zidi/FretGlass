@@ -1,58 +1,102 @@
-const fs=require('fs'),{chromium}=require('playwright-core')
-const patch=fs.readFileSync('build.cjs','utf8').split('const {Midi}')[0].replace("outfile:'player.js'","outfile:'.local-work/reach-test.js'")
-const probe=`
-window.testRig=()=>{
- const matrix=()=>[...cam.position.toArray(),...cam.quaternion.toArray()].join()
- const startPose=matrix()
- const fmt=p=>p.toArray().map(x=>+x.toFixed(2))
- console.log('geometry',JSON.stringify(actors[0].chains.map(chain=>chain.map(j=>fmt(j.pos.clone().sub(actors[0].origin))))))
- let worst=0,miss=0,tooLong=0,near=0,cross=0,min=Infinity,maxStep=0,when={},last=[]
- for(let s=frames[0].at;s<end;s+=.05){
-  t=s;index=Math.max(0,frames.findLastIndex(f=>f.at<=s));leftFrame()
-  const pts=[]
-  for(let h=0;h<1;h++){
-   const actor=actors[0],w=actor.wrist.getWorldPosition(v())
-   if(last[h]&&w.distanceTo(last[h])>maxStep){maxStep=w.distanceTo(last[h]);when.step=s}
-   last[h]=w
-   actor.chains.forEach((chain,i)=>{
-    let bones=chain.map(j=>j.b.getWorldPosition(v()))
-    for(let j=2;j<chain.length;j++){
-     const length=bones[j].distanceTo(bones[j-1])/chain[j].pos.distanceTo(chain[j-1].pos)
-     if(length>worst){worst=length;when.stretch=[s,h,i,j]}
-     if(length>1.12)tooLong++
-    }
-    const n=frames[index].ns.find(n=>n.f>0&&n.finger===i&&s<n.e)
-    if(n){
-      const error=v(fx(n.f),sy(n.s)+stretch(n),.56).distanceTo(bones.at(-1))
-      if(error>miss)when.miss=[s,h,i,frames[index].ns.filter(q=>q.h===h&&q.up>s).map(q=>q.m+'#'+q.finger).join(',')]
-      miss=Math.max(miss,error)
-     }
-    for(const other of pts){
-     let dist=other.at(-1).distanceTo(bones.at(-1))
-     if(dist<min){min=dist;when.closest=[s,h,i,pts.indexOf(other)]}
-     if(dist<.58){near++;if(near<9)console.log('geometry near',s,h,i,pts.indexOf(other),fmt(bones.at(-1)),fmt(other.at(-1)))}
-     if(other.slice(2).some(p=>bones.slice(2).some(q=>p.distanceTo(q)<.52))){cross++;if(cross<5)console.log("geometry cross",s,h,i,pts.indexOf(other),JSON.stringify([bones.slice(1).map(fmt),other.slice(1).map(fmt)]))}
-    }
-    pts.push(bones)
-   })
-  }
- }
- if(startPose!==matrix())throw Error("Camera moved during playback")
- return {worst,miss,tooLong,near,cross,min,maxStep,when}
-}
-`
-const proxy={...fs,readFileSync:(n,...a)=>n==='score.js'?fs.readFileSync(n,'utf8')+probe:fs.readFileSync(n,...a)}
-new Function('require',patch)(n=>n==='fs'?proxy:require(n))
-;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path')
+const source=process.argv[2]&&require('./board-midi.cjs')(path.resolve(process.argv[2]))
+const url='http://127.0.0.1:48631/?song=red'
+async function check(){
+ const browser=await chromium.launch({channel:'chrome'})
  try{
- const p=await b.newPage()
- p.on('console',m=>{if(m.text().startsWith('geometry'))console.log(m.text())})
- await p.route('**/player.js',r=>r.fulfill({path:'.local-work/reach-test.js',contentType:'text/javascript'}))
- await p.goto('http://127.0.0.1:48631/')
- await p.click('#red')
- await p.waitForTimeout(300)
- await p.locator('#scene').screenshot({path:'.local-work/guitar.png'})
- console.log(await p.evaluate(()=>testRig()))
- }finally{await b.close()}
-})()
+  const p=await browser.newPage({viewport:{width:1440,height:960}})
+  p.setDefaultTimeout(7000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.goto(url)
+  await p.waitForSelector('#neck [data-fret]')
+  if(source){
+   await p.setInputFiles('#file',source)
+   await p.waitForFunction(n=>document.querySelector('#song').textContent===n,path.basename(source))
+   if(path.basename(source)==='Guitar.mid'&&path.basename(path.dirname(path.dirname(source)))==='boards'){
+    assert.equal(await p.locator('#mode').evaluate(e=>e.selectedIndex),0)
+    await p.locator('#progression button:enabled').filter({hasNotText:'—'}).first().click()
+    assert.match(await p.textContent('#chordSource'),/BTC/)
+    await p.evaluate(()=>{document.querySelector('#seek').value=0;document.querySelector('#seek').oninput()})
+   }
+   if(await p.locator('#mode').evaluate(e=>e.selectedIndex!==0))await p.selectOption('#mode',{index:0})
+   await p.waitForSelector('#neck [data-fret]')
+  }
+  for(const el of ['#scene canvas','#cameras','#stage','#notes'])assert.equal(await p.isVisible(el),false,el)
+  const stats=await p.evaluate(()=>{
+   const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
+   const seek=$('#seek'),count=Number($('#boardCounter').textContent.split('/').at(-1))
+   const frets=()=>all('#neck [data-fret]').map(n=>n.dataset.string+'-'+n.dataset.fret)
+   const svg=$('#neck svg'),anchor=$('#neck text'),pos=new Set(),displays=[],zones=new Set()
+   for(let j=0;j<Math.min(count,2500);j++){
+    if(j)$('#next').click()
+    if(svg!==$('#neck svg'))throw Error('Fingerboard remounted')
+    const r=anchor.getBoundingClientRect()
+    pos.add([r.x,r.y].join())
+    const lights=frets()
+    if(!lights.length)throw Error('No attack at '+seek.value)
+    displays.push(lights)
+    zones.add($('#zone').textContent)
+   }
+   return {count,anchors:pos.size,displays,zones:zones.size}
+  })
+  assert(stats.count>0)
+  assert.equal(stats.anchors,1,'Fret labels moved during playback')
+  const goto=at=>p.evaluate(at=>{
+   const seek=document.querySelector('#seek')
+   seek.value=at;seek.oninput()
+   return document.querySelector('#neck [data-zone]').getAttribute('d')
+  },at)
+  if(!source){
+   const {rows}=require('./lead.json')
+   const bends=new Map([[2.846,2],[8.329,2],[10.537,1],[19.679,2]])
+   assert.deepEqual(stats.displays,rows.map(n=>[n.s+'-'+(n.f-(bends.get(n.t)||0))]))
+   const paths=[]
+   for(let i=0;i<=10;i++)paths.push(await goto(10.212+i*.022))
+   assert.equal(new Set(paths).size,11,'Position snapped during shift')
+   assert.equal(await goto(10.322),paths[5],'Backward seek failed to reproduce in-between pose')
+   await goto(2.846)
+   const position=()=>p.locator('#neck [data-fret]').evaluate(c=>c.parentNode.getAttribute('transform'))
+   const rest=await position()
+   await goto(3.15)
+   assert.notEqual(await position(),rest,'Bend marker stayed fixed')
+   await goto(13.25)
+   assert(await p.isVisible('#neck [data-preview]'))
+   await p.click('#runLoop')
+   await p.waitForFunction(()=>Number(document.querySelector('#seek').value)>11.60)
+   const live=await p.evaluate(()=>[document.querySelector('#speed').value,window.__fretAudio().rate,document.querySelector('#mix').selectedIndex])
+   assert.deepEqual(live,['0.5',.5,0])
+   await goto(15.4)
+   await p.waitForFunction(()=>+document.querySelector('#seek').value<12)
+   await p.click('#neck')
+   const paused=await p.inputValue('#seek')
+   await p.waitForTimeout(130)
+   assert.equal(await p.inputValue('#seek'),paused)
+   await p.click('#clear')
+   await p.click('#progression button:nth-child(4)')
+   assert.equal(await p.textContent('#voicing'),'D♭')
+   await goto(13.25)
+   console.log('Shift 11/11 · bend · seek · Red Swan audio 0.50x · A/B · pause · D♭ OK')
+  }else await goto(0)
+  fs.mkdirSync('.local-work',{recursive:true})
+  const shot='.local-work/board-'+(source?'import':'red')+'.png'
+  await p.screenshot({path:shot})
+  console.log('Fixed board OK',JSON.stringify({groups:stats.count,checked:stats.displays.length,zones:stats.zones,coordinates:stats.anchors,preview:shot}))
+  if(!source){
+   await p.click('#show')
+   await p.waitForSelector('#exitShow')
+   assert(await p.isVisible('#neck svg'))
+   await p.click('#exitShow')
+   await p.click('#love')
+   await p.waitForSelector('#scene canvas')
+   assert.equal(await p.isVisible('#neck'),false)
+   await p.click('#guitar')
+   await goto(2)
+   assert(await p.locator('#neck [data-fret]').count()>1,'GP simultaneous notes')
+  }
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+}
+check().catch(e=>{console.error(e);process.exitCode=1})

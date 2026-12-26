@@ -4,7 +4,12 @@ const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),note=m=>names[m%
 function parse(bytes,name){
  if(/\.midi?$/i.test(name)){
  const mid=new Midi(bytes)
- return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({pedals:midiPedals(k),name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
+ const markers=mid.header.meta.filter(m=>m.type==='marker'&&m.text.startsWith('FG-BTC ')).map(m=>{
+  const [root,quality='']=m.text.slice(7).split(':')
+  const suffix={min:'m',min7:'m7',maj:'',maj7:'maj7',minmaj7:'mMaj7'}[quality]??quality
+  return {at:mid.header.ticksToSeconds(m.ticks),name:root==='N'?'—':root+suffix,caption:'BTC 推测',btc:true}
+ })
+ return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({guitar:k.instrument.family==='guitar',markers,pedals:midiPedals(k),name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
  }
  const score=importer.ScoreLoader.loadScoreFromBytes(bytes)
  let times=[],start=0,bpm=score.tempo||100
@@ -37,7 +42,7 @@ function setup(){
  else ui.stage.prepend(ui.cameras)
  if(recording)ui.mix.hidden=!piano||!!ui.solo.selectedIndex
  routeHands()
- ui.playerView.hidden=ui.resetView.hidden=piano;ui.runLoop.hidden=!red;ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
+ ui.runLoop.hidden=!red;ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
  let ns=track.value==='all'?parts.flatMap((k,i)=>k.notes.map(n=>({...n,h:parts.length===2?1-i:n.h}))):part.notes.map(n=>({...n}))
  if(piano){
   for(const n of ns)n.h??=Number(n.m>=60)
@@ -110,16 +115,21 @@ function setup(){
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
  if(piano){ui.virtual.click();focus=-4;rightX=4}
- ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'固定把位'
+ ui.cameras.hidden=!piano
+ ui.virtual.textContent=piano?'恢复钢琴':'仅看指板'
  if(!piano)planLeft();else analyzeBars()
- resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at);renderAppreciation();learnOnSetup()
+ resetStudy();build();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at);renderAppreciation();learnOnSetup()
 }
-function lesson(f){
- let label=f.hit.find(n=>n.label)?.label
- let pcs=[...new Set(f.ns.map(n=>n.m%12))],found
+function identifyChord(pcs){
+ let found
  for(let root of pcs)for(let [suffix,ints,desc] of [['',[0,4,7],'大三和弦'],['m',[0,3,7],'小三和弦'],['7',[0,4,7,10],'属七和弦'],['maj7',[0,4,7,11],'大七和弦'],['m7',[0,3,7,10],'小七和弦']]){
  if(pcs.length===ints.length&&ints.every(d=>pcs.includes((root+d)%12)))found=[names[root]+suffix,desc+'，从根音起依次是 '+ints.map(d=>names[(root+d)%12]).join(' · ')+'。根音到三音相距 '+ints[1]+' 个半音。']
  }
+ return found
+}
+function lesson(f){
+ let label=f.hit.find(n=>n.label)?.label
+ let pcs=[...new Set(f.ns.map(n=>n.m%12))],found=identifyChord(pcs)
  ui.chord.textContent=label||found?.[0]||pcs.map(p=>names[p]).join(' · ')
  ui.source.textContent=label?'原谱标注':found?'同时发声推测':'当前音组'
  let help=f.ns.length===0?"休止，双手放松。":found?.[1]|| (pcs.length===2?'两音相距 '+Math.abs(f.ns[0].m-f.ns.find(n=>n.m%12!==pcs[0]).m)+' 个半音，先听它们叠在一起的声音。':'先唱出音名，再找到对应位置。')
@@ -129,8 +139,8 @@ function lesson(f){
  const dyadNotes=[1,0].map(h=>({h,ns:f.hit.filter(n=>n.h===h)})).filter(g=>g.ns.length===2).map(g=>handLabel(g.h)+'双音 '+intervalInfo(g.ns[1].m-g.ns[0].m).name)
  if(dyadNotes.length){ui.notes.textContent+='　｜　'+dyadNotes.join(' · ');help='双音音程：'+dyadNotes.join('、')+'。'+help}
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0]?.h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
- }else ui.notes.textContent=f.hit.map(n=>n.s+' 弦 '+n.f+' 品 · '+note(n.m)+(n.bend?.length?(red?' 推弦建议':' 推弦'):'')+' '+(n.f?(fingers[n.finger]||'需横按'):'空弦')).join('　')
- ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 A♯ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 G♯ 回到 G 后如何上行到 A♯。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
+ }
+ ui.info.textContent=red&&!piano?['听 A♭ 下行到 G，手指向琴头移动一品。','从 B♭ 到 C 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 A♭ 回到 G 后如何上行到 B♭。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
  if(red&&f.hit.some(n=>n.review))ui.info.textContent="快段候选 · 伴奏有重叠，请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
 }
 function mute(){for(let o of voices)o.stop();voices=[]}
@@ -145,7 +155,7 @@ function update(force=false){
  ui.pos.textContent='第 '+f.bar+(red?' 句　':' 小节　')+(i+1)+' / '+frames.length
  
  }
- if(current!==key||force){pose(ns);lesson({...f,ns});current=key}
+ if(current!==key||force){if(piano)pose(ns);lesson({...f,ns});current=key}
  if(piano){pianoScore();if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
@@ -219,8 +229,9 @@ ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B
 function tick(now){
  requestAnimationFrame(tick)
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
- if(!piano&&readyHands)leftFrame();syncFilm();presentHands()
- readLevel();r.render(world,cam)
+ syncFilm()
+ if(piano){presentHands();r.render(world,cam)}
+ readLevel()
 }
 function load(bytes,name){
  leaveCourse()
@@ -229,7 +240,7 @@ function load(bytes,name){
  setListening(null);ui.status.textContent='';ui.solo.selectedIndex=0;red=false;recording=false;inC=analysisMode=false;ui.tonic.value='0';ui.mix.hidden=true;parts=input;ui.song.textContent=name
  track.replaceChildren(...parts.map((k,i)=>new Option(k.name,i)))
  if(parts.length>1)track.add(new Option('合并声部','all'))
- mode.selectedIndex=/\.gp[345x]?$/i.test(name)?0:1
+ mode.selectedIndex=/\.gp[345x]?$/i.test(name)||parts.every(k=>k.guitar)?0:1
  if(mode.selectedIndex&&parts.length===2)track.value='all'
  setup()
 }
@@ -297,8 +308,13 @@ ui.bars.onlostpointercapture=e=>{
  if(resume)play.click()
 }
 
-ui.love.click();requestAnimationFrame(tick)
-if(new URLSearchParams(location.search).get('song')==='lilac')ui.lilac.click()
+const entrySong=new URLSearchParams(location.search).get('song')
+if(entrySong==='red')openRed()
+else{
+ ui.love.click()
+ if(entrySong==='lilac')ui.lilac.click()
+}
+requestAnimationFrame(tick)
 
 
 

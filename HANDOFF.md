@@ -1,3 +1,12 @@
+## 2026-12-26 · 最新入口与接手顺序
+
+- 真实目录 D:\项目库\1. Tool\FretGlass。运行中的 48631 可直接刷新，离线时在该目录运行 node server.cjs --open。默认 http://127.0.0.1:48631/ 是 Small Happiness，http://127.0.0.1:48631/?song=red 直达 Red Swan。旧记录里吉他默认启动、3D 吉他、模拟手和跟随镜头的描述已失效。
+- 先读 skills/fretglass/references/guitar-board.md 和 DESIGN-SYSTEM.md 本节。换曲先查同版谱和缓存。已有 GP / MIDI 直接运行 python -X utf8 skills/fretglass/scripts/run.py board 谱路径。音视频需先 guitar 素材路径 --brief，再 board 同任务的 Practice.mid。同目录模型输出齐全时 board-midi.cjs 会另存保留 MIDI 音符及 BTC 候选标记的 Guitar.mid。预览走真实导入，用户可通过“导入谱子”使用该文件。无需逐曲重写界面。
+- 当前分工是 score.js 导入和主时钟，fretting.js 规划整段把位，fretboard.js 绘制固定 SVG 并按时间移动边界，study.js 管和弦、参考指型、下一把、TAB，bends.js 管推弦。只有钢琴进入 hands.js 的模型加载。不要把 Red Swan 专属的音阶、音频、分段和推弦复制到新歌。保留钢琴 MIDI 学习、赏析、等宽小节及现有节奏栏。
+- 修改播放器后 node build.cjs，确认 48631 的 /player.js 对应 player.portable.js，勿提交含本机音频的 player.js 和 player.web.js。依次用 run.py 的 board、stagecheck --brief、golden --brief 检查。时钟变更需再跑 wave。别让多个波形任务同时写同一个测试文件。下一步优先听辨 Red Swan 11.46–15.48 秒和第三、五句重叠处。需要精确选弦时使用原谱或人工校订。
+
+下文为历史记录。
+
 D:\项目库\1. Tool\FretGlass，桌面 FretGlass 透明琴房.lnk 由 Chrome app 打开 index.html。main.js 是 Three.js 场景，score.js 处理导入、时间轴与乐理。npm ci 后 node build.cjs 生成 player.js，保留 Hands.mid 供打包。先 node check.cjs 再打开快捷方式核对。保留本地读谱、原谱和推断区分。待做见 PROGRESS.md。
 
 新版默认入口为 solo.js 的 openRed，依赖本地 red-swan.mp3（未纳入 Git，原 WAV 从 156 秒截 29 秒，192 kbps）。fretting.js 负责把位和连续插值。node build.cjs 后 node look.cjs 查看默认曲目，再 node check.cjs 检查导入。缺少音频可选谱音对照。

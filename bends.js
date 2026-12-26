@@ -14,7 +14,6 @@ function pitchAt(n,sec){
  const [x,y]=a[j-1],[b,c]=a[j]
  return y+(c-y)*(u-x)/(b-x)
 }
-function stretch(n){return n?pitchAt(n,t)*.35*(n.s<4?1:-1):0}
 function drawCurve(g,n,x,y){
  const max=Math.max(...n.bend.map(p=>p[1]))
  if(max<=0)return
@@ -28,18 +27,4 @@ function drawCurve(g,n,x,y){
  g.font='bold 12px "Microsoft YaHei",sans-serif';g.fillStyle='#ffda8b';g.fillText(max===2?'Full':max===1?'½':max/2,a,b-4)
  if(t>=n.t&&t<n.e){g.beginPath();g.arc(x(t),py(pitchAt(n,t)),4,0,Math.PI*2);g.fill()}
  g.restore()
-}
-const wires=[]
-function drawStrings(f){
- for(let s=1;s<=strings;s++){
-  const n=f.ns.find(n=>n.s===s&&n.e>t)
-  const joint=v(n?fx(n.f):0,sy(s)+stretch(n),.21)
-  const points=[v(-22,sy(s),.21),joint,v(28,sy(s),.21)]
-  for(let k=0;k<2;k++){
-   let wire=wires[s][k],dir=points[k+1].clone().sub(points[k])
-   wire.position.lerpVectors(points[k],points[k+1],.5);wire.scale.x=dir.length()
-   wire.rotation.z=Math.atan2(dir.y,dir.x)
-   wire.material.color.setHex(n?0xffd17f:0xd0c3a9)
-  }
- }
 }

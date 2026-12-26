@@ -1,3 +1,3 @@
 interface:
   display_name: "FretGlass 透明琴房"
-  short_description: "检索参考谱，复用本机模型生成分轨、钢琴和吉他练习谱与教学"
+  short_description: "检索参考谱，复用本机模型生成分轨、钢琴双手与吉他动态指板跟练"

@@ -42,7 +42,7 @@ body.show{margin:0;max-width:none;padding:0;overflow:hidden;height:100vh;height:
 #exitShow{display:none}
 body.show #exitShow{display:block;position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:9;background:#0b1620;color:#d9f5ef;border:1px solid #3d5a66;padding:9px 14px;min-height:44px;font-size:15px;box-shadow:0 6px 18px #000a}
 @media(hover:hover){body.show #exitShow:hover{background:#17332f;color:#8ef4db;border-color:#3e8076}}
-.show header,.show nav,.show details,.show #status,.show #stage>.row,.show #timing,.show #progression,.show #notes{display:none!important}
+.show header,.show nav,.show details,.show #status,.show #stage>.row,.show #timing,.show #notes{display:none!important}
 .show #stage{flex:1;min-height:0;cursor:pointer}
 .show #scene,.show #scene canvas,.show #film{height:100%;width:100%}
 .show #lesson{position:relative;padding:0 2vw 1vh;background:#0b0b0d}
@@ -154,40 +154,15 @@ nav .tempo #normalRate{width:4.2em}
 #band,#course{padding:9px 12px;background:#101826;border-top:2px solid #61edd5;line-height:2.4}
 #band a,#course a{color:#63ead6}#pulse{display:inline-block;min-width:12em;text-align:center}
 .show #band,.show #course{display:none}
-body:not(.keys) #stage>#cameras{position:static;padding:6px 12px;background:#101015}
-body:not(.keys) #pos{min-width:12em;font-variant-numeric:tabular-nums}
-#zone{min-width:13em;font-variant-numeric:tabular-nums}
-#neck svg{min-width:0}
 #neck text{font-weight:600}
 #bandHint{min-height:2.4em}
 #band details{margin:0;line-height:1.6}
 #band summary{cursor:pointer;color:#65edd6}
-@media(min-width:950px){
- #study>div:first-child{display:grid;grid-template-columns:14em 16em minmax(12em,1fr) auto;gap:6px}
- #progression{grid-column:1/-1;margin:0}
- #detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-}
-#study #harmony,#study #zone,#study #detail,#study #progression button{line-height:22px;white-space:nowrap}
-#study #grade{min-width:202px}
-@media(max-width:949px){
- #study>div:first-child{display:grid;grid-template-columns:1fr 1fr;gap:4px}
- #study #progression{grid-column:1/-1}
- #study #detail{overflow:hidden;text-overflow:ellipsis}
-}
-@media(max-width:510px){
- #study>div:first-child{grid-template-columns:1fr}
-}
 body:not(.keys) #lesson>.row:has(#chord){display:none}
-#grip{display:grid;grid-template-columns:1fr 2.4fr 2fr 2fr;align-items:center;gap:12px;background:#0b191c;border-block:1px solid #214144;padding:4px 14px;margin-bottom:5px;font-variant-numeric:tabular-nums}
 #grip span,#grip b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#grip span{font-size:13px;color:#a6bdbc}
-#grip b{font-size:clamp(14px,1.35vw,21px);color:#ffda90;margin-top:4px}
-#grip #voicing{font-size:24px;color:white}
+#grip #voicing{color:white}
+#grip #interval{color:#ffda90}
 #grip #shiftCue{color:#76ead4}
-#diagram{height:96px}
-#grip>div{min-width:0}
-.show #diagram{height:11vh}
-@media(max-width:760px){#grip{grid-template-columns:1fr 1.4fr;gap:4px;padding:4px}#grip span{font-size:11px}}
 #pedalLane{display:block;width:100%;height:23px;background:#091321}
 .tempo #speed{width:clamp(95px,11vw,200px);min-width:0;flex:none;accent-color:#68e3d1;cursor:pointer}
 .tempo #normalRate{width:5em;font-variant-numeric:tabular-nums;color:#92eee1;background:transparent;border:0}
@@ -312,3 +287,79 @@ body:not(.show){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 @media(hover:hover){.apprTag.apprJump:hover{background:#8ff3df;border-color:#8ff3df;color:#06231d}.apprTag.apprJump:hover span{color:#052a22}}
 .apprMore{font-size:11px;color:#7f938b}
 @media(max-width:760px){#appreciation{max-height:min(62vh,600px)}#apprCards{grid-template-columns:1fr}}
+
+/* Guitar practice. The fretboard is the stage, except for user-supplied film. */
+body:not(.keys) #scene,body:not(.keys) #stage:has(#film[hidden]),body:not(.keys) #notes,.guitar #info{display:none!important}
+#lesson.guitar{background:#0a171b;padding:0 14px 10px;font-variant-numeric:tabular-nums}
+#study #grip{display:grid;grid-template-columns:1.1fr 1.2fr 1fr 1fr;gap:0;align-items:center;height:auto;padding:8px 0;margin:0;border:0;background:none}
+#grip>div{padding-inline:clamp(10px,2vw,30px);min-width:0}
+#grip>div+div{border-left:1px solid #294246}
+#grip #chordRead{padding-left:6px}
+#grip span,#grip #detail,#grip #destination{color:#a2bcbd;font-size:13px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#grip #chordLine{display:flex;gap:14px;align-items:center}
+#grip #voicing{font-size:clamp(29px,3vw,42px);line-height:1.34;margin:0;flex:none;max-width:100%}
+#grip #harmony{white-space:nowrap;color:#c3d8d5;font-size:clamp(14px,1.3vw,20px);overflow:hidden;border:none;padding:0;order:0;text-overflow:ellipsis}
+#study #grade{min-width:0;gap:4px}
+#grade i:not(.lit){border-color:#496061;color:#adc3c1}
+#study #grade i{width:21px;line-height:19px;font-size:12px}
+#grip #interval,#grip #shiftCue{margin:5px 0;line-height:1.4;font-size:clamp(16px,1.7vw,25px)}
+#grip #diagram{height:clamp(66px,6.3vw,88px)}
+#study #progression{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:0}
+#study #progression button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;background:#102226;color:#d0e1dd;border-radius:4px 4px 0 0;border-bottom:2px solid #30454a;min-width:0;line-height:19px;padding:4px 0 5px;font-size:18px;font-weight:bold}
+#study #progression span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;color:#91aeb0;font-size:12px;line-height:16px;font-weight:400}
+#study #progression button.on{background:linear-gradient(#ffd37506,#ffd37518);color:#ffda86}
+#study #progression button.on span{color:inherit}
+#study #progression button.on:after{content:"";position:absolute;left:0;bottom:0;width:var(--played);height:3px;background:#ffd375;box-shadow:0 0 8px #ffd37570}
+#study #progression button:disabled{opacity:.58;cursor:default}
+@media(hover:hover){#study #progression button:enabled:hover{background:#213536;color:#ffe2a2}}
+#boardLine{display:flex;align-items:center;gap:14px;padding:10px 2px 2px;line-height:22px}
+#neckKey .previewDot{border:1.5px dashed #ffdb90}
+#study #zone{white-space:nowrap;min-width:10em;text-align:center;font-size:15px;line-height:20px;padding:4px 10px}
+#boardCounter{white-space:nowrap;font-size:13px;color:#91b3b2;margin-left:auto}
+#phraseTip{font-size:14px;color:#deecea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#study #neck{max-width:none;cursor:pointer;overflow:hidden}
+#study #neck svg{width:100%;min-width:0;height:auto;max-height:none;display:block;user-select:none}
+#study #neckKey{min-height:36px;border-bottom:1px solid #294246;gap:5px clamp(8px,1.6vw,30px);padding:7px 2px;color:#adc3c1}
+#neckKey span{color:inherit}
+#neckKey .played{background:#ffd375;box-shadow:0 0 8px #ffd37570}
+#neckKey .tonicDot{background:#60e5cf}
+#neckKey .mutedDot{background:#345150}
+#neckKey #playedName{color:#ffd375;min-width:1.8em}
+#rootName{min-width:1.6em}
+#toneNames{min-width:3em}
+@media(max-width:970px){#study #neckKey{font-size:12px;gap:4px 10px}}
+#lesson.guitar #roll{background:#0a171b;margin:8px 0 0}
+#lesson.guitar #motifs{background:#0f2226;border-color:#274043}
+body.show:not(.keys){overflow:auto;background:#0a171b}
+body.show #lesson.guitar{flex:auto;padding:8px 2vw}
+body.show .guitar #grip{padding-right:96px}
+body.show .guitar #roll{height:clamp(170px,26vh,320px)!important}
+@media(min-width:970px) and (max-height:890px){
+ #lesson.guitar #roll{height:clamp(176px,23vh,210px)!important;margin-top:2px}
+ #grip #diagram{height:68px}
+ #study #grip{padding-block:4px}
+ #boardLine{padding-top:5px}
+}
+body.show:not(.keys) #stage:has(#film:not([hidden])){flex:none;height:30vh}
+@media(max-width:970px){
+ #grip>div{padding-inline:10px}
+ #grip #chordLine{gap:7px}
+ #study #grade i{width:17px;line-height:15px;font-size:11px}
+ #study #grip{grid-template-columns:1fr 1fr 1fr 1fr}
+ #grip #detail,#grip #destination{font-size:12px}
+ #boardLine{gap:8px}
+ #phraseTip{font-size:13px}
+}
+@media(max-width:760px){
+ #lesson.guitar{padding:0 6px}
+ #study #grip{grid-template-columns:1fr 1fr;row-gap:9px}
+ #study #grip>div:nth-child(3){border:0;padding-left:6px}
+ #study #detail{display:block}
+ #grip #interval,#grip #shiftCue{margin:0}
+ #study #progression{gap:2px}
+ #study #progression button{font-size:15px}
+ #boardLine{flex-wrap:wrap;row-gap:2px}
+ #phraseTip{order:1;flex:0 0 100%}
+ #study #neckKey{font-size:11px}
+ body.show .guitar #grip{padding:44px 0 4px}
+}

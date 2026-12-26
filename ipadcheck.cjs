@@ -239,22 +239,30 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   assert.equal(await p.evaluate(()=>window.__fretLearn().on),false,'退出学习模式失败')
   assert.deepEqual(errors,[],'交互过程页面报错')
   console.log('[touch] 适配 iPad 10.9 竖屏：播放/暂停、调速、切调、分手试听、键色、拖滑块、点选与拖选小节、点谱面、全屏回退全部通过')
-  // Guitar mode: layout audit plus the same stage lock check.
+  // Guitar gestures must not pan the fret numbers or reveal the legacy 3D stage.
   await tap('#guitar');await p.waitForTimeout(1300)
   const ga=await auditLayout(p)
   if(ga.small.length)console.log('  吉他小块:',ga.small)
   if(ga.covered.length)console.log('  吉他被遮挡:',ga.covered)
   assert.deepEqual(ga.small,[],'吉他模式存在小于 40px 的触控目标')
   assert.deepEqual(ga.covered,[],'吉他模式存在被遮挡的控件')
-  const g0=await cam()
-  await p.locator('#scene').scrollIntoViewIfNeeded()
-  const cv2=await p.locator('#scene canvas').boundingBox(),mx=cv2.x+cv2.width/2,my=cv2.y+cv2.height/2
+  const neck=p.locator('#neck svg')
+  await neck.waitFor({state:'visible'})
+  for(const sel of ['#scene canvas','#playerView','#resetView'])assert.equal(await p.locator(sel).isVisible(),false,'吉他仍显示旧舞台 '+sel)
+  await neck.scrollIntoViewIfNeeded()
+  const fretXs=()=>neck.evaluate(svg=>[...svg.querySelectorAll('text')]
+   .filter(t=>/^\d+$/.test(t.textContent.trim()))
+   .map(t=>[t.textContent.trim(),Math.round(t.getBoundingClientRect().x*10)]))
+  const g0=await fretXs()
+  assert(g0.length>=6,'指板未显示品号')
+  const cv2=await neck.boundingBox(),mx=cv2.x+cv2.width/2,my=cv2.y+cv2.height/2
   await touchDrag(cdp,{x:mx-90,y:my},{x:mx+40,y:my+10},6)
+  assert.deepEqual(await fretXs(),g0,'拖动指板后品号横坐标发生漂移')
   await pinch(cdp,mx,my,40,140,8)
   await p.waitForTimeout(350)
-  assert.equal(await cam(),g0,'拖动或捏合吉他模型后视角发生漂移')
+  assert.deepEqual(await fretXs(),g0,'捏合指板后品号横坐标发生漂移')
   assert.deepEqual(errors,[],'吉他触控过程页面报错')
-  console.log('[touch] 吉他：单指拖动与双指捏合均不再移动镜头')
+  console.log('[touch] 吉他：旧舞台隐藏，单指拖动和双指捏合后品号横坐标保持固定')
   await ctx.close()
   // Other built-in content at tablet width: layout audit only.
   for(const [id,ready,label] of [['lilac','#band:not([hidden])','Lilac 合奏'],['firstLove','#course:not([hidden])','First Love 教学'],['red','#timing','Red Swan']]){
