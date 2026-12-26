@@ -43,7 +43,7 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
     }
     geo.setAttribute('fingerCover',new T.BufferAttribute(cover,1))
    }
-   material.color.setHex(0xbcdcff)
+   material.color.setHex(0xd6e1f2)
    material.clearcoat=.03
    material.roughness=.72
    material.onBeforeCompile=shader=>{
@@ -54,11 +54,11 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
      handHeight=(modelMatrix*vec4(transformed,1.)).z;`)
     shader.fragmentShader='varying float fingerMask; varying float handHeight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
      float facing=clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);
-     float rim=pow(1.-facing,3.);
+     float rim=pow(1.-facing,2.3);
      float arch=smoothstep(.65,2.95,handHeight);
-     vec3 tint=mix(vec3(.52,.63,.81),vec3(.95,1.,1.06),arch);
-     outgoingLight=outgoingLight*tint+rim*vec3(.20,.31,.40);
-     diffuseColor.a=.64+.16*smoothstep(.0,.92,fingerMask)+.11*rim+.045*arch;
+     vec3 tint=mix(vec3(.66,.75,.88),vec3(.85,.93,1.),arch);
+     outgoingLight=outgoingLight*tint+rim*vec3(.45,.65,.82);
+     diffuseColor.a=.445+.095*smoothstep(.0,.92,fingerMask)+.32*rim+.025*arch;
      #include <opaque_fragment>`)
    }
   }

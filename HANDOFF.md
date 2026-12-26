@@ -50,3 +50,5 @@ D:\项目库\1. Tool\FretGlass，node build.cjs 后 node server.cjs --open，htt
 以本条为准。原手型标签 fretglass-piano-hands-v1 指向 c10a894（含旧 EQ，回看手型请仅对比 hands.js、motion.js、geometry.js）。新版本删除 EQ，solo.js 直接播放录音分轨，默认强分离。node blendcheck.cjs 验证无滤波及踏板和模进。再跑 node handaudio.cjs 和加 --clean 的版本、golden、node reachcheck.cjs --lilac。
 
 当前钢琴使用 hands.js 冰蓝材质，按骨骼权重增强指尖遮盖。原暖灰版本 3f47fbe。motion.js planMotion 计算整曲左右手和双手音区，main.js camera 设固定取景。先跑 node colorcheck.cjs 检查琴键与镜头。
+
+钢琴透明材质参考初版 4ad9bed，保留 hands.js 深度预绘制与指骨权重。先跑 node colorcheck.cjs，检查 Small Happiness 22.45、32.7、108.18 秒黑键和指节。
