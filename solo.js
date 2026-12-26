@@ -13,6 +13,7 @@ function musicAudio(src){
 let backing=musicAudio('red-swan.mp3')
 let red=false
 let recording=false
+let recordingSong='small'   // 'small' (Small Happiness) or 'first' (First Love 弹唱); recording path for hands/audio
 let heardHand=null,priorMix=0
 const isolation=document.getElementById('isolation')
 let pitchMode=false
@@ -61,7 +62,7 @@ function routeHands(){
  isolation.hidden=!supported||h===null
  const titles=pitch?(compactLabels?['全音区','低音','高音']:['听全音区','只听低音','只听高音']):(compactLabels?['双手','左手','右手']:['听双手','只听左手','只听右手'])
  Array.from(ui.listenHands.children).forEach((button,i)=>button.textContent=titles[i])
- const stemId=side=>(recording?'small':'lilac')+'/'+(pitch?['low','high']:['left','right'])[side]+isolation.value+(inC?'-c':'')
+ const stemId=side=>(recording?recordingSong:'lilac')+'/'+(pitch?['low','high']:['left','right'])[side]+isolation.value+(inC?'-c':'')
  const id=supported&&h!==null?stemId(h):null
  ui.layer.disabled=!!id
  ui.handSource.textContent=''
@@ -80,9 +81,9 @@ function routeHands(){
  else if(h!==null)ui.handSource.textContent='无原录音 · 钢琴采样'
 }
 const original=()=>handTrack|| (ensemble?ensembleAudio():red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0)
-function selectAudio(isPiano){
+function selectAudio(isPiano,song='small'){
  setListening(null)
- recording=isPiano
+ recording=isPiano;recordingSong=song
  ui.mix.options[0].text='原声'
  backing.pause()
  ui.mix.selectedIndex=0

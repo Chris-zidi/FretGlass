@@ -17,7 +17,7 @@ function midiPedals(track){
 }
 function configurePedals(selected){
  const inferred=recording||ensemble
- const raw=recording?pedalData.small:ensemble?pedalData.lilac:selected.flatMap(k=>k?.pedals||[])
+ const raw=recording?(recordingSong==='first'?(pedalData.first||[]):pedalData.small):ensemble?pedalData.lilac:selected.flatMap(k=>k?.pedals||[])
  spans=[]
  for(const [a,stop] of [...raw].sort((x,y)=>x[0]-y[0])){
   const b=Math.min(stop,end)

@@ -1,16 +1,21 @@
-const originalKey=()=>recording?10:Number(ui.tonic.value)
+let keyModules=[]   // recording songs with a modulation: [[seconds, original key pc], ...]
+const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
+const originalKey=()=>originalKeyAt(0)
+const baseKeyAt=t=>recording?originalKeyAt(t):Number(ui.tonic.value)
 let inC=false,analysisMode=false
-const tonic=()=>inC?0:originalKey()
-const shift=()=>inC?(originalKey()<=6?-originalKey():12-originalKey()):0
+const tonicAt=t=>inC?0:baseKeyAt(t)
+const tonic=()=>tonicAt(t)
+const shiftAt=t=>{if(!inC)return 0;const k=baseKeyAt(t);return k<=6?-k:12-k}
+const shift=()=>shiftAt(t)
 const degrees=['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7']
-function roman(root,suffix){
- const d=(root-tonic()+12)%12
+function roman(root,suffix,key=tonic()){
+ const d=(root-key+12)%12
  let base=['I','♭II','II','♭III','III','IV','♭V','V','♭VI','VI','♭VII','VII'][d]
- if(['m','m7','dim','dim7','m7♭5'].includes(suffix))base=base.toLowerCase()
+ if(/^m(?!aj)/.test(suffix)||['dim','dim7','m7♭5'].includes(suffix))base=base.toLowerCase()
  return base+({m:'',m7:'7',dim:'°',dim7:'°7','m7♭5':'ø7'}[suffix]??suffix)
 }
 function functionHint(b){
- const d=(b.root-tonic()+12)%12
+ const d=(b.root-tonicAt(b.at??t)+12)%12
  if(d===8&&b.suffix==='')return '♭VI 可视为从同主音小调借来，听它回到 I 时的色彩变化。'
  if(d===0&&b.suffix==='')return '主和弦，试着听旋律落回 1 时的稳定感。'
  if(d===7&&['','7'].includes(b.suffix))return '属和弦，留意 7 向 1 解决的倾向。'
@@ -22,7 +27,7 @@ function keyUI(){
  if(analysisMode)ui.keyTools.after(ui.barTheory)
  else ui.practice.after(ui.barTheory)
  ui.tonic.hidden=recording
- ui.homeKey.textContent='原调 · '+flat[originalKey()]
+ ui.homeKey.textContent='原调 · '+(recording&&recordingSong==='first'&&keyModules.length?'F♯ → G':flat[originalKey()])
  ui.keyName.textContent='1 = '+flat[tonic()]+(shift()?'　'+(shift()>0?'升':'降')+Math.abs(shift())+' 个半音':'')
  ui.homeKey.setAttribute('aria-pressed',!inC)
  ui.cKey.setAttribute('aria-pressed',inC)
@@ -41,7 +46,9 @@ function switchKey(next){
  if(state.running)play.click()
 }
 function pianoRecording(){
- const audio=new Audio(inC?(window.localPianoC||'.local-work/piano-c.mp3'):(window.localPiano||'.local-work/piano.mp3'))
+ const first=recordingSong==='first',base=first?'.local-work/first/':'.local-work/'
+ const src=first?(inC?base+'piano-c.mp3':base+'piano.mp3'):(inC?(window.localPianoC||base+'piano-c.mp3'):(window.localPiano||base+'piano.mp3'))
+ const audio=new Audio(src)
  audio.preservesPitch=true
  if('webkitPreservesPitch' in audio)audio.webkitPreservesPitch=true
  return audio
