@@ -22,7 +22,7 @@ function pianoScore(){
   scoreWidth=W;pageFrames=rows;firstFrame=page[0].first
   noteHeads.clear();pageKey=key;barStrip(page,barWidth,W)
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -46 '+W+' 406" preserveAspectRatio="none" fill="#f2f4ff">'
-  const text=(x,y,s,fs=15,col='#ecedf7',font='system-ui')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
+  const text=(x,y,s,fs=15,col='#ecedf7',font='Microsoft YaHei,sans-serif')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
   const headShift=46
   text(39,19-headShift,'1 = '+flat[tonic()],13);text(39,44-headShift,'右手音名',13);text(39,92-headShift,'左手音名',13)

@@ -27,9 +27,9 @@ function renderAppreciation(){
  const box=ui.appreciation
  if(!box)return
  const wrap=ui.apprCards
- if(!piano||!barOrder.length||!frames.length){box.hidden=true;return}
+ if(!piano||!barOrder.length||!frames.length){box.hidden=true;collapseApprSheet();return}
  const attacks=frames.filter(f=>f.hit.length)
- if(!attacks.length){box.hidden=true;return}
+ if(!attacks.length){box.hidden=true;collapseApprSheet();return}
  box.hidden=false
  const totalNotes=attacks.reduce((a,f)=>a+f.hit.length,0)
  const barsN=barOrder.length
@@ -179,20 +179,143 @@ function renderAppreciation(){
  ].filter(Boolean).map(t=>`<span>${t}</span>`).join('')
 }
 
+// ---------- 全曲赏析：底部上拉卡片 ----------
+const apprEl=ui.appreciation,apprToggle=ui.apprToggle,apprChev=ui.apprChev,APPR_PEEK=54
+let apprOpen=false,apprDrag=null
+function apprSheetTop(){
+ if(!apprEl||apprEl.hidden)return innerHeight
+ const peek=apprOpen?Math.min(apprEl.offsetHeight||0,innerHeight):APPR_PEEK
+ return innerHeight-peek
+}
+// Scroll so the 3D keyboard sits in the area above the sheet, still touchable.
+function revealStage(){
+ if(!piano)return
+ requestAnimationFrame(()=>{
+  const stageEl=document.getElementById('stage'),sceneEl=document.getElementById('scene')
+  if(!stageEl||!sceneEl||stageEl.hidden)return
+  const limit=Math.max(180,apprSheetTop()-6)
+  const scene=sceneEl.getBoundingClientRect()
+  if(scene.top>=6&&scene.bottom<=limit)return
+  const stage=stageEl.getBoundingClientRect()
+  const anchor=stage.height>8&&stage.height<=limit-12?stage:scene
+  scrollTo({top:Math.max(0,scrollY+anchor.top-Math.max(8,(limit-anchor.height)/2)),behavior:'smooth'})
+ })
+}
+function collapseApprSheet(){
+ apprOpen=false
+ apprEl?.classList.remove('open','dragging')
+ if(apprEl)apprEl.style.transform=''
+ apprToggle?.setAttribute('aria-expanded','false')
+ if(apprChev)apprChev.textContent='上拉展开'
+}
+function setApprOpen(open){
+ if(!apprEl||apprEl.hidden)return
+ apprOpen=!!open
+ apprEl.classList.toggle('open',apprOpen)
+ apprEl.classList.remove('dragging')
+ apprEl.style.transform=''
+ apprToggle?.setAttribute('aria-expanded',String(apprOpen))
+ if(apprChev)apprChev.textContent=apprOpen?'下拉收起':'上拉展开'
+ if(apprOpen)revealStage()
+}
+if(apprToggle){
+ const apprReady=()=>apprEl&&!apprEl.hidden
+ apprToggle.addEventListener('pointerdown',e=>{
+  if(!apprReady()||(e.pointerType==='mouse'&&e.button!==0))return
+  const max=Math.max(0,apprEl.offsetHeight-APPR_PEEK)
+  apprDrag={id:e.pointerId,y0:e.clientY,dy:0,moved:false,max,base:apprOpen?0:max}
+  try{apprToggle.setPointerCapture(e.pointerId)}catch{}
+  apprEl.classList.add('dragging')
+ })
+ apprToggle.addEventListener('pointermove',e=>{
+  if(!apprDrag||e.pointerId!==apprDrag.id)return
+  const dy=e.clientY-apprDrag.y0
+  if(!apprDrag.moved&&Math.abs(dy)>5)apprDrag.moved=true
+  if(!apprDrag.moved)return
+  apprDrag.dy=dy
+  const ty=Math.min(apprDrag.max,Math.max(0,apprDrag.base+dy))
+  apprEl.style.transform='translateY('+ty+'px)'
+ })
+ const finishDrag=e=>{
+  if(!apprDrag||e.pointerId!==apprDrag.id)return
+  const d=apprDrag;apprDrag=null
+  apprEl.classList.remove('dragging');apprEl.style.transform=''
+  if(!d.moved){setApprOpen(!apprOpen);return}
+  if(apprOpen){if(d.dy>48)setApprOpen(false)}
+  else if(d.dy<-36)setApprOpen(true)
+ }
+ apprToggle.addEventListener('pointerup',finishDrag)
+ apprToggle.addEventListener('pointercancel',finishDrag)
+ // Keyboard activation (Enter / Space) produces a click with detail 0; pointer taps are handled on pointerup.
+ apprToggle.addEventListener('click',e=>{if(e.detail===0&&apprReady())setApprOpen(!apprOpen)})
+ apprEl.addEventListener('transitionend',e=>{if(e.target===apprEl&&apprOpen)revealStage()})
+}
+
 // ---------- 学习模式（MIDI / 点按琴键） ----------
-const learn={on:false,steps:[],pos:0,got:new Set(),mistakes:0,correct:0,skipped:0,finished:false,syncing:false}
+const LEARN_LIVE_MIN=260
+const LEARN_GREEN=0x1c9c55,LEARN_GREEN_GLOW=0x2bd178,LEARN_GOLD_GLOW=0xb37a16,LEARN_RED=0xc62828,LEARN_RED_GLOW=0xef4444
+const learn={on:false,steps:[],pos:0,got:new Set(),live:new Map(),mistakes:0,correct:0,skipped:0,finished:false,syncing:false}
 let learnTimer=0,midiAccess=null,midiRequested=false
 function clearLearnKeys(){
- for(const k of Object.values(keys))if(k.material&&k.material.emissive)k.material.emissive.setHex(0)
+ for(const k of Object.values(keys))if(k.material&&k.material.emissive){
+  k.material.emissive.setHex(0);k.material.emissiveIntensity=1
+  if(k.material.color&&k.userData?.rest)k.material.color.copy(k.userData.rest)
+ }
 }
+function tintLearnKey(k,color,glow,intensity){
+ k.material.color.setHex(color);k.material.emissive.setHex(glow);k.material.emissiveIntensity=intensity
+}
+// Target keys: amber = still to play, green = already played correctly.
+// Live physical keys: green while a correct note is held, red while a wrong note is held.
 function paintLearnKeys(f){
  clearLearnKeys()
- if(!learn.on||learn.finished||!f)return
- for(const n of f.hit){
-  const k=keys[n.m];if(!k?.material?.emissive)continue
-  k.material.emissive.setHex(learn.got.has(n.m)?0x1f8a57:0xb37a16)
-  k.material.emissiveIntensity=1
+ if(!learn.on)return
+ const target=new Set((f?.hit||[]).map(n=>n.m))
+ for(const m of target){
+  const k=keys[m];if(!k?.material?.emissive)continue
+  if(learn.got.has(m))tintLearnKey(k,LEARN_GREEN,LEARN_GREEN_GLOW,.9)
+  else{k.material.emissive.setHex(LEARN_GOLD_GLOW);k.material.emissiveIntensity=1}
  }
+ for(const [m,e] of learn.live){
+  if(target.has(m))continue
+  const k=keys[m];if(!k?.material?.emissive)continue
+  if(e.state==='bad')tintLearnKey(k,LEARN_RED,LEARN_RED_GLOW,.95)
+  else tintLearnKey(k,LEARN_GREEN,LEARN_GREEN_GLOW,.9)
+ }
+}
+function repaintLearn(){
+ const fi=learn.steps[learn.pos]
+ paintLearnKeys(learn.on&&!learn.finished&&fi!==undefined?frames[fi]:null)
+}
+function clearLearnLive(){
+ for(const e of learn.live.values())if(e.timer)clearTimeout(e.timer)
+ learn.live.clear()
+}
+function setLearnLive(midi,state){
+ const prev=learn.live.get(midi)
+ if(prev?.timer)clearTimeout(prev.timer)
+ learn.live.set(midi,{state,at:performance.now()})
+}
+function dropLearnLive(midi,entry){
+ if(learn.live.get(midi)!==entry)return
+ learn.live.delete(midi)
+ repaintLearn()
+}
+// Keep the pressed key visible for at least LEARN_LIVE_MIN so quick taps still flash green/red.
+function learnRelease(midi){
+ const e=learn.live.get(midi);if(!e)return
+ const wait=LEARN_LIVE_MIN-(performance.now()-e.at)
+ if(wait>0){
+  if(e.timer)clearTimeout(e.timer)
+  e.timer=setTimeout(()=>dropLearnLive(midi,e),wait)
+  return
+ }
+ dropLearnLive(midi,e)
+}
+function learnTapRelease(midi){
+ const e=learn.live.get(midi);if(!e)return
+ if(e.timer)clearTimeout(e.timer)
+ e.timer=setTimeout(()=>dropLearnLive(midi,e),LEARN_LIVE_MIN)
 }
 function learnAccuracy(){
  const attempts=learn.correct+learn.mistakes
@@ -226,7 +349,8 @@ function bindMidiInputs(){
   input.onmidimessage=e=>{
    const d=e.data;if(!d||d.length<2)return
    const cmd=d[0]&0xF0
-   if(cmd===0x90&&(d[2]??0)>0)learnInput(d[1],d[2])
+   if(cmd===0x80||(cmd===0x90&&(d[2]??0)===0))learnRelease(d[1])
+   else if(cmd===0x90)learnInput(d[1],d[2])
   }
   names.push(input.name||'MIDI 输入')
  }
@@ -272,7 +396,7 @@ function learnShowStep(msg='',tone=''){
 }
 function learnFinish(){
  learn.finished=true;learn.pos=learn.steps.length
- clearLearnKeys()
+ clearLearnLive();clearLearnKeys()
  ui.learnProgress.textContent='已完成'
  ui.learnTarget.innerHTML='<b>🎉 全曲完成</b><small class="learnInterval">可以点“重来”再练一遍</small>'
  ui.learnChips.innerHTML=''
@@ -285,6 +409,8 @@ function learnEnter(){
  learn.steps=learnSteps()
  if(!learn.steps.length)return
  stop()
+ clearLearnLive()
+ if(apprOpen)setApprOpen(false)
  learn.on=true;learn.finished=false;learn.mistakes=0;learn.correct=0;learn.skipped=0
  learn.pos=nearestStep(Math.max(0,index))
  document.body.classList.add('learning')
@@ -299,7 +425,7 @@ function learnExit(){
  document.body.classList.remove('learning')
  ui.learnPanel.hidden=true
  ui.learnToggle.setAttribute('aria-pressed','false');ui.learnToggle.textContent='学习模式'
- clearLearnKeys()
+ clearLearnLive();clearLearnKeys()
 }
 function learnRestart(){
  if(!learn.on)return
@@ -311,7 +437,7 @@ function learnRestart(){
   p=learn.steps.findIndex(i=>frames[i].bar===bar)
   if(p<0)p=0
  }
- learn.pos=p;learn.got.clear();learn.finished=false;learn.mistakes=0;learn.correct=0;learn.skipped=0
+ learn.pos=p;learn.got.clear();clearLearnLive();learn.finished=false;learn.mistakes=0;learn.correct=0;learn.skipped=0
  learnShowStep('已重来','')
 }
 function learnSkip(){
@@ -330,13 +456,15 @@ function learnInput(midi,velocity=80){
  if(!learn.on||learn.finished)return false
  const fi=learn.steps[learn.pos];if(fi===undefined)return false
  const f=frames[fi],target=f.hit.find(n=>n.m===midi)
+ setLearnLive(midi,target?'ok':'bad')
  if(!target){
   learn.mistakes++
+  paintLearnKeys(f)
   renderLearnPrompt(f,`✘ 弹到 ${noteLabel(midi)}，这一步应弹 ${f.hit.map(noteLabel).join(' + ')}`,'bad')
   updateLearnScore()
   return false
  }
- if(learn.got.has(midi))return true
+ if(learn.got.has(midi)){paintLearnKeys(f);return true}
  learn.got.add(midi);learn.correct++
  paintLearnKeys(f)
  const left=f.hit.filter(n=>!learn.got.has(n.m))
@@ -380,6 +508,7 @@ ui.appreciation?.addEventListener('click',e=>{
  const btn=e.target.closest('.apprJump');if(!btn)return
  const bar=barMap.get(+btn.dataset.bar);if(!bar)return
  jump(bar.at)
+ revealStage()
 })
 // 触屏 / 无 MIDI 键盘时的备用输入：直接点按画面中的钢琴键
 const learnRay=new T.Raycaster(),learnPointer=new T.Vector2()
@@ -392,13 +521,15 @@ if(r?.domElement)r.domElement.addEventListener('pointerdown',e=>{
  const hit=learnRay.intersectObjects(Object.values(keys),false)[0]
  if(!hit)return
  const entry=Object.entries(keys).find(([,mesh])=>mesh===hit.object)
- if(entry)learnInput(+entry[0],80)
+ if(entry){const m=+entry[0];learnInput(m,80);learnTapRelease(m)}
 })
 // 桌面调试 / 自动化测试接口
 window.__fretLearn=()=>({
  on:learn.on,pos:learn.pos,total:learn.steps.length,finished:learn.finished,
  frame:learn.steps[learn.pos]??null,required:(learn.steps[learn.pos]!==undefined?frames[learn.steps[learn.pos]].hit.map(n=>n.m):[]),
  got:[...learn.got],mistakes:learn.mistakes,correct:learn.correct,skipped:learn.skipped,accuracy:learnAccuracy(),glow:Object.entries(keys).filter(([,k])=>k.material?.emissive?.getHex()).map(([m])=>+m),
+ live:Object.fromEntries([...learn.live].map(([m,e])=>[m,e.state])),
+ tones:Object.fromEntries(Object.entries(keys).filter(([,k])=>k.material?.emissive?.getHex()).map(([m,k])=>[m,{glow:k.material.emissive.getHex(),color:k.material.color.getHex()}])),
  midi:ui.learnMidi.textContent,panelHidden:ui.learnPanel.hidden
 })
 window.__fretLearnInput=(m,v)=>learnInput(m,v)

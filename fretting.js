@@ -146,7 +146,7 @@ function fretLabel(i){
  const canvas=document.createElement('canvas')
  canvas.width=384;canvas.height=192
  const c=canvas.getContext('2d')
- c.scale(3,3);c.fillStyle='#eaf5ff';c.font='bold 49px Arial';c.textAlign='center';c.fillText(i,64,49)
+ c.scale(3,3);c.fillStyle='#eaf5ff';c.font='bold 49px "Microsoft YaHei",sans-serif';c.textAlign='center';c.fillText(i,64,49)
  const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),transparent:true}))
  tag.position.set(fx(i),strings*.31+.67,0);tag.scale.set(1.65,.825,1);base.add(tag)
 }

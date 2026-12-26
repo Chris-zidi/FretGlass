@@ -25,7 +25,7 @@ function drawCurve(g,n,x,y){
  g.stroke()
  const u=n.bend.find(p=>p[1]===max)[0],a=px(u),b=py(max)
  g.beginPath();g.moveTo(a-6,b+4);g.lineTo(a,b);g.lineTo(a-1,b+7);g.stroke()
- g.font='bold 12px system-ui';g.fillStyle='#ffda8b';g.fillText(max===2?'Full':max===1?'½':max/2,a,b-4)
+ g.font='bold 12px "Microsoft YaHei",sans-serif';g.fillStyle='#ffda8b';g.fillText(max===2?'Full':max===1?'½':max/2,a,b-4)
  if(t>=n.t&&t<n.e){g.beginPath();g.arc(x(t),py(pitchAt(n,t)),4,0,Math.PI*2);g.fill()}
  g.restore()
 }

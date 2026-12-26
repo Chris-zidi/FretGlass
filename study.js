@@ -72,7 +72,7 @@ function drawTab(){
   g.fillStyle='#8cc9bb66'
   for(let j=Math.max(0,Math.floor((t-cursor/pixels)*100));j<lead.env.length&&x(j/100)<w;j++)g.fillRect(x(j/100),23-lead.env[j]*.21,1.5,lead.env[j]*.21)
  }
- g.font='bold 15px system-ui';g.textAlign='center'
+ g.font='bold 15px "Microsoft YaHei",sans-serif';g.textAlign='center'
  for(let s=1;s<=strings;s++){g.fillStyle='#718392';g.fillRect(0,55+s*21,w,1)}
  for(let j=Math.floor(t-cursor/pixels);x(j)<w;j++){
   if(j<0)continue
@@ -96,7 +96,7 @@ function drawTab(){
  }
  g.fillStyle='#ffcb701c';g.fillRect(cursor-11,0,22,h);g.fillStyle=gold;g.fillRect(cursor,0,1,h)
  g.fillStyle='#101013';g.fillRect(0,0,63,h)
- g.font='bold 15px system-ui';g.fillStyle=shade
+ g.font='bold 15px "Microsoft YaHei",sans-serif';g.fillStyle=shade
  for(let j=0;j<3;j++)g.fillText('TAB'[j],15,h/2-19+j*22)
  const tuning=parts[+track.value]?.tuning?.length?parts[+track.value].tuning:[64,59,55,50,45,40]
  for(let j=0;j<strings;j++)g.fillText(note(tuning[j]),42,81+j*21)
@@ -181,7 +181,7 @@ function study(){
  const deg=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
  ui.grade.innerHTML=red?[...new Set([0,2,4,5,7,9,11,(n.m+4)%12])].sort((a,b)=>a-b).map(d=>'<i class="'+((n.m+4)%12===d?'lit':'')+'">'+deg[d]+'</i>').join(''):''
  
- let svg='<svg viewBox="0 0 1130 '+H+'" width="100%" text-anchor="middle" font-size="14" font-family="system-ui">'
+ let svg='<svg viewBox="0 0 1130 '+H+'" width="100%" text-anchor="middle" font-size="14" font-family="Microsoft YaHei,sans-serif">'
  // Keep the board fixed. Only the playing window and attacks move.
  const inside=k=>start+k>=low&&start+k<=high
  const first=Math.max(low,start),last=Math.min(high,start+neckColumns-1)

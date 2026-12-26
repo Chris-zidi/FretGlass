@@ -268,8 +268,10 @@ function pianoMotion(){
   data.depth=depth
   key.rotation.x=(data.black?.044:.034)*depth
   key.position.z=data.z-(data.black?2.42:4)*Math.sin(key.rotation.x)
-  key.material.color.copy(data.rest)
-  if(!hideKeyColors&&a&&(side===null||side===a.h)&&(a.up??a.e)>t)key.material.color.lerp(a.h?purple:orange,.9)
+  if(!learn.on){
+   key.material.color.copy(data.rest)
+   if(!hideKeyColors&&a&&(side===null||side===a.h)&&(a.up??a.e)>t)key.material.color.lerp(a.h?purple:orange,.9)
+  }
  }
  const now=performance.now()/1000,dt=Math.min(.1,now-lastBreath)
  lastBreath=now
