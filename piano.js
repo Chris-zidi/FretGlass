@@ -24,8 +24,9 @@ function pianoScore(){
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' 360" preserveAspectRatio="none" fill="#f2f4ff">'
   const text=(x,y,s,fs=15,col='#ecedf7',font='system-ui')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
-  text(39,19,'1 = '+flat[tonic()],13);text(39,44,'右手',14,ink[1]);text(39,92,'左手',14,ink[0])
-  line(8,116,W-8,116,'#363d54')
+  text(39,19,'1 = '+flat[tonic()],13);text(39,44,'右手音名',13);text(39,92,'左手音名',13)
+  text(39,130,'右手首调',13,ink[1]);text(39,353,'左手首调',13,ink[0])
+  line(8,112,W-8,112,'#363d54')
   svg+='<g transform="translate(0 40)">'
   for(let h of [0,1]){
    const top=h?150:237
@@ -60,10 +61,12 @@ function pianoScore(){
      const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc],sharp=[1,3,6,8,10].includes(pc)
      let y=staffY(n)
      const numY=(h?42:94)-40+(notes.length-1-2*k)*Math.min(10,22/notes.length)
-     const deg=degrees[(pc-tonic()+12)%12]
-     const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
-     text(x,numY,deg,notes.length>2?12:15)
-     for(let a=0;a<Math.min(3,Math.abs(register));a++)text(x+10+a*3,numY+(register>0?-8:5),'•',8)
+     const pitch=(ensemble?names:flat)[pc],finger=['','拇','食','中','无名','小'][n.finger]||''
+     const size=Math.min(notes.length>2?12:15,Math.max(10,(dx-4)/3.5))
+     svg+='<g class="fixedPitch" data-midi="'+n.m+'"><title>'+pitch+oct+(finger?' · '+finger+'指':'')+'</title>'
+     const hint=finger&&dx>=40?'<tspan dx="4" font-size="10" fill="#99a9bf">'+finger+'</tspan>':''
+     text(x,numY,pitch+hint,size)
+     svg+='</g>'
      const top=h?150:237
      for(let z=top-10;z>=y;z-=10)line(x-10,z,x+10,z,'white')
      for(let z=top+50;z<=y;z+=10)line(x-10,z,x+10,z,'white')
@@ -83,10 +86,18 @@ function pianoScore(){
      if(q<3.8)line(sx,down?hi:lo,sx,sy,'white',1.4)
      if(q<.8)text(sx+5,sy,q<.42?(down?'\ue243':'\ue242'):(down?'\ue241':'\ue240'),36,'white','Bravura')
      // Reserve separate rows above and below the ledger lines.
-     const gap=Math.min(18,(dx-3)/notes.length)
-     svg+='<g class="fingerRow">'
-     notes.forEach((n,i)=>text(x+(i-(notes.length-1)/2)*gap,h?89:313,n.finger||'–',Math.min(13,gap*1.18),ink[h]))
-     svg+='</g>'
+     const gap=Math.min(27,(dx-2)/notes.length)
+     notes.forEach((n,i)=>{
+      const deg=degrees[(n.m-tonic()+12)%12]
+      const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
+      const cx=x+(i-(notes.length-1)/2)*gap,cy=h?92:312
+      const size=Math.min(15,gap/(deg.length===2?1.32:.85))
+      svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
+      text(cx,cy,deg,size,ink[h])
+      const dots=Math.min(3,Math.abs(register))
+      for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(register>0?-size*.92:4))+'" r="1.15" fill="'+ink[h]+'"/>'
+      svg+='</g>'
+     })
     }
    }
    return x

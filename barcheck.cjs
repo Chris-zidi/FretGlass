@@ -42,7 +42,9 @@ starts.splice(16,0,{bar:17,t:42.54})
   }
   return report
  },starts)
- assert.equal(await p.locator('#paper').evaluate(e=>e.clientHeight),355)
+ // The added label rows grew the viewBox from 316 to 360. Preserve physical staff spacing.
+ const lineGap=await p.locator('#staff svg').evaluate(svg=>10*svg.getScreenCTM().d)
+ assert(Math.abs(lineGap-10*355/316)<.05,'staff spacing '+lineGap)
  const report=await scan()
  assert.equal(report.length,119)
  console.log('listening',report.slice(14,18),'high',report.filter(r=>r[3].includes('高涨')).length)

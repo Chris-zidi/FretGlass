@@ -54,3 +54,5 @@ D:\项目库\1. Tool\FretGlass，node build.cjs 后 node server.cjs --open，htt
 钢琴透明材质参考初版 4ad9bed，保留 hands.js 深度预绘制与指骨权重。先跑 node colorcheck.cjs，检查 Small Happiness 22.45、32.7、108.18 秒黑键和指节。
 
 钢琴手型设置在 hands.js syncLook / fitFingers，按浏览器来源保存在 fretglass.handAlpha 和 fretglass.fingerLength。node build.cjs 后运行 node handlookcheck.cjs、node reachcheck.cjs --lengths 和 node reachcheck.cjs --lengths --lilac。
+
+piano.js 固定音名与首调分行。倍速随 #cameras 放在上方。先跑 node notationcheck.cjs、node practicecheck.cjs、node barcheck.cjs，定位 Small Happiness 第 7 小节 19.043 秒。

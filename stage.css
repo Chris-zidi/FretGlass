@@ -241,3 +241,7 @@ body:not(.keys) #lesson>.row:has(#chord){display:none}
 #handLook button{padding:4px 8px;font-size:12px}
 #handLook small{color:#96adbd}
 @media(max-width:660px){.keys:not(.show) #handLook{display:grid;grid-template-columns:5em 1fr 4em}#handLook input{width:100%}}
+#cameras .tempo{flex-shrink:0;gap:3px;margin-right:10px}
+#keyTools #cameras{flex-wrap:wrap;flex:1 1 auto}
+#keyTools #cameras #pos{margin-left:auto}
+#staff .movableDegree text{font-weight:600}
