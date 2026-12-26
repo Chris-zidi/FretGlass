@@ -31,12 +31,12 @@ function pianoScore(){
   const rows=page.flatMap(b=>b.frames)
   scoreWidth=W;pageFrames=rows;firstFrame=page[0].first
   noteHeads.clear();pageKey=key;barStrip(page,barWidth,W)
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -46 '+W+' 406" preserveAspectRatio="none" fill="#f2f4ff">'
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -46 '+W+' 466" preserveAspectRatio="none" fill="#f2f4ff">'
   const text=(x,y,s,fs=15,col='#ecedf7',font='Microsoft YaHei,sans-serif')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
   const headShift=46
-  text(39,19-headShift,'1 = '+flat[tonic()],13);text(39,44-headShift,'右手音名',13,ink[1]);text(39,92-headShift,'左手音名',13,ink[0])
-  text(39,111,'右手首调',13,ink[1]);text(39,353,'左手首调',13,ink[0])
+  text(39,19-headShift,'1 = '+flat[tonic()],13);text(39,44-headShift,'右手音名',13,ink[1]);text(39,401,'左手音名',13,ink[0])
+  text(39,111,'右手首调',13,ink[1]);text(39,362,'左手首调',13,ink[0])
   line(8,112-headShift,W-8,112-headShift,'#363d54')
   svg+='<defs><radialGradient id="chordGlowGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff0bd" stop-opacity=".85"/><stop offset="52%" stop-color="#ffcf79" stop-opacity=".3"/><stop offset="100%" stop-color="#ffcf79" stop-opacity="0"/></radialGradient></defs>'
   svg+='<g transform="translate(0 40)">'
@@ -52,6 +52,21 @@ function pianoScore(){
   line(25,150,25,277,'white',2)
   svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'
   const accidentals=new Map()
+  // Auto layout: interval pills and chord names never overlap each other or the note text above/below the staff.
+  const occupied=[],dyadJobs=[],boxList=[]
+  const clash=(a,b,pad=1)=>a.x0-pad<b.x1&&b.x0-pad<a.x1&&a.y0-pad<b.y1&&b.y0-pad<a.y1
+  const textW=(s,fs)=>[...s].reduce((n,c)=>n+(c.charCodeAt(0)>255?fs:fs*.68),0)
+  const overlapArea=(a,list)=>{let s=0;for(const o of list){const w=Math.min(a.x1,o.x1)-Math.max(a.x0,o.x0),h=Math.min(a.y1,o.y1)-Math.max(a.y0,o.y0);if(w>0&&h>0)s+=w*h}return s}
+  const fitLabel=(cands,extra)=>{
+   let pick=null,score=Infinity
+   for(const c of cands){
+    const r={x0:c.x-1.5,x1:c.x+c.w+1.5,y0:c.y-10.5,y1:c.y+3.5}
+    const pen=overlapArea(r,occupied)+overlapArea(r,extra)
+    if(pen<=0)return {c,r}
+    if(pen<score){score=pen;pick={c,r}}
+   }
+   return pick
+  }
   locations=rows.map((f,j)=>{
    const bar=barMap.get(f.bar),dx=barWidth/bar.frames.length
    const barLeft=85+(bar.order-start)*barWidth
@@ -72,9 +87,11 @@ function pianoScore(){
     for(const [k,n] of notes.entries()){
      const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc],sharp=[1,3,6,8,10].includes(pc)
      let y=staffY(n)
-     const numY=(h?42:94)-40-headShift+(notes.length-1-2*k)*Math.min(10,22/notes.length)
+     const numY=(h?42:447)-40-headShift+(notes.length-1-2*k)*Math.min(10,22/notes.length)
      const pitch=(ensemble?names:flat)[pc]
      const size=Math.min(notes.length>2?12:15,Math.max(10,(dx-4)/2))
+     const pwNum=textW(pitch,size)
+     occupied.push({x0:x-pwNum/2-1,x1:x+pwNum/2+1,y0:numY-size*.9,y1:numY+size*.2})
      svg+='<g class="fixedPitch" data-midi="'+n.m+'"><title>'+pitch+oct+'</title>'
      text(x,numY,pitch,size,ink[h])
      svg+='</g>'
@@ -100,45 +117,99 @@ function pianoScore(){
     const stacked=notes.length>1,colW=dx-2
     // Ascending pitch order: simultaneous notes share the onset x and stack vertically (higher note above) — both hands.
     const stepY=Math.min(20,56/notes.length)
+    let degBox=null
     notes.forEach((n,i)=>{
      const deg=degrees[(n.m-tonic()+12)%12]
      const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
-     const cx=x,cy=(h?71:312)+(stacked?((notes.length-1)/2-i)*stepY:0)
+     const cx=x,cy=(h?71:322)+(stacked?((notes.length-1)/2-i)*stepY:0)
      const size=Math.min(stacked?stepY*.82:15,15,colW/(deg.length===2?1.32:.85))
      svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
      text(cx,cy,deg,size,ink[h])
      const dots=Math.min(3,Math.abs(register))
      for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(stacked?size*.71:0)+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(stacked?(register>0?-.74*size:1):(register>0?-size*.92:4)))+'" r="1.15" fill="'+ink[h]+'"/>'
      svg+='</g>'
+     const dw=textW(deg,size)/2,dx1=dots?cx+(stacked?size*.71:0)+((dots-1)/2)*3.6+size*.5:cx+dw
+     const b={x0:cx-dw,x1:Math.max(cx+dw,dx1),y0:cy-size*.9,y1:cy+size*.2}
+     degBox=degBox?{x0:Math.min(degBox.x0,b.x0),x1:Math.max(degBox.x1,b.x1),y0:Math.min(degBox.y0,b.y0),y1:Math.max(degBox.y1,b.y1)}:b
     })
+    if(degBox)occupied.push({x0:degBox.x0-1,x1:degBox.x1+1,y0:degBox.y0-1,y1:degBox.y1+1})
     if(notes.length===2){
      const info=intervalInfo(notes[1].m-notes[0].m)
      const full=info.name,shortTxt=info.degree
      const room=Math.max(12,dx-2),fits=room>=full.length*10.5+12
      const label=fits?full:shortTxt
      const pw=Math.max(18,Math.min(room,label.length*10.5+12))
-     const by=h?124:291
-     svg+='<g class="dyadTag" data-hand="'+h+'" data-interval="'+info.name+'" data-semitones="'+info.semitones+'"><title>'+handLabel(h)+'双音：'+info.name+'（'+noteLabel(notes[0])+'–'+noteLabel(notes[1])+'）</title><rect x="'+(x-pw/2).toFixed(1)+'" y="'+(by-11)+'" width="'+pw.toFixed(1)+'" height="16" rx="8" fill="'+(h?'#12292b':'#2c1c0d')+'" stroke="'+(h?'#3f837b':'#8d5a24')+'" stroke-width="1"/><text x="'+x.toFixed(1)+'" y="'+(by+1)+'" font-size="10.5" font-weight="600" fill="'+(h?'#8ff3df':'#ffbd7a')+'" text-anchor="middle">'+label+'</text></g>'
+     dyadJobs.push({x,pw,label,h,info,hi:notes[1].m,lo:notes[0].m})
     }
     }
    }
    return x
   })
+  // Interval pills: right hand stays above the treble staff; left hand sits between the bass staff and its numbers.
+  // If a lane is occupied (stacked digits, neighbour labels), step the pill to the next free lane.
+  let dyadSvg=''
+  for(const job of dyadJobs){
+   const {x,pw,label,h,info,hi,lo}=job
+   const bases=h?[124,139,154,169,184]:[291,286,281,276,271,266,261,256,251,246]
+   let by=bases[0],bestPen=Infinity
+   for(const y of bases){
+    const r={x0:x-pw/2-1.5,x1:x+pw/2+1.5,y0:y-12.5,y1:y+6}
+    const pen=overlapArea(r,occupied)
+    if(pen<=0){by=y;bestPen=0;break}
+    if(pen<bestPen){bestPen=pen;by=y}
+   }
+   occupied.push({x0:x-pw/2-1,x1:x+pw/2+1,y0:by-11,y1:by+5})
+   dyadSvg+='<g class="dyadTag" data-hand="'+h+'" data-interval="'+info.name+'" data-semitones="'+info.semitones+'"><title>'+handLabel(h)+'双音：'+info.name+'（'+noteLabel(lo)+'–'+noteLabel(hi)+'）</title><rect x="'+(x-pw/2).toFixed(1)+'" y="'+(by-11)+'" width="'+pw.toFixed(1)+'" height="16" rx="8" fill="'+(h?'#12292b':'#2c1c0d')+'" stroke="'+(h?'#3f837b':'#8d5a24')+'" stroke-width="1"/><text x="'+x.toFixed(1)+'" y="'+(by+1)+'" font-size="10.5" font-weight="600" fill="'+(h?'#8ff3df':'#ffbd7a')+'" text-anchor="middle">'+label+'</text></g>'
+  }
   // Dashed harmony frames around chord / both-hands onsets, with the chord name written beside them.
-  let boxSvg=''
   rows.forEach((f,j)=>{
    const m=chordMomentInfo(f);if(!m)return
    const b=barMap.get(f.bar)
    const x=locations[j],ys=f.hit.map(staffY)
-   const top=Math.min(...ys)-18,bot=Math.max(...ys)+18,h=Math.max(40,bot-top)
+   const top=Math.min(...ys)-20,bot=Math.max(...ys)+18,h=Math.max(40,bot-top)
    const label=b&&b.degree?b.name:(m.notes>=3?'和弦':'双音')
    const col=m.both?'#ffd479':(m.hands[0]?'#c599ff':'#ffae68')
    const lw=[...label].reduce((a,c)=>a+(c.charCodeAt(0)>255?11:8),0),bw=Math.max(38,lw+16)
-   boxSvg+='<g class="chordBox" data-frame="'+j+'" data-bar="'+f.bar+'" data-chord="'+label+'">'+
-    '<rect x="'+(x-bw/2).toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="8" fill="none" stroke="'+col+'" stroke-width="1.3" stroke-dasharray="5 4"/>'+
-    '<text x="'+(x-bw/2+3).toFixed(1)+'" y="'+(top-5).toFixed(1)+'" font-size="11" font-weight="700" fill="'+col+'" stroke="#0b1016" stroke-width="2.8" paint-order="stroke" stroke-linejoin="round">'+label+'</text></g>'
+   boxList.push({j,frame:f,x,top,bot,h,label,col,lw,bw})
   })
-  svg+=boxSvg
+  // Chord names: prefer above the box; when an interval pill is in the way, slide inside the box top,
+  // then try either side / a higher lane — the first non-overlapping spot wins, else the least-overlapping one.
+  const boxRects=boxList.map(b=>({x0:b.x-b.bw/2-1,x1:b.x+b.bw/2+1,y0:b.top-1,y1:b.bot+1}))
+  const badgeLane={x0:-9999,x1:9999,y0:86,y1:113}
+  const pageWalls=[{x0:-9999,x1:6,y0:-9999,y1:9999},{x0:W-6,x1:9999,y0:-9999,y1:9999},{x0:-9999,x1:9999,y0:-9999,y1:-22},{x0:-9999,x1:9999,y0:380,y1:9999}]
+  let boxSvg=''
+  boxList.forEach((b,bi)=>{
+   const {x,top,bot,h,label,col,lw,bw}=b
+   const L=x-bw/2,R=x+bw/2
+   const cands=[
+    {n:'above',x:L+3,y:top-5},
+    {n:'inside',x:L+4,y:top+11.5},
+    {n:'insideRight',x:R-4-lw,y:top+11.5},
+    {n:'insideMid',x:x-lw/2,y:top+11.5},
+    {n:'aboveMid',x:x-lw/2,y:top-5},
+    {n:'aboveRight',x:R-3-lw,y:top-5},
+    {n:'right',x:R+7,y:top+11.5},
+    {n:'left',x:L-7-lw,y:top+11.5},
+    {n:'rightAbove',x:R+7,y:top-5},
+    {n:'leftAbove',x:L-7-lw,y:top-5},
+    {n:'rightMid',x:R+7,y:top+28},
+    {n:'leftMid',x:L-7-lw,y:top+28},
+    {n:'raised1',x:L+3,y:top-19},
+    {n:'raised2',x:L+3,y:top-33},
+    {n:'raised3',x:L+3,y:top-47},
+    {n:'raised4',x:L+3,y:top-61},
+    {n:'belowLeft',x:L+3,y:bot+13},
+    {n:'belowRight',x:R-3-lw,y:bot+13},
+    {n:'belowMid',x:x-lw/2,y:bot+13}
+   ].map(c=>({...c,w:lw}))
+   const extra=[badgeLane,...boxRects.filter((_,k)=>k!==bi),...pageWalls]
+   const pick=fitLabel(cands,extra)
+   occupied.push(pick.r)
+   boxSvg+='<g class="chordBox" data-frame="'+b.j+'" data-bar="'+b.frame.bar+'" data-chord="'+label+'" data-label-place="'+pick.c.n+'">'+
+    '<rect x="'+L.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="8" fill="none" stroke="'+col+'" stroke-width="1.3" stroke-dasharray="5 4"/>'+
+    '<text class="chordName" x="'+pick.c.x.toFixed(1)+'" y="'+pick.c.y.toFixed(1)+'" font-size="11" font-weight="700" fill="'+col+'" stroke="#0b1016" stroke-width="2.8" paint-order="stroke" stroke-linejoin="round">'+label+'</text></g>'
+  })
+  svg+=boxSvg+dyadSvg
   drawPedals(page,W,barWidth)
   const right=85+page.length*barWidth
   scoreRight=right
@@ -146,7 +217,6 @@ function pianoScore(){
   ui.staff.innerHTML=svg+'<g class="touches" pointer-events="none"/><g class="chordFx" pointer-events="none"></g></g></svg>'
   litNotes='';fxStamp='';fxInfo=null;hotBoxIdx=-1
  }
- syncContour(barMap.get(currentBar))
  highlightBar(frames[index].bar)
  let left=locations[index-firstFrame]
  if(ensemble){
@@ -239,10 +309,9 @@ function analyzeBars(){
  barOrder.forEach((b,i)=>estimateBar(b,barOrder[i+1]?.at??frames.at(-1).hit.reduce((e,n)=>Math.max(e,n.e),0)))
  if(ensemble)barOrder.forEach(bandHarmony)
  if(teaching)barOrder.forEach(courseHarmony)
- colorBars(barOrder);buildContour()
+ colorBars(barOrder)
 }
 function barStrip(page,barWidth,W){
- pageContour(page,barWidth,W)
  ui.bars.replaceChildren()
  page.forEach((b,i)=>{
   const bar=b.bar,button=document.createElement('button')
@@ -270,7 +339,6 @@ function barStrip(page,barWidth,W){
 function highlightBar(bar){
  if(shownBar===bar)return
  shownBar=bar
- showPractice(bar)
  for(const el of ui.bars.children)el.classList.toggle('now',el.dataset.bar===String(bar))
  const b=barMap.get(bar)
  ui.barTheory.textContent='第 '+bar+' 小节　'+b.name+'　'+(b.degree||'')+'　'+b.text+'　·　'+b.source+' 推测'+(analysisMode&&b.degree?'　｜　'+functionHint(b):'')

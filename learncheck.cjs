@@ -144,6 +144,32 @@ const URL='http://127.0.0.1:48631/'
   // 音名颜色：右手紫、左手黄（与下方首调数字一致）
   const pitchColors=await p.evaluate(()=>[...new Set([...document.querySelectorAll('.fixedPitch text')].map(t=>t.getAttribute('fill')))])
   assert(pitchColors.includes('#c599ff')&&pitchColors.includes('#ffae68'),'左右手音名未按手别着色（右手紫 / 左手黄）：'+JSON.stringify(pitchColors))
+  // 行分组：右手音名 + 右手首调在五线谱上方，左手首调 + 左手音名在五线谱下方，左右手不再交叉排列
+  const rows=await p.evaluate(()=>{
+   const ys=(sel,fill)=>[...document.querySelectorAll('#staff '+sel+' text')].filter(t=>!fill||t.getAttribute('fill')===fill).map(t=>+t.getAttribute('y'))
+   return {rp:ys('.fixedPitch','#c599ff'),rd:ys('.movableDegree[data-hand="1"]'),ld:ys('.movableDegree[data-hand="0"]'),lp:ys('.fixedPitch','#ffae68')}
+  })
+  assert(rows.rp.length&&rows.rd.length&&Math.max(...rows.rp)<Math.min(...rows.rd),'右手音名与右手首调未排在五线谱上方同一组：'+JSON.stringify(rows))
+  if(rows.ld.length&&rows.lp.length){
+   assert(Math.min(...rows.ld)>277,'左手首调应在低音谱表下方：'+JSON.stringify(rows.ld))
+   assert(Math.max(...rows.ld)<Math.min(...rows.lp),'左手首调与左手音名未上下排在一起（都在五线谱下方）：'+JSON.stringify({ld:rows.ld,lp:rows.lp}))
+  }
+  // 文字避让：和弦名不压音程胶囊 / 首调数字，音程胶囊不压首调数字
+  const clashes=await p.evaluate(()=>{
+   const items=[]
+   for(const r of document.querySelectorAll('.dyadTag rect')){const x=+r.getAttribute('x'),y=+r.getAttribute('y'),w=+r.getAttribute('width'),h=+r.getAttribute('height');items.push({k:'pill',x0:x,x1:x+w,y0:y,y1:y+h})}
+   for(const g of document.querySelectorAll('.chordBox')){const t=g.querySelector('text'),fs=+t.getAttribute('font-size');const lw=[...t.textContent].reduce((a,c)=>a+(c.charCodeAt(0)>255?11:8),0);const x=+t.getAttribute('x'),y=+t.getAttribute('y');items.push({k:'chord',x0:x,x1:x+lw,y0:y-fs*.82,y1:y+fs*.2})}
+   for(const g of document.querySelectorAll('.movableDegree')){const t=g.querySelector('text'),fs=+t.getAttribute('font-size');const x=+t.getAttribute('x'),y=+t.getAttribute('y'),lw=[...t.textContent].reduce((a,c)=>a+(c.charCodeAt(0)>255?fs:fs*.6),0);items.push({k:'degree',x0:x-lw/2,x1:x+lw/2,y0:y-fs*.82,y1:y+fs*.18})}
+   const ov=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>0.5&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>0.5
+   const bad=[]
+   for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+    const A=items[i],B=items[j];if(A.k===B.k)continue
+    if(![ 'chord','pill','degree'].includes(A.k)||![ 'chord','pill','degree'].includes(B.k))continue
+    if(ov(A,B))bad.push(A.k+'×'+B.k)
+   }
+   return {bad,pills:items.filter(i=>i.k==='pill').length,chords:items.filter(i=>i.k==='chord').length}
+  })
+  assert.equal(clashes.bad.length,0,'五线谱文字仍然重叠：'+JSON.stringify(clashes))
   // 停掉播放并取消循环，检查五线谱上的和弦虚线与亮光
   await p.locator('#play').click();await p.waitForTimeout(150)
   await p.locator('#clear').click();await p.waitForTimeout(150)

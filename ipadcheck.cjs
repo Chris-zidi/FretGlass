@@ -24,16 +24,14 @@ const IPAD_UA='Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.1
 const profiles=[[820,1180,'10.9 竖屏'],[1180,820,'10.9 横屏'],[768,1024,'9.7 竖屏'],[1024,768,'9.7 横屏']]
 const auditLayout=p=>p.evaluate(()=>{
  const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'}
- const sel='button,select,label,a[href],summary,input:not([type=hidden]),#moodPlot,#paper,#timeline'
+ const sel='button,select,label,a[href],summary,input:not([type=hidden]),#paper,#timeline'
  const controls=[...document.querySelectorAll(sel)].filter(vis).filter(e=>!e.closest('details:not([open])'))
  const small=[],covered=[]
  for(const e of controls){
-  if(e.id==='moodSeek')continue // 1px proxy for the mood slider; the visible drag target is #moodPlot
   const r0=e.getBoundingClientRect()
   if(r0.height<40||r0.width<40)small.push((e.id||e.textContent.trim().slice(0,10)||e.tagName)+' '+Math.round(r0.width)+'x'+Math.round(r0.height))
  }
  for(const e of controls){
-  if(e.id==='moodSeek')continue
   e.scrollIntoView({block:'center',inline:'center'})
   const r=e.getBoundingClientRect()
   const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
@@ -215,12 +213,6 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   await p.touchscreen.tap(pb.x+pb.width*0.72,pb.y+pb.height*0.5)
   await p.waitForTimeout(300)
   assert.equal(await p.locator('#bars .now').getAttribute('data-bar'),'2','轻点五线谱未定位到第 2 小节')
-  // Mood graph tap jumps deep into the piece.
-  await p.locator('#moodPlot').scrollIntoViewIfNeeded()
-  const mb=await p.locator('#moodPlot').boundingBox()
-  await p.touchscreen.tap(mb.x+mb.width*0.72,mb.y+mb.height*0.5)
-  await p.waitForTimeout(300)
-  assert(+await p.locator('#bars .now').getAttribute('data-bar')>70,'轻点全曲起伏图未跳转')
   // Fullscreen fallback: iPad Safari lacks requestFullscreen; body.show + exit button must work.
   await p.evaluate(()=>Object.defineProperty(document.documentElement,'requestFullscreen',{value:undefined,configurable:true}))
   await p.locator('#show').scrollIntoViewIfNeeded()
@@ -246,7 +238,7 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
   await tap('#learnExit');await p.waitForTimeout(250)
   assert.equal(await p.evaluate(()=>window.__fretLearn().on),false,'退出学习模式失败')
   assert.deepEqual(errors,[],'交互过程页面报错')
-  console.log('[touch] 适配 iPad 10.9 竖屏：播放/暂停、调速、切调、分手试听、键色、拖滑块、点选与拖选小节、点谱面与起伏图、全屏回退全部通过')
+  console.log('[touch] 适配 iPad 10.9 竖屏：播放/暂停、调速、切调、分手试听、键色、拖滑块、点选与拖选小节、点谱面、全屏回退全部通过')
   // Guitar mode: layout audit plus the same stage lock check.
   await tap('#guitar');await p.waitForTimeout(1300)
   const ga=await auditLayout(p)

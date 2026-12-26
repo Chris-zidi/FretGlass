@@ -112,7 +112,7 @@ function setup(){
  if(piano){ui.virtual.click();focus=-4;rightX=4}
  ui.right.hidden=!piano;ui.both.textContent=piano?'双手':'全琴';ui.left.textContent=piano?'左手':'固定把位'
  if(!piano)planLeft();else analyzeBars()
- planPractice();resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at);renderAppreciation();learnOnSetup()
+ resetStudy();build();makeRig();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at);renderAppreciation();learnOnSetup()
 }
 function lesson(f){
  let label=f.hit.find(n=>n.label)?.label
@@ -175,7 +175,7 @@ document.addEventListener('keydown',e=>{
 for(const [id,dir] of [['seekBack',-SEEK_STEP],['seekFwd',SEEK_STEP]])document.getElementById(id)?.addEventListener('click',()=>seekBy(dir))
 // Touch: double-tap empty areas (stage, notes, page background) to toggle playback; controls keep their own taps.
 let tapAt=0,tapX=0,tapY=0,tapDown=null
-const tapControls='button,select,input,label,a,summary,details,#bars,#moodPlot,#paper,#timeline,#neck,#film,video,audio'
+const tapControls='button,select,input,label,a,summary,details,#bars,#paper,#timeline,#neck,#film,video,audio'
 document.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='touch'||learn.on)return
  tapDown=e.target.closest(tapControls)||document.body.classList.contains('show')?null:{x:e.clientX,y:e.clientY}

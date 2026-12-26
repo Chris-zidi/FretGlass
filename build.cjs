@@ -1,6 +1,6 @@
 const fs=require('fs')
 require('./bank.cjs')
-require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','motion.js','geometry.js','hands.js','bends.js','fretting.js','solo.js','motifs.js','study.js','tone.js','sampler.js','clock.js','show.js','harmony.js','contour.js','pedal.js','piano.js','tonality.js','course.js','band.js','coach.js','learn.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},loader:{".glb":"binary"},bundle:true,minify:true,outfile:'player.js'})
+require('esbuild').buildSync({stdin:{contents:'const midSample=new Uint8Array(['+fs.readFileSync('Hands.mid').join(',')+']);const sample=new Uint8Array(['+fs.readFileSync('Evening.gp').join(',')+']);\n'+['main.js','motion.js','geometry.js','hands.js','bends.js','fretting.js','solo.js','motifs.js','study.js','tone.js','sampler.js','clock.js','show.js','harmony.js','pedal.js','piano.js','tonality.js','course.js','band.js','learn.js','score.js'].map(n=>fs.readFileSync(n,'utf8')).join('\n'),resolveDir:process.cwd()},loader:{".glb":"binary"},bundle:true,minify:true,outfile:'player.js'})
 const {Midi}=require('@tonejs/midi'),m=new Midi()
 let right=m.addTrack(),left=m.addTrack()
 right.name='Right';left.name='Left'

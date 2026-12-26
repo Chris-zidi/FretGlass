@@ -8,7 +8,7 @@ body{
  padding-right:max(10px,env(safe-area-inset-right));
  padding-bottom:max(16px,env(safe-area-inset-bottom));
 }
-button,label,select,summary,a,input[type=range],#moodPlot,#paper,#timeline,#stage{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,label,select,summary,a,input[type=range],#paper,#timeline,#stage{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button,select,label{-webkit-user-select:none;user-select:none}
 
 /* 44px targets and 16px text (iOS zooms focused fields below 16px). */
@@ -84,13 +84,7 @@ body:not(.keys) nav #listenHands{display:none}
 nav #mix{width:86px;padding-left:8px;padding-right:26px;background-position:right 8px center}
 nav #solo{width:102px;padding-left:8px;padding-right:26px;background-position:right 8px center}
 
-/* Mood strip, coach, practice, timing */
-#moodPlot{height:96px}
-#moodTitle{padding:6px 10px}
-#moodPeak{min-height:42px;font-size:15px;padding:8px 14px}
-#coach{padding:8px 10px;gap:8px}
-#coach>div:first-child{height:auto;min-height:48px;line-height:24px}
-#drillPick{max-width:100%}
+/* Practice, timing */
 #practice{gap:8px;padding:8px 10px}
 #practice select{width:auto;min-width:104px}
 #rangeText{font-size:14px}

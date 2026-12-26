@@ -236,6 +236,8 @@ function apprSync(){
  apprOpen=apprH>APPR_PEEK+3
  apprEl.classList.toggle('open',apprOpen)
  apprEl.style.height=apprH+'px'
+ // Reserve room below the page so controls (playback bar etc.) can still scroll above the open sheet.
+ document.body.style.paddingBottom=apprOpen?Math.ceil(apprH+18)+'px':''
  apprToggle?.setAttribute('aria-expanded',String(apprOpen))
  if(apprChev)apprChev.textContent=apprOpen?'下拉收起':'上拉展开'
  apprLastMax=max
@@ -263,6 +265,7 @@ function collapseApprSheet(){
  if(!apprEl)return
  apprEl.classList.remove('dragging','open')
  apprEl.style.height=APPR_PEEK+'px'
+ document.body.style.paddingBottom=''
  apprToggle?.setAttribute('aria-expanded','false')
  if(apprChev)apprChev.textContent='上拉展开'
 }

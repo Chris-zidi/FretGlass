@@ -104,3 +104,13 @@ PC 倍速条 / 跳转不滚动 / 五线谱教学化升级（2026-12-26 傍晚二
  - 当前和弦亮光：`chordFx` 层在帧切换时写入 `.chordGlow`（径向渐变光晕）、两圈 `.chordRing`（缩放涟漪）、`.chordBadge`（如“B♭ 和弦 · 双手同时”深色胶囊）；CSS keyframes 在 stage.css，`prefers-reduced-motion` 下只留静态光晕；`resetChordFx()` 在 `play.onclick` 开始时调用，保证从暂停处播放同一和弦帧也会重新亮一次。
  - 调试钩子：`__fretChordFx()`、`__fretChordBoxes()`、`__fretChordMoments()`。
 (4) 和声位置赏析（learn.js）：`barHands` 每小节统计实际发声手别；`handMix(bar)`→双手/左手/右手，`handDetail`→“左手低音 + 右手和弦/旋律”等，`mixSummary` 统计分布，`handTotal` 全曲分布。和声进行卡每个进行条目写“和声位置：双手 N 次、…”，新增“和声位置”段落（全曲双手/仅左手/仅右手小节数、标签含义、点小节可在五线谱上看虚线框）；终止/借用和弦、柱式和弦分布（`chordHands`）同样写明；所有内联小节标签追加 `·双手 / ·左手 / ·右手`（双音标签为 `音程·左手` 等）。learncheck 新增：左右手首调叠放、音名配色、和弦虚线框/亮光/标签、（和声位置文案）断言，且已通过 ipadcheck。
+
+
+五线谱文字智能避让 + 左右手行分组 + 移除全曲起伏/难点预检（2026-12-26 傍晚三）：
+(1) 五线谱行分组：`piano.js` 调整 viewBox 高 406→466、左手首调基线 local 312→322、左手音名基线 8→356（`numY=(h?42:447)-40-headShift`），左侧标签同步为 `左手首调 y=362`、`左手音名 y=401`。现在每手一对：右手音名 / 右手首调在五线谱上方，左手首调 / 左手音名在五线谱下方，中间隔着谱表；左手音程胶囊（by=291）与叠放的首调数字之间留出空隙，不再压字。
+(2) 文字避让（`piano.js` 内 `occupied / dyadJobs / boxList / fitLabel / overlapArea`）：
+ - 音程胶囊在 `locations` 之后统一摆位（右手 lanes 124,139…；左手 291,286…），只记录最终 rect；胶囊改为 `svg+=boxSvg+dyadSvg`，画在和弦框上方。
+ - 和弦框 top padding 18→20；框名不再固定左上，而是候选位依次尝试：above → inside（框内左上）→ insideRight/insideMid → aboveMid/aboveRight → right/left（离框 7px）→ rightAbove/leftAbove → rightMid/leftMid → raised1..4 → belowLeft/Right/Mid；用文字矩形（宽度按中文 11/ASCII 8，高 0.82/0.2em）与 `occupied`（音名、首调数字、胶囊、已放置框名）、`badgeLane`(y86–113，避开瞬时和弦胶囊)、其他和弦框、页面边界（左右/上下）求重叠面积，取首个 0 重叠，否则最小重叠。`chordBox` 增加 `data-label-place` 与 `<text class="chordName">` 便于回归断言。
+(3) 移除“全曲起伏”与“难点预检”：`index.html` 删除 `#mood`（moodZoom/moodTitle/moodPlot/moodTicks/moodSeek）与 `#coach`；`build.cjs` 移除 `contour.js`、`coach.js`；`piano.js` 删除 `buildContour/pageContour/syncContour/showPractice` 调用（保留 `colorBars`）；`score.js` 删除 `planPractice()`；删除源文件 `contour.js`/`coach.js` 与旧测试 `coachcheck.cjs`；`stage.css`/`touch.css` 清理相关规则；`ipadcheck.cjs` 去掉 `#moodPlot/#moodSeek` 断言与点击测试；`barcheck.cjs` 删除 mood 对齐断言与旧 406 高度 spacing 断言。
+(4) 赏析卡片展开时为页面补底部留白：`learn.js` `apprSync()` 在 `apprOpen` 时设 `document.body.style.paddingBottom=Math.ceil(apprH+18)+'px'`，`collapseApprSheet()` 清空；解决移除顶部面板后页面变短、展开卡片挡住播放栏导致无法滚出的问题。
+(5) 回归：`learncheck.cjs` 新增行分组与文字无重叠断言（通过）；`ipadcheck.cjs` 通过（四种 iPad 视口 + 三首曲子 + 桌面 1280 断言）。

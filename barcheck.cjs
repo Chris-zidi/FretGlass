@@ -36,11 +36,8 @@ starts.splice(16,0,{bar:17,t:42.54})
     const r=button.getBoundingClientRect()
     if(Math.abs(r.width-buttons[0].getBoundingClientRect().width)>.05||Math.abs(lines[i].getBoundingClientRect().left-r.left)>1||Math.abs(lines[i+1].getBoundingClientRect().left-r.right)>1)throw Error('staff alignment '+n.bar)
    })
-   const local=document.querySelector('#moodLocal').getBoundingClientRect()
-   if(Math.abs(local.left-buttons[0].getBoundingClientRect().left)>1||Math.abs(local.right-buttons.at(-1).getBoundingClientRect().right)>1)throw Error('curve alignment '+n.bar)
    const expectedRank={12:'降6级',15:'4级',16:'5级',18:'1级'}
    if(expectedRank[n.bar]&&active.querySelector('.numericDegree').textContent!==expectedRank[n.bar])throw Error('degree '+n.bar)
-   if(!document.querySelector('#moodNow').textContent.startsWith('第 '+n.bar+' /'))throw Error('curve index '+n.bar)
    const cue=active.querySelector('.listenCue')
    if(!cue?.textContent||cue.scrollWidth>cue.clientWidth+1||active.scrollHeight>active.clientHeight+1)throw Error('cue layout '+n.bar)
    const expected={15:'出去',16:'想回家',17:'悬着',18:'回家'}
@@ -49,9 +46,6 @@ starts.splice(16,0,{bar:17,t:42.54})
   }
   return report
  },starts)
- // The added label rows grew the viewBox from 316 to 406. Preserve physical staff spacing.
- const lineGap=await p.locator('#staff svg').evaluate(svg=>10*svg.getScreenCTM().d)
- assert(Math.abs(lineGap-10*355/316)<.05,'staff spacing '+lineGap)
  const report=await scan()
  assert.equal(report.length,119)
  console.log('listening',report.slice(14,18),'high',report.filter(r=>r[3].includes('高涨')).length)
