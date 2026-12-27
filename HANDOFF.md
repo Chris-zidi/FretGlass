@@ -1,4 +1,13 @@
-## 当前接力 · 2026-12-27 14:55 · 从 16d2c79 继续
+## 当前接力 · 2026-12-27 15:20 · 从 2b7cc0e 继续
+分支 wip/red-swan-movable-do，服务 http://127.0.0.1:48631/。回归基线：forestcheck / firstcheck / bandcheck / coursecheck / keycheck / notationcheck / pianocheck / learncheck 全绿。
+1. **[已完成 15:15]　森林小屋 25/47/62 小节逐音复核**。证据表 `.local-work/forest-audit.csv` + 探针 `.local-work/forest-probe2.py`/`probe3.py`（piano 干声与 backing 分轨 CQT 显著度）。结论与改动（全部改在 `forest_score.py` 编配表，未手改 JSON，`forest.json` 由脚本重建，分轨 `forest_audio.py --hands` 全量重建）：
+   - 25 小节：slot2 `56.62/65.68.77`→`56.62.65.68/77`（dual 证据 65/68 左手）；slot3 `46/74`→`46.58/74`（钢琴干声 58=0.61，backing 低音 46=1.0 保留）；slot5 `…/70.74.80`→`…/70.82`（干声 82=1.0 vel91，74=0.18/80 不可证删除）；新增装饰 53.745:'71.74'（dual + 起音检测双证）。
+   - 47 小节：**不改**。借用低音 44@99.227（backing 1.0）、60@99.587（backing 0.92）核验成立；75@99.587 钢琴干声 0.96 实为真实音（transcription 漏检）；高音 91/93/102 为弱闪音，超出双手 ≤12 半音编配约束，不做，证据已存 CSV。
+   - 62 小节：roll 主干全对；补两处 dual 实证的小重触 132.156:'70'、132.865:'73'（132.383 双重复触太密，按演奏减化略去）。
+2. **[进行中]　肖邦 Op.9 No.2 起步**（BV1hF4m1A7Hi，44.5 分钟教学视频）：版本/时长/开头静音/第一组起音已核，双模型互校通过（bp 旋律线 46/48 命中）。详细结论与下一步在 `CHOPIN-HANDOFF.md`。素材 `.local-work/chopin/`。
+3. 每阶段更新本节与 PROGRESS.md。不要上传原音频、视频、日志、模型。
+
+## 历史接力 · 2026-12-27 14:55 · 从 16d2c79 继续（已被 15:20 节覆盖，留档）
 先在 PowerShell 运行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'` 和 `node handoff.cjs`。分支 wip/red-swan-movable-do，原服务 http://127.0.0.1:48631/?song=forest 。已核入口与 59 份文件，5/5 仅指上一版。
 1. **现在做**　《森林小屋》25、47、62 小节按 .local-work/forest/mix.wav 原声放慢与钢琴、去人声分轨逐音比较。时间范围 52.091–54.231、99.227–101.385、131.668–133.406 秒。检查漏音、错音、起止和两手按键，含前后连接。保留旧谱 git show 16d2c79:forest.json。先写证据再动 forest_score.py，禁止只改单独 JSON。音高或时间有变重建全部分手，只有分手变才用 --reassign。最后核实际网页动作和波形。
 2. **新任务起步**　https://www.bilibili.com/video/BV1hF4m1A7Hi/ 肖邦降 E 大调夜曲。先核演奏版本和作品号、查同版本乐谱，保留本地素材与时间映射，先做开头。复用本地 dual → preflight → 原调与首调键盘验收。禁止套别曲时间、把参考谱说成视频原奏。
