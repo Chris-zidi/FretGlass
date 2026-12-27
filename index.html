@@ -32,7 +32,7 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
  <span id="forestHint"></span>
 </section>
 <section id=band hidden><div id=bandTabs role=tablist aria-label="合奏谱面"><button type=button role=tab id=tabPiano aria-selected=true aria-controls=staff>钢琴谱</button><button type=button role=tab id=tabStrings aria-selected=false aria-controls=stringsPanel>弦乐键盘</button><button type=button role=tab id=tabGuitar aria-selected=false aria-controls=stringsPanel>吉他键盘</button></div><select id=lilacPart aria-label="合奏章节"><option>00:00 低音动机</option><option>00:31 节奏展开</option><option>01:02 铺底</option><option>01:17 高潮</option><option>01:33 收束</option></select>
-<select id=layer aria-label="分轨试听"><option value=mix>原声合奏</option><option value=piano>钢琴分轨</option><option value=other>其他分轨 · 含铺底</option><option value=guitar>吉他候选</option><option value=score>钢琴谱音</option></select>
+<select id=layer aria-label="分轨试听"><option value=mix>原声合奏</option><option value=score>谱音对照</option><option value=piano>钢琴分轨</option><option value=other>其他分轨 · 含铺底</option><option value=guitar>吉他候选</option></select>
 <a href="https://piano.cmdragon.cn/en/library/1zbaygln3" target=_blank rel=noopener>参考改编谱 ↗</a>　<a id=bandExport download="Lilac-钢琴初稿.mid" href=".local-work/lilac/Piano.mid">导出 MIDI</a>
 <button id=stringsDemo>循环听本段铺底</button>
 <div class=pianoAudit><b id=barAudit></b>　<small>极琴对照 · 原调</small></div><details><summary>查看音符差异</summary><span id=diffNotes></span></details>

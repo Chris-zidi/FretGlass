@@ -1,4 +1,9 @@
-## 当前接力 · 2026-12-27 16:40 · C 调练习数字音 + 分手试听移位（本节最新）
+## 当前接力 · 2026-12-27 16:55 · Lilac「谱音对照」命名对齐（本节最新）
+- 用户问 Lilac 为什么没有「谱音对照」。事实：**Lilac 一直有谱也有此功能**——谱来自 `.local-work/lilac/analysis.json`（钢琴双谱表 pack.notes，MIDI 初稿）+ 编配示范声部；功能是分轨下拉 `#layer` 的最后一项，旧名「钢琴谱音」（value=score），且 Lilac 模式下导航上的 `#mix`（原声/谱音对照/…）被隐藏（`ui.mix.hidden=true`，band.js），所以用户在 Small Happiness 养成的「谱音对照」心智对不上。
+- 改动：`#layer` 选项重排为 mix(原声合奏)/**score(谱音对照)**/piano/other/guitar（value 不变，路由全按 value，零行为变化）；strings.js 两处 `options[4].text` 同步为 `options[1]`（strResetTabs 恢复「谱音对照」、声部模式显示「本声部谱音」）；band.js 载入 status 增加「分轨选『谱音对照』可听合成谱音」提示。
+- 语义与录音曲目一致：mix/layer 第 1 项=原声，第 2 项=只听合成谱音（backing 暂停、sampledPiano 出声），来回切换即「对照」。bandcheck 固化断言（第 2 项 label/value），7 项回归（band/first/forest/course/key/ipad/hotel）全绿。
+
+## 接力留档 · 2026-12-27 16:40 · C 调练习数字音 + 分手试听移位
 - **C 调练习改为真数字音**：录音类曲目（森林小屋/First Love/Small Happiness）在 C 调练习下 mix 第 1 项从「C 调录音」变为「**数字音 · C 调**」（振荡器按移调后谱面直接合成，不播降调录音）；原「C 调录音」保留为 mix **第 4 项**（仅 C 调练习时可见）。`original()` 相应改动（solo.js）：mix0 仅在非 inC 时算原声，mix3 视为原声。切调时 `switchKey` 会按当前 mix 重载 backing。
 - **数字音延音**：clock.js `sound()` 非 red/hotel 的振荡器包络从「整音指数衰减到 .001」改为「保持音量到音符时长的最后 ≤90ms 再快速释放」——数字音现在有延音。red/hotel 的既有包络未动（red 新增 hotel 共用同一吉他衰减分支）。
 - **分手试听移到进度条旁（含 PC）**：main.js 把 `#listenHands`（听双手/只听左手/只听右手）移到 seek 组之后的逻辑从 coarseTouch-only 改为**全端**；±3s 按钮和换行符仍只在触屏。stage.css 的 listenHands 按钮配色选择器去掉 #keyTools 前缀。吉他模式下 setup() 强制隐藏 listenHands（score.js）。ipadcheck 的 PC 断言同步改为「listenInNav 且不在 keyTools」。

@@ -27,7 +27,7 @@ function strResetTabs(){
  ui.stringsPanel.hidden=true;ui.stringsStaff.replaceChildren();ui.staff.hidden=false
  ui.tabPiano.setAttribute('aria-selected','true');ui.tabStrings.setAttribute('aria-selected','false')
  ui.tabGuitar.setAttribute('aria-selected','false')
- ui.layer.options[4].text='钢琴谱音';ui.stringsDemo.textContent='循环听本段铺底'
+ ui.layer.options[1].text='谱音对照';ui.stringsDemo.textContent='循环听本段铺底'
  ui.layer.value='mix'
 }
 function strShow(kind,src){
@@ -64,7 +64,7 @@ function strShow(kind,src){
  ui.rawGuitar.setAttribute('aria-pressed',String(raw))
  ui.arrangeGuitar.setAttribute('aria-pressed',String(isG&&!raw))
  ui.stringsDemo.textContent='循环听这一段'
- ui.layer.options[4].text='本声部谱音'
+ ui.layer.options[1].text='本声部谱音'
  ui.layer.value=isG?(raw?'guitar':'score'):'other'
  strLessons();buildPartKeys()
  // Re-arm even when switching between two synthesized parts.

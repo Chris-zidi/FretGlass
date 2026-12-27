@@ -132,3 +132,6 @@ keycheck 兼容按需音频服务：C 调切回原调保持 29.411 秒和 0.5 �
 
 ## 2026-12-27 16:40 · C 调练习真数字音 + 延音 + 分手试听移位
 - 用户反馈：数字音无延音、森林 C 调练习只播降调录音、PC 端分手试听不在进度条旁。修复：clock.js 振荡器包络改保持+快速释放；录音曲目 C 练习 mix0 直接合成数字音（C 录音退 mix 第 4 项，original()/setListening/switchKey/keyUI 同步改）；listenHands 全端移到 seek 组后（stage.css/ipadcheck 同步）。10 项回归全绿。
+
+## 2026-12-27 16:55 · Lilac「谱音对照」命名对齐
+- 用户找不到 Lilac 的谱音对照。排查结论：功能一直在（#layer value=score，旧名「钢琴谱音」），但导航 #mix 在 band 模式隐藏、命名不一致。layer 选项重排（score 移到第 2 位并更名「谱音对照」，value 不变），strings.js 索引同步，band.js status 加提示，bandcheck 固化断言。7 项回归全绿。

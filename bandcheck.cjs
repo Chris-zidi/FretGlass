@@ -24,6 +24,9 @@ const {chromium}=require('playwright-core'),assert=require('node:assert')
  await p.click('#love')
  await p.click('#lilac')
  await p.waitForSelector('#bandHint')
+ // 谱音对照选项在第 2 位、叫法与录音曲目一致
+ assert.equal(await p.locator('#layer option').nth(1).textContent(),'谱音对照')
+ assert.equal(await p.locator('#layer option').nth(1).getAttribute('value'),'score')
  console.log(await p.textContent('#status'),await p.locator('#barFrom option').count())
  await p.click('#play')
  for(const [i,k] of ['mix','piano','other','guitar','score'].entries()){
