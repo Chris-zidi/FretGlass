@@ -11,9 +11,11 @@ Outputs (project root, tracked):
 
 Keyboard mapping (A0..C7, 76 keys): white 0..44 = A0,B0,C1..C7; the 31 black keys sit
 between white neighbours that are a whole tone apart. Keys <= B3 are drawn teal, >= C4 gold,
-i.e. the video colours left hand / right hand around middle C.
+The colours are registers. For impractical spans we suggest a two-hand split
+without retiming, changing keys or claiming a live performer's fingering.
 """
 import json, hashlib
+from itertools import groupby
 from pathlib import Path
 import numpy as np
 
@@ -27,7 +29,7 @@ BAR = BEAT * 4
 BAR1 = 3.2246          # start of bar 1, fitted so onsets and chord changes share one 16th grid
 DURATION = 263.018
 MOD_BAR = 73           # key change F# major -> G major at bar 73 (video label turns at ~194.3 s)
-MOD_AT = round(BAR1 + (MOD_BAR - 1) * BAR, 3)   # 195.206 s
+MOD_AT = round(BAR1 + (MOD_BAR - 1) * BAR, 3)   # 195.177 s
 
 
 def white_midi():
@@ -100,6 +102,28 @@ def velocities(notes):
     return np.round(30 + 65 * vel).astype(int)
 
 
+def practice_hands(notes):
+    """Split only outsize attacks. Keep all notes, even a doubled bass octave."""
+    def span(part):
+        return part[-1]['m'] - part[0]['m'] if part else 0
+
+    for _, hit in groupby(notes, key=lambda n: n['t']):
+        keys = list(hit)  # sorted low to high
+        split = sum(n['m'] < 60 for n in keys)
+        if max(split, len(keys)-split) <= 5 and max(span(keys[:split]), span(keys[split:])) <= 14:
+            continue
+
+        def rank(i):
+            left, right = span(keys[:i]), span(keys[i:])
+            # Prefer an octave per hand, then keep the split near the source colours.
+            return max(left, right, 12), left**2 + right**2 + 40 * abs(i - split)
+
+        choices = range(max(1, len(keys)-5), min(5, len(keys)-1)+1)
+        cut = min(choices, key=rank, default=split)
+        for i, n in enumerate(keys):
+            n['h'] = int(i >= cut)
+
+
 def notes():
     z = np.load(WORK / 'keys_raw.npz')
     W, B = z['white'], z['black']
@@ -139,6 +163,7 @@ def notes():
                         'h': 0 if m < 60 else 1, 'bar': bar,
                         'beats': beats, 'vel': 0})
     out.sort(key=lambda n: (n['t'], n['m']))
+    practice_hands(out)
     for n, v in zip(out, velocities(out)):
         n['vel'] = int(v)
         n['touch'] = n['e']

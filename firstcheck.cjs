@@ -17,6 +17,10 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   const seek=async t=>{await p.locator('#seek').evaluate((e,t)=>{e.value=t;e.dispatchEvent(new Event('input'))},t);await p.waitForTimeout(90)}
   const bars=()=>p.locator('#bars button').evaluateAll(bs=>bs.map(b=>[b.querySelector('strong').textContent,b.querySelector('.numericDegree').textContent,b.querySelector('span').textContent.trim()]))
 
+  const signature=()=>p.evaluate(()=>[1,0].map(h=>[...document.querySelectorAll('#staff .firstSignature[data-hand="'+h+'"] text')].map(el=>[el.textContent,Number(el.getAttribute('y'))])))
+  const signatureYs=async expected=>assert.deepEqual(await signature(),expected.map(ys=>ys.map(y=>['\ue262',y])))
+  const playedYs=()=>p.locator('#staff .touches circle').evaluateAll(els=>els.map(e=>Number(e.getAttribute('cy'))).sort((a,b)=>a-b))
+
   // 1. 数据与首屏
   let s=await info()
   assert.equal(s.first,true)
@@ -33,9 +37,16 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   const boxes=await p.evaluate(()=>window.__fretChordBoxes().map(x=>x.chord))
   assert(boxes.length>0&&boxes.every(c=>['F#','C#add9/E#','F#sus4'].includes(c)),'和弦框使用视频和弦名: '+boxes)
   assert.equal((await audio()).src,'.local-work/first/piano.mp3')
+  await seek(3.23)
+  await signatureYs([[150,165,145,160,175,155],[247,262,242,257,272,252]])
+  assert.deepEqual(await playedYs(),[130,135,165,185],'F♯4、C♯5、B5、C♯6 的指示环应落在 F、C、B、C 上')
+  assert((await p.locator('.fixedPitch title').allTextContents()).includes('E♯4'),'F♯大调的第 7 级写作 E♯')
   await seek(6.0);assert.match(await p.textContent('#barTheory'),/第 2 小节.*C#add9\/E#.*Vadd9.*视频和弦/)
 
   // 2. 转调：第 73 小节起 G 大调，级数按新调重算，键名改为升号写法
+  await seek(195.176);assert.equal((await info()).key,'F♯')
+  await seek(195.177);assert.equal((await info()).key,'G')
+  await signatureYs([[150],[247]])
   await seek(200)
   s=await info();assert.equal(s.key,'G');assert.equal(s.keyText,'1 = G')
   assert.deepEqual(await bars(),[['Gadd9','1级','· Iadd9'],['D/F#','5级','· V']])
@@ -66,6 +77,7 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   s=await info();assert.equal(s.inC,true);assert.equal(s.key,'C');assert.match(s.keyText,/^1 = C/);assert.match(s.keyText,/升\s*6 个半音/)
   assert.equal((await audio()).src,'.local-work/first/piano-c.mp3')
   await seek(3.23)
+  await signatureYs([[],[]])
   assert.deepEqual(await bars(),[['C','1级','· I'],['Gadd9/B','5级','· Vadd9']])
   const mids=await p.locator('.movableDegree').evaluateAll(gs=>gs.map(g=>+g.dataset.midi))
   for(const m of [72,79,89])assert(mids.includes(m),'C 调首帧应包含 '+m)
@@ -73,6 +85,7 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   const fixedC=await p.locator('.fixedPitch title').allTextContents()
   assert(fixedC.some(x=>/^C[45]$/.test(x))&&fixedC.some(x=>/^G5$/.test(x)),'C 调音名: '+fixedC.join(','))
   await seek(200)
+  await signatureYs([[],[]])
   s=await info();assert.equal(s.key,'C');assert.match(s.keyText,/^1 = C/);assert.match(s.keyText,/升\s*5 个半音/)
   assert.deepEqual(await bars(),[['Cadd9','1级','· Iadd9'],['G/B','5级','· V']])
   // 切回原调

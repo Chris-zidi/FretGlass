@@ -249,7 +249,7 @@ function tick(now){
  requestAnimationFrame(tick)
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
  syncFilm()
- if(piano){presentHands();r.render(world,cam)}
+ if(piano&&!strOpen){presentHands();r.render(world,cam)}
  readLevel()
 }
 function load(bytes,name){
@@ -282,7 +282,7 @@ function openFirst(){
  parts=[{notes:firstNotes,name:'双谱表'}]
  track.replaceChildren(new Option('双谱表','0'))
  ui.song.textContent='First Love · 宇多田ヒカル'
- ui.status.textContent='视频演奏版 · 琴键高亮逐帧转谱（90 BPM）· 原调 F♯ → G · 和弦与歌词取自视频画面 · 指法与踏板为估算'
+ ui.status.textContent='视频亮键转谱 · 90 BPM · F♯ → G · 原视频按音区着色，分手为练习建议 · 第 72 小节可分解弹奏'
  setup()
 }
 ui.firstSong.onclick=openFirst

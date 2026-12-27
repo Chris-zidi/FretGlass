@@ -2,6 +2,15 @@
 let origin=0,offset=0,queue=0,rate=1
 function arm(at){
  offset=at;rate=+ui.speed.value;origin=ctx.currentTime+.075
+ if(strOpen&&ensemble){
+  queue=0
+  while(queue<strPack.notes.length&&strPack.notes[queue].t<at){
+   const n=strPack.notes[queue++]
+   if(n.e>at)sound([n],at)
+  }
+  schedule()
+  return
+ }
  queue=frames.findIndex(f=>f.at>=at)
  if(queue<0)queue=frames.length
  const prev=frames[queue-1]
@@ -10,6 +19,13 @@ function arm(at){
 }
 function schedule(){
  const horizon=offset+(ctx.currentTime-origin+.45)*rate
+ if(strOpen&&ensemble){
+  while(queue<strPack.notes.length&&strPack.notes[queue].t<horizon){
+   const n=strPack.notes[queue++]
+   if(!B||n.t<B)sound([n],n.t)
+  }
+  return
+ }
  while(queue<frames.length&&frames[queue].at<horizon){
   let f=frames[queue++]
   if(!B||f.at<B)sound(f.hit,f.at)

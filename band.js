@@ -24,6 +24,7 @@ function changeLayer(){
  jump(t)
 }
 function ensembleHint(){
+ if(strOpen){ui.lilacPart.selectedIndex=sectionTimes.findLastIndex(s=>s<=t);return}
  const i=sectionTimes.findLastIndex(x=>x<=t)
  ui.lilacPart.selectedIndex=i
  const bar=frames[index].bar,row=ensemble.rows[bar-1]
@@ -48,6 +49,7 @@ function bandHarmony(b){
  Object.assign(b,{name:chordLabel(name),root,suffix,degree:roman(root,suffix),source:'分轨与改编谱',text})
 }
 ui.stringsDemo.onclick=()=>{
+ if(strOpen){loopPart();return}
  if(inC)ui.homeKey.click()
  if(ui.solo.selectedIndex){ui.solo.selectedIndex=0;switchKey(false)}
  if(heardHand!==null)setListening(null)
@@ -56,7 +58,7 @@ ui.stringsDemo.onclick=()=>{
  const j=layerLessons.findLastIndex(([first])=>bar>=first)
  repeatBars(layerLessons[j][0],(layerLessons[j+1]?.[0]??56)-1)
 }
-ui.layer.onchange=changeLayer
+ui.layer.onchange=()=>{if(strOpen)partCaption();changeLayer()}
 ui.lilacPart.onchange=()=>jump(sectionTimes[ui.lilacPart.selectedIndex])
 ui.lilac.onclick=async()=>{
  ui.lilac.disabled=true;ui.status.textContent='正在载入 Lilac 钢琴谱与分轨…'
@@ -73,7 +75,7 @@ ui.lilac.onclick=async()=>{
   const notes=pack.notes
   parts=[{notes,name:'钢琴双谱表'}];track.replaceChildren(new Option('钢琴双谱表','0'))
   ui.song.textContent='Lilac · 岩崎太整'
-  ui.status.textContent='分轨初稿 · 以 A 为练习基准 · 小节与指法估计 · 分轨切换保留钢琴谱 · 加配为建议'
+  ui.status.textContent='分轨初稿 · 以 A 为练习基准 · 小节与指法估计 · 可切换独立声部键盘 · 加配为建议'
   if(typeof strResetTabs==='function')strResetTabs()
   setup()
  }catch(e){ui.status.textContent='Lilac 加载失败 '+e.message;console.error(e)}

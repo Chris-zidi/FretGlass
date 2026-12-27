@@ -13,8 +13,23 @@ function chordMomentInfo(f){
  const both=hs.length>1
  return {notes:h.length,hands:hs,both,handTxt:both?'双手同时':(hs[0]?'右手':'左手')}
 }
+// Spell each pitch once for the staff, the fixed-pitch row and the playing ring.
+// First Love's leading tone in F♯ major is E♯ (white key F), not a natural F.
+const sharpOrder=[3,0,4,1,5,2] // F C G D A E, counted from C=0
+function firstSignature(key){
+ return recording&&recordingSong==='first'?(key===6?6:key===7?1:0):0
+}
+function staffPitch(n){
+ const pc=n.m%12,key=tonicAt(n.t),count=firstSignature(key)
+ const sharpNames=ensemble||usesSharps(key)
+ const leading=count===6&&pc===5
+ const step=leading?2:(sharpNames?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc]
+ const raised=leading||[1,3,6,8,10].includes(pc)
+ const altered=count?sharpOrder.slice(0,count).includes(step):key===10&&(step===6||step===2)
+ return {step,raised,altered,sharpNames,pitch:leading?'E♯':(sharpNames?names:flat)[pc]}
+}
 function staffY(n){
- const step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[n.m%12]
+ const {step}=staffPitch(n)
  return (n.h?190:277)-5*(7*(Math.floor(n.m/12)-1)+step-(n.h?30:18))
 }
 function pianoScore(){
@@ -48,7 +63,15 @@ function pianoScore(){
     text(61,h?170:267,'\ue260',28,'white','Bravura')
     text(71,h?155:252,'\ue260',28,'white','Bravura')
    }
-   text(pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
+   const count=firstSignature(pageTonic)
+   if(count){
+    // The accidental columns stay in the existing gutter so bars and pedals remain aligned.
+    svg+='<g class="firstSignature" data-hand="'+h+'">'
+    const steps=h?[0,3,-1,2,5,1]:[2,5,1,4,7,3]
+    for(let k=0;k<count;k++)text(54+k*5.45,top+steps[k]*5,'\ue262',24,'white','Bravura')
+    svg+='</g>'
+   }
+   text(count?38:pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
   }
   line(25,150,25,277,'white',2)
   svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'
@@ -87,11 +110,9 @@ function pianoScore(){
     const notes=f.hit.filter(n=>n.h===h).sort((a,b)=>a.m-b.m)
     const ys=[]
     for(const [k,n] of notes.entries()){
-     const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc],sharp=[1,3,6,8,10].includes(pc)
-     let y=staffY(n)
+     const oct=Math.floor(n.m/12)-1,{step,raised,altered,sharpNames,pitch}=staffPitch(n)
+     const y=staffY(n)
      const numY=(h?42:461)-40-headShift+(notes.length-1-2*k)*Math.min(13,Math.max(6.5,28/notes.length))
-     const sharpNames=usesSharps(tonicAt(n.t))
-     const pitch=(ensemble||sharpNames?names:flat)[pc]
      const size=Math.min(notes.length>3?10.5:notes.length>2?12.5:18,Math.max(10.5,(dx-2)/1.75),Number.isFinite(gap)?Math.max(10,(gap-2.2)/.98):99)
      const pwNum=textW(pitch,size)
      occupied.push({x0:x-pwNum/2-1.5,x1:x+pwNum/2+1.5,y0:numY-size*1.02,y1:numY+size*.3})
@@ -102,9 +123,9 @@ function pianoScore(){
      for(let z=top-10;z>=y;z-=10)line(x-10,z,x+10,z,'white')
      for(let z=top+50;z<=y;z+=10)line(x-10,z,x+10,z,'white')
      const accidentalKey=h+'-'+oct+'-'+step
-     const wasFlat=accidentals.get(accidentalKey)??(tonicAt(n.t)===10&&(step===6||step===2))
-     if(sharp!==wasFlat)text(x-13,y,sharp?(ensemble||sharpNames?'\ue262':'\ue260'):'\ue261',31,'white','Bravura')
-     accidentals.set(accidentalKey,sharp)
+     const previous=accidentals.get(accidentalKey)??altered
+     if(raised!==previous)text(x-13,y,raised?(sharpNames?'\ue262':'\ue260'):'\ue261',31,'white','Bravura')
+     accidentals.set(accidentalKey,raised)
      const q=n.beats??1
      const xx=ys.some(z=>Math.abs(z-y)===5)?x+10:x
      noteHeads.set(n,xx)

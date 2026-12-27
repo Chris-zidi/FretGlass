@@ -25,11 +25,11 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
 <link rel="stylesheet" href="touch.css">
 <header><strong>◈ FretGlass　<small>透明琴房</small></strong><div class=row><span id=song></span><button id=show>全屏演示</button><button id=red>Red Swan</button><button id=love>Small Happiness</button><button id=lilac>Lilac 合奏</button><button id=firstLove>First Love 教学</button><button id=firstSong>First Love 弹唱</button><button id=demo>钢琴示例</button><button id=guitar>吉他示例</button><select id=mode><option>吉他</option><option>钢琴</option></select><select id=track></select><label>＋ 导入谱子<input hidden id=file type=file accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl,.mid,.midi"></label></div></header>
 <small>支持 GP3–5 / GPX / GP、MusicXML、MIDI　·　钢琴按谱表或双轨分手，单轨按中央 C 估算　·　图片或 PDF 请先发到对话中</small><progress hidden id=busy></progress><div id=status></div>
-<section id=band hidden><div id=bandTabs role=tablist aria-label="合奏谱面"><button type=button role=tab id=tabPiano aria-selected=true aria-controls=staff>钢琴谱</button><button type=button role=tab id=tabStrings aria-selected=false aria-controls=stringsPanel>弦乐谱<em> · 估计</em></button></div><select id=lilacPart aria-label="合奏章节"><option>00:00 低音动机</option><option>00:31 节奏展开</option><option>01:02 铺底</option><option>01:17 高潮</option><option>01:33 收束</option></select>
+<section id=band hidden><div id=bandTabs role=tablist aria-label="合奏谱面"><button type=button role=tab id=tabPiano aria-selected=true aria-controls=staff>钢琴谱</button><button type=button role=tab id=tabStrings aria-selected=false aria-controls=stringsPanel>弦乐键盘</button><button type=button role=tab id=tabGuitar aria-selected=false aria-controls=stringsPanel>吉他键盘</button></div><select id=lilacPart aria-label="合奏章节"><option>00:00 低音动机</option><option>00:31 节奏展开</option><option>01:02 铺底</option><option>01:17 高潮</option><option>01:33 收束</option></select>
 <select id=layer aria-label="分轨试听"><option value=mix>原声合奏</option><option value=piano>钢琴分轨</option><option value=other>其他分轨 · 含铺底</option><option value=guitar>吉他候选</option><option value=score>钢琴谱音</option></select>
 <a href="https://piano.cmdragon.cn/en/library/1zbaygln3" target=_blank rel=noopener>参考改编谱 ↗</a>　<a id=bandExport download="Lilac-钢琴初稿.mid" href=".local-work/lilac/Piano.mid">导出 MIDI</a>
 <button id=stringsDemo>循环听本段铺底</button>
-<div><b id=barAudit></b>　<small>极琴对照 · 原调</small></div><details><summary>查看音符差异</summary><span id=diffNotes></span></details>
+<div class=pianoAudit><b id=barAudit></b>　<small>极琴对照 · 原调</small></div><details><summary>查看音符差异</summary><span id=diffNotes></span></details>
 <div id=bandHint></div><small>配器练习建议 · 其他分轨含残响和串音，弦乐进入时间为估计</small></section>
 <section hidden id=course><select id=sectionPick aria-label="教学分区"><option>A 主歌</option><option>B 过渡</option><option>C 副歌</option><option>全曲串联</option></select>
 <select id=pattern aria-label="节奏练习"><option>① 找和弦</option><option>② 左手八度</option><option>③ 右手切分</option><option>④ 跟弹亮键谱</option></select>
@@ -59,7 +59,16 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
 <circle cx="183" cy="36" r="22" fill="#0d171f" stroke="#314352" stroke-width="3"/>
 <circle id="pedalArc" cx="183" cy="36" r="22" fill="none" stroke-width="3" pathLength="100" transform="rotate(-90 183 36)"/>
 <text id="pedalTimer" x="183" y="41" text-anchor="middle" fill="#e4fcfa" font-size="13"></text></svg>
-<div><span id="pedalSource"></span><button id="pedalVoice" aria-pressed="false">语音关</button></div></div></div><div id=paper hidden><div id=staff></div><div id="stringsPanel" hidden><div id="stringsStaff"></div></div><div id=scan></div></div><div id="lyricBar" hidden><span id="lyricJp"></span><span id="lyricCn"></span></div><div id="pedalLane" hidden></div><section id=stage><div class=row id=cameras><div class=tempo><button id=slower aria-label="减速">−</button><input id=speed type=range min=0.25 max=2 step=0.05 value=1 aria-label="播放倍速"><button id="normalRate" aria-label="恢复原速" title="恢复原速">1.00×</button><button id=faster aria-label="加速">＋</button></div><b id=pos></b><button id=both>双手</button><button id=left>左手</button><button id=right>右手</button><span>视角锁定 · 指法为建议</span></div><video id=film hidden muted playsinline></video><div id=scene></div><div id=notes></div></section>
+<div><span id="pedalSource"></span><button id="pedalVoice" aria-pressed="false">语音关</button></div></div></div><div id=paper hidden><div id=staff></div><div id="stringsPanel" hidden>
+ <div class="partTop">
+  <strong id=partName></strong><span id=partBar></span><b id=partNow></b>
+  <div id=partSource hidden><button id=rawGuitar>原轨候选</button><button id=arrangeGuitar>编配示范</button></div>
+  <button id=partSwitch>看五线谱</button><button id=nextPart>下一音 ▶</button>
+ </div>
+ <div class=partMain><div id=stringsStaff hidden></div><canvas id=partRoll aria-label="按时间下落的音符，点音符跳转"></canvas></div>
+ <div id=partKeys aria-label="当前独立声部键盘"></div>
+ <div id=partLessons></div><div id=partHint></div>
+</div><div id=scan></div></div><div id="lyricBar" hidden><span id="lyricJp"></span><span id="lyricCn"></span></div><div id="pedalLane" hidden></div><section id=stage><div class=row id=cameras><div class=tempo><button id=slower aria-label="减速">−</button><input id=speed type=range min=0.25 max=2 step=0.05 value=1 aria-label="播放倍速"><button id="normalRate" aria-label="恢复原速" title="恢复原速">1.00×</button><button id=faster aria-label="加速">＋</button></div><b id=pos></b><button id=both>双手</button><button id=left>左手</button><button id=right>右手</button><span>视角锁定 · 指法为建议</span></div><video id=film hidden muted playsinline></video><div id=scene></div><div id=notes></div></section>
 <nav><select id=mix><option>原声</option><option>谱音对照</option><option>吉他分轨</option></select><button id=prev>◀</button><button id=play>▶ 播放</button><meter id=level aria-label="输出音量" min="0" max="1" value="0"></meter><button id=next>▶</button><select id=solo hidden><option>双手练习</option><option>只练左手</option><option>只练右手</option></select><input id=seek type=range min=0 step=.001 value=0><span id=time></span><button id=a>A</button><button id=b>B</button><button id=clear>取消循环</button></nav>
 <section id="learnPanel" hidden aria-label="学习模式">
  <div class="learnHead"><strong>学习模式</strong><span id="learnProgress"></span><span id="learnMidi" aria-live="polite"></span></div>
