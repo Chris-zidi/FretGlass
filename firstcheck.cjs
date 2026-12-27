@@ -39,7 +39,7 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   assert.equal((await audio()).src,'.local-work/first/piano.mp3')
   await seek(3.23)
   await signatureYs([[150,165,145,160,175,155],[247,262,242,257,272,252]])
-  assert.deepEqual(await playedYs(),[130,135,165,185],'F♯4、C♯5、B5、C♯6 的指示环应落在 F、C、B、C 上')
+  assert.deepEqual(await playedYs(),[130,135,192,212],'拆手后 F♯4/C♯5 在低音谱表、B5/C♯6 在高音谱表，指示环应落在 F、C、B、C 谱位上')
   assert((await p.locator('.fixedPitch title').allTextContents()).includes('E♯4'),'F♯大调的第 7 级写作 E♯')
   await seek(6.0);assert.match(await p.textContent('#barTheory'),/第 2 小节.*C#add9\/E#.*Vadd9.*视频和弦/)
 

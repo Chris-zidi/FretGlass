@@ -249,7 +249,7 @@ function tick(now){
  requestAnimationFrame(tick)
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
  syncFilm()
- if(piano&&!strOpen){presentHands();r.render(world,cam)}
+ if(piano){if(strOpen)strTick();else{presentHands();r.render(world,cam)}}
  readLevel()
 }
 function load(bytes,name){

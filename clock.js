@@ -2,10 +2,11 @@
 let origin=0,offset=0,queue=0,rate=1
 function arm(at){
  offset=at;rate=+ui.speed.value;origin=ctx.currentTime+.075
- if(strOpen&&ensemble){
+ const ns=strOpen?strNotes():null
+ if(ns&&ns.length){
   queue=0
-  while(queue<strPack.notes.length&&strPack.notes[queue].t<at){
-   const n=strPack.notes[queue++]
+  while(queue<ns.length&&ns[queue].t<at){
+   const n=ns[queue++]
    if(n.e>at)sound([n],at)
   }
   schedule()
@@ -19,9 +20,10 @@ function arm(at){
 }
 function schedule(){
  const horizon=offset+(ctx.currentTime-origin+.45)*rate
- if(strOpen&&ensemble){
-  while(queue<strPack.notes.length&&strPack.notes[queue].t<horizon){
-   const n=strPack.notes[queue++]
+ const ns=strOpen?strNotes():null
+ if(ns&&ns.length){
+  while(queue<ns.length&&ns[queue].t<horizon){
+   const n=ns[queue++]
    if(!B||n.t<B)sound([n],n.t)
   }
   return

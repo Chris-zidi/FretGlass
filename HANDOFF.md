@@ -1,6 +1,15 @@
+## 2026-12-27 · First Love 弹唱上线 + Lilac 独立声部键盘（先读这节）
+
+- 工作目录 D:\项目库\1. Tool\FretGlass，分支 wip/red-swan-movable-do，已推送 GitHub Chris-zidi/FretGlass。服务照旧 http://127.0.0.1:48631/。回归基线：firstcheck / bandcheck / coursecheck / keycheck / notationcheck / pianocheck / learncheck 全部通过（改任何共享文件后至少跑 firstcheck+bandcheck）。
+- **First Love 弹唱**（入口 `#firstSong` 按钮或 `?song=first`）：`first.json` 1222 音 / 94 小节 / 90 bpm（BEAT=0.6665、BAR1=3.2246），数据源是 B 站 BV1iAyfzHEpy 视频的逐帧琴键高亮识别（非音频转写）；和弦 131 段与歌词 32 句取自视频画面 OCR + 人工核对（`first-chords.json` / `first-lyrics.json`）；调性 F♯→G（`MOD_AT≈195.18s`，`tonality.js` keyModules 分段）。音频三件套在 `.local-work/first/`（原声 piano.mp3、分段移调 piano-c.mp3）与 `.local-work/hands/first/`（16 个分轨，`split_hands.py --mods "0:6,195.177:5"` 生成），全部不入库；重建脚本 `first_keys.py`→`first_video.py`→`first_build.py`→`first_audio.py`（已入库）。`build.cjs` 的 stems 循环只含 small/lilac，first 分轨走 server 静态路径，不要改回去。
+- **First Love 谱面规范**：`piano.js` `staffPitch()` 按调性拼写升号（F♯ 大调写 6 个升号、导音写 E♯、`firstSignature()` 管调号列位置）；`first_build.py` `practice_hands()` 只对超限和弦（>5 音/手或跨度>14 半音）做双手拆分，切分点最小化最大跨度并偏好八度。改这两个函数必须重跑 `firstcheck.cjs`（含像素级断言：调号 y 坐标、指示环落点 [130,135,192,212]）。
+- **Lilac 独立声部键盘**（band 区新增三个 tab：钢琴谱 / 弦乐键盘 / 吉他键盘）：实现全在 `strings.js`（`strShow('strings'|'guitar'|'piano')`、下落谱 `#partRoll` canvas、声部键盘 `#partKeys`、听辨提示 `#partLessons`、`loopPart()`、`strCaption()`）；数据 `lilac-layers.json`（已入库，esbuild 打包）＝ strings.tips 5 条 + guitar.tips 3 条（原轨弱候选，仅 3 音）+ arrangement.notes 303 音（编配示范）。吉他 tab 默认下落谱视图、原轨候选自动切 `#layer=guitar`、编配示范切 `#layer=score`（只听合成声部）；弦乐 tab 默认五线谱（`#stringsStaff`），`#partSwitch` 切下落谱。clock.js 在 `strOpen` 时调度 `strNotes()`（strings.json 无平铺 notes，strShow 时从 bars 摊平），不要改回 `strPack.notes`。score.js tick 里 `strOpen` 时用 `strTick()` 替代 3D 键盘渲染。回归断言在 `bandcheck.cjs`（tab 切换/layer 联动/提示跳转/loopPart）。
+- 铁律不变：改前先 git 提交/打标签；`player.js`、`player.web.js`、`.local-work/`、`__pycache__` 永不提交（`player.portable.js` 要提交）；合并源文件后 `node build.cjs` 并核对 /player.js 与 portable 字节一致。接力提示词（含验收步骤、已知限制）在工作区 `给朋友的提示词-FirstLove弹唱接力.md`，内容仍有效。
+
+
 ## 2026-12-27 · 两边共用同一个站点，先读这里
 
-- 工作目录 D:\项目库\1. Tool\FretGlass，分支 codex/fretglass。钢琴 http://127.0.0.1:48631/ 与吉他 http://127.0.0.1:48631/?song=red 由同一个 server.cjs 提供。计划任务 FretGlass Service 登录时启动。在线直接刷新，离线查任务状态再 Start-ScheduledTask -TaskName 'FretGlass Service'。不要另开端口或杀掉对方的服务。
+- 工作目录 D:\项目库\1. Tool\FretGlass，分支 wip/red-swan-movable-do（旧记录里的 codex/fretglass 已并入）。钢琴 http://127.0.0.1:48631/ 与吉他 http://127.0.0.1:48631/?song=red 由同一个 server.cjs 提供。计划任务 FretGlass Service 登录时启动。在线直接刷新，离线查任务状态再 Start-ScheduledTask -TaskName 'FretGlass Service'。不要另开端口或杀掉对方的服务。
 - 并行修改先 git status -sb 和 git log -5 --oneline。保留钢琴音名字号、同响竖排、切分手试听不改视角、触屏布局和服务入口。吉他只用固定指板和 TAB。main.js、index.html、score.js、clock.js、solo.js 是共享文件，要逐段合并。严禁拿旧播放器覆盖新包。合并源文件后运行 node build.cjs，核对网页 /player.js 和 player.portable.js 字节一致。不要提交含音频的 player.js、player.web.js 或 .local-work。
 - Red Swan 新版为“原音复核版” v4，旧 78 组在“上版 · 快段修订”。本地原 WAV 156–185 秒对应播放器 0–29 秒，快段 11.37–15.46 秒，共 38 个独立起音。校订入口 revise_run.py → lead.json。bends.js 合并推弦和滑弦的音高偏移，clock.js 调度谱音，fretboard.js、study.js 共用同一时刻。motifs.js 管四段 0.35× 慢练和模进。校订后重新生成谱、再构建。禁止给每次推弦峰值和滑音落点多拨一次。
 - 先在此目录运行 python -X utf8 skills/fretglass/scripts/run.py redcheck，再运行同一命令换子命令 board、stagecheck --brief、golden --brief。播放器时钟改动需独立运行 wave，波形文件不可并发写。平板用 node ipadcheck.cjs。测试页刷新点“起手推放”，切原声与谱音对照，1 弦 16 品推至 B♭ 再回 A♭。切钢琴确认只听一手不改视角。
