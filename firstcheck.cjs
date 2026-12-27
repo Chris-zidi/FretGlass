@@ -44,6 +44,9 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   await seek(6.0);assert.match(await p.textContent('#barTheory'),/第 2 小节.*C#add9\/E#.*Vadd9.*视频和弦/)
 
   // 2. 转调：第 73 小节起 G 大调，级数按新调重算，键名改为升号写法
+  // The held C♯3 must not cross a newly struck left-hand B3.
+  await seek(193.51)
+  assert.equal(require('./first.json').find(n=>n.t===193.51&&n.m===59)?.h,1,'第72小节 B3 接在右手 A♯3 之后')
   await seek(195.176);assert.equal((await info()).key,'F♯')
   await seek(195.177);assert.equal((await info()).key,'G')
   await signatureYs([[150],[247]])

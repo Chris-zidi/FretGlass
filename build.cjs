@@ -28,7 +28,7 @@ if(fs.existsSync('.local-work/piano.mp3')){
 // Local media must never be written to player.portable.js.
 if(fs.existsSync('.local-work/lilac/analysis.json')){
  const files={}
- for(const f of ['analysis.json','Piano.mid','mix.mp3','piano.mp3','other.mp3','guitar.mp3','strings.json']){
+ for(const f of ['analysis.json','Piano.mid','mix.mp3','piano.mp3','other.mp3','guitar.mp3']){
   const mime=f.endsWith('json')?'application/json':f.endsWith('mid')?'audio/midi':'audio/mpeg'
   files[f]='data:'+mime+';base64,'+fs.readFileSync('.local-work/lilac/'+f).toString('base64')
  }

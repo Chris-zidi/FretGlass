@@ -164,7 +164,7 @@ function syncLyric(){
 }
 let current=''
 function update(force=false){
- if(piano)syncPedal()
+ if(piano&&!strOpen)syncPedal()
  syncLyric()
  let i=frames.findLastIndex(f=>f.at<=t);i=Math.max(0,i)
  let f=frames[i],ns=f.ns.filter(n=>(n.up??n.e)>t&&n.t<=t),key=i+'-'+ns.map(n=>n.m).join()
@@ -175,7 +175,7 @@ function update(force=false){
  
  }
  if(current!==key||force){if(piano)pose(ns);lesson({...f,ns});current=key}
- if(piano){pianoScore();if(teaching)syncCourse();if(ensemble){ensembleHint();if(typeof strSync==='function')strSync()};if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ if(piano){pianoScore();if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
@@ -239,8 +239,8 @@ document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;applyRate();
 document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;changeRate(0)}
 ui.slower.onclick=()=>changeRate(-1)
 ui.faster.onclick=()=>changeRate(1)
-ui.prev.onclick=()=>{if(learn.on)learnNav(-1);else jump(frames[Math.max(0,index-1)].at)}
-ui.next.onclick=()=>{if(learn.on)learnNav(1);else jump(frames[Math.min(index+1,frames.length-1)].at)}
+ui.prev.onclick=()=>{if(strOpen)jump(strNotes().findLast(n=>n.t<t-.002)?.t??strNotes()[0].t);else if(learn.on)learnNav(-1);else jump(frames[Math.max(0,index-1)].at)}
+ui.next.onclick=()=>{if(strOpen)ui.nextPart.click();else if(learn.on)learnNav(1);else jump(frames[Math.min(index+1,frames.length-1)].at)}
 function resetLoop(){selectedBars=null;A=B=0;ui.a.textContent='A';ui.b.textContent='B';markRange()}
 ui.clear.onclick=()=>{resetLoop();if(playing&&!original())jump(t)}
 ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed(2)}

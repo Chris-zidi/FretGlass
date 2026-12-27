@@ -1,3 +1,15 @@
+## 接力第一屏 · 2026-12-27 · 4075fb2 之后
+先读本节。下方旧记录只作历史，禁止用旧打包文件覆盖磁盘的新代码。
+
+**现场**　PowerShell `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`，分支 `wip/red-swan-movable-do`。先查 `git status -sb` 和 `git log -3 --oneline`，有改动先读差异，禁止 reset、clean 或回滚别人的改动。入口 http://127.0.0.1:48631/ 由计划任务 FretGlass Service 启动，离线才运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。
+
+**中断前先看这里 · 14:40 检查点**
+- 已验证 · 真实服务原版 4075fb2 的 firstcheck、bandcheck 通过，但仅数音符会漏报。已修 Lilac，重构后 node bandcheck.cjs 通过。开头 1 秒 MIDI 45/73/76，5 秒 43/73，7.87 秒只余 43。吉他候选→弦乐必须听到 other.mp3，手动切换无异常，单手和 C 调从钢琴进入独立声部时临时复原，退出恢复。不要从旧 strings.json 读 109 音，统一使用 lilac-layers.json 67 个长音、3 个弱共鸣、303 个编配音。
+- 已验证 · First Love 第 72 小节 193.510 秒 B3 改右手（first_build.py、first.json、firstcheck.cjs），已重建左右手 8 份，node firstcheck.cjs 通过。
+- 未接通 · 森林小屋 BV1rm421W7jp，forest_grid.py 已生成 .local-work/forest/grid.json，forest_score.py → forest.json（1093 键，含 104 编配），forest_audio.py → .local-work/forest 与 .local-work/hands/forest 共 20 个 MP3。已优化 11 键的分手并重跑 --reassign。forest.js 与 forestcheck.cjs 在盘，尚未接入。下一步将 grid.json 同步成 forest-map.json，修改 index.html、build.cjs、server.cjs、score.js、solo.js、tonality.js、piano.js、harmony.js、pedal.js，再构建。服务需重启原任务使音频白名单生效。用 node forestcheck.cjs 实测，不能只看文件在不在。
+- 验收顺序 · node build.cjs → 确认 /player.js 对应 player.portable.js → node bandcheck.cjs → node firstcheck.cjs → node forestcheck.cjs → node ipadcheck.cjs → python -X utf8 skills/fretglass/scripts/run.py golden --brief。测试失败先看文件与端口版本。不能提交 player.js、player.web.js、.local-work、录音和账号数据。
+- 每完成一个可单验步骤、每次换路线或遇到阻塞，立即更新第一屏和 PROGRESS.md。记录最后通过的命令及预期结果、具体文件、未验部分和唯一下一步。界面变动同时更新 DESIGN-SYSTEM.md。不要等聊天快结束再写。
+
 ## 2026-12-27 · First Love 弹唱上线 + Lilac 独立声部键盘（先读这节）
 
 - 工作目录 D:\项目库\1. Tool\FretGlass，分支 wip/red-swan-movable-do，已推送 GitHub Chris-zidi/FretGlass。服务照旧 http://127.0.0.1:48631/。回归基线：firstcheck / bandcheck / coursecheck / keycheck / notationcheck / pianocheck / learncheck 全部通过（改任何共享文件后至少跑 firstcheck+bandcheck）。

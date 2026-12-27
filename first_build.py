@@ -103,12 +103,17 @@ def velocities(notes):
 
 
 def practice_hands(notes):
-    """Split only outsize attacks. Keep all notes, even a doubled bass octave."""
+    """Split outsize attacks and avoid crossing the held bass in bar 72. Keep all notes, even a doubled bass octave."""
     def span(part):
         return part[-1]['m'] - part[0]['m'] if part else 0
 
-    for _, hit in groupby(notes, key=lambda n: n['t']):
+    for t, hit in groupby(notes, key=lambda n: n['t']):
         keys = list(hit)  # sorted low to high
+        # Bar 72: keep the upper A#3 -> B3 line on the right over sustained
+        # C#2 (left) and C#3 (right). The video colours B3 by register.
+        if t == 193.510 and len(keys) == 1 and keys[0]['m'] == 59:
+            keys[0]['h'] = 1
+            continue
         split = sum(n['m'] < 60 for n in keys)
         if max(split, len(keys)-split) <= 5 and max(span(keys[:split]), span(keys[split:])) <= 14:
             continue

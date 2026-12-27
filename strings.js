@@ -1,11 +1,80 @@
-// Lilac strings panel: a second grand-staff paper for the 'other' stem (model estimate).
-// Data: .local-work/lilac/strings.json built by strings_lilac.py. Tab strip lives in #band.
-// Per-part listening (独立声部): strings staff / guitar candidates / arrangement demo,
-// data from lilac-layers.json (lilac_layers.py + lilac_guitar.py).
+// Lilac. The keyboard, staff, falling notes and sampled playback share real attack/release times.
 import layersPack from './lilac-layers.json'
-const STR={ink:'#7fe6d0',dim:'#9ed9d0',gold:'#ffd375',line:'#8b98ad',soft:'#6c7c95',glow:'#fff0bd'};
-let strPack=null,strOpen=false,strLoading=false,strKey='',strW=840,strH=440,strPage=[],strGeom=null,strAuto=false,strCurBar=null;
-let strKind='',strGuitarSrc='raw',strRoll=false,strNotesArr=[],strCapCache='';
+const STR={ink:'#7fe6d0',dim:'#9ed9d0',gold:'#ffd375',line:'#8b98ad',soft:'#6c7c95',glow:'#fff0bd'}
+let strPack=null,strOpen=false,strKey='',strPage=[],strGeom=null
+let strKind='',strGuitarSrc='raw',strRoll=false,strNotesArr=[],strCapCache='',pianoState=null
+const strH=340
+const strNotes=()=>strNotesArr
+const strTips=()=>strPack?.tips||[]
+const strDegree=m=>degrees[(m-9+120)%12]
+const strBar=()=>Math.max(1,lilacGrid.findLastIndex(x=>x<=t)+1)
+function partData(source){
+ const notes=source.notes.map(n=>({...n,h:+(n.m>=60)}))
+ const bars=lilacGrid.map((at,i)=>{
+  const endAt=lilacGrid[i+1]??end
+  const active=notes.filter(n=>n.t<endAt&&n.e>at).map(n=>({
+   ...n,carry:n.t<at,name:note(n.m),deg:strDegree(n.m),
+   x:Math.max(0,n.t-at)/(endAt-at),dur:Math.min(n.e,endAt)-Math.max(at,n.t)
+  }))
+  return {at,end:endAt,active}
+ })
+ return {notes,bars,tips:source.tips}
+}
+function strResetTabs(){
+ strOpen=false;strKey='';strPack=null;strGeom=null;strPage=[];pianoState=null
+ strKind='';strGuitarSrc='raw';strRoll=false;strNotesArr=[];strCapCache=''
+ document.body.classList.remove('strMode')
+ ui.stringsPanel.hidden=true;ui.stringsStaff.replaceChildren();ui.staff.hidden=false
+ ui.tabPiano.setAttribute('aria-selected','true');ui.tabStrings.setAttribute('aria-selected','false')
+ ui.tabGuitar.setAttribute('aria-selected','false')
+ ui.layer.options[4].text='钢琴谱音';ui.stringsDemo.textContent='循环听本段铺底'
+ ui.layer.value='mix'
+}
+function strShow(kind,src){
+ if(!ensemble)return
+ if(kind==='piano'){
+  if(!strOpen)return
+  const prev=pianoState
+  strResetTabs()
+  ui.solo.selectedIndex=prev.solo;setListening(prev.hand)
+  if(prev.inC||prev.solo)switchKey(prev.inC)
+  else changeLayer()
+  return
+ }
+ if(!strOpen){
+  pianoState={solo:ui.solo.selectedIndex,hand:heardHand,inC}
+  ui.solo.selectedIndex=0;setListening(null)
+  if(inC||pianoState.solo)switchKey(false)
+ }
+ const isG=kind==='guitar'
+ strGuitarSrc=src||(strKind==='guitar'?strGuitarSrc:'raw')
+ const raw=isG&&strGuitarSrc==='raw'
+ const pack=isG?(raw?layersPack.guitar:layersPack.arrangement):layersPack.strings
+ strPack=partData(pack);strNotesArr=strPack.notes
+ strKind=kind;strOpen=true;strKey='';strGeom=null;strPage=[]
+ document.body.classList.add('strMode')
+ ui.staff.hidden=true;ui.stringsPanel.hidden=false
+ ui.tabPiano.setAttribute('aria-selected','false')
+ ui.tabStrings.setAttribute('aria-selected',String(!isG))
+ ui.tabGuitar.setAttribute('aria-selected',String(isG))
+ strRoll=isG
+ ui.stringsStaff.hidden=isG;ui.partRoll.hidden=!isG
+ ui.partSwitch.hidden=isG;ui.partSwitch.textContent='看下落谱'
+ ui.partSource.hidden=!isG
+ ui.rawGuitar.setAttribute('aria-pressed',String(raw))
+ ui.arrangeGuitar.setAttribute('aria-pressed',String(isG&&!raw))
+ ui.stringsDemo.textContent='循环听这一段'
+ ui.layer.options[4].text='本声部谱音'
+ ui.layer.value=isG?(raw?'guitar':'score'):'other'
+ strLessons();buildPartKeys()
+ // Re-arm even when switching between two synthesized parts.
+ if(!playing&&isG&&!strNotesArr.some(n=>n.t<=t+3&&n.e>t)){
+  t=(strNotesArr.find(n=>n.t>t)||strNotesArr[0]).t
+ }
+ changeLayer()
+ strCaption(true);strSync(true);strTick()
+}
+
 const strDiaStep=[0,0,1,1,2,3,3,4,4,5,5,6];
 const strDia=m=>(Math.floor(m/12)-1)*7+strDiaStep[m%12];
 const strText=(x,y,s,fs=13,fill=STR.dim,anchor='start',extra='')=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" font-size="'+fs+'" fill="'+fill+'" text-anchor="'+anchor+'" font-family="Microsoft YaHei,sans-serif" '+extra+'>'+s+'</text>';
@@ -21,68 +90,6 @@ function strWrap(labels,bw){
  if(cur)out.push(cur)
  return out
 }
-function strResetTabs(){
- if(typeof ui==='undefined'||!ui.tabPiano)return
- strOpen=false;strLoading=false;strKey='';strPack=null;strGeom=null
- strKind='';strGuitarSrc='raw';strRoll=false;strNotesArr=[];strCapCache=''
- ui.stringsPanel.hidden=true;if(ui.stringsStaff)ui.stringsStaff.replaceChildren();ui.staff.hidden=false
- ui.tabPiano.setAttribute('aria-selected','true');ui.tabStrings.setAttribute('aria-selected','false')
- if(ui.tabGuitar)ui.tabGuitar.setAttribute('aria-selected','false')
- if(strAuto){strAuto=false;ui.layer.value='mix'}
-}
-async function strShow(kind,src){
- if(!ensemble)return
- if(kind==='piano'){
-  const was=strOpen;strOpen=false;strKind='';strKey=''
-  document.body.classList.remove('strMode')
-  ui.stringsPanel.hidden=true;ui.staff.hidden=false
-  ui.tabPiano.setAttribute('aria-selected','true');ui.tabStrings.setAttribute('aria-selected','false');ui.tabGuitar.setAttribute('aria-selected','false')
-  if(was&&strAuto){strAuto=false;ui.layer.value='mix';changeLayer()}
-  return
- }
- const isG=kind==='guitar'
- if(isG){
-  strGuitarSrc=src||(strKind==='guitar'?strGuitarSrc:'raw')
-  const raw=(strGuitarSrc==='raw'?layersPack.guitar?.notes:layersPack.arrangement?.notes)||[]
-  strNotesArr=raw.map(n=>({t:n.t,e:n.e,m:n.m,vel:n.vel??70,h:n.m<60?0:1})).sort((a,b)=>a.t-b.t||a.m-b.m)
-  strPack=null;strPage=[];strGeom=null
- }else{
-  if(strLoading)return
-  if(!strPack){
-   try{strLoading=true;const res=await fetch(bandFile('strings.json'));if(!res.ok)throw Error('未找到弦乐数据 strings.json');strPack=await res.json()}
-   catch(e){ui.status.textContent='弦乐谱加载失败：'+e.message;return}
-   finally{strLoading=false}
-   strNotesArr=[]
-   for(const b of strPack.bars)for(const n of b.notes){
-    const at=b.at+(n.x||0)
-    strNotesArr.push({t:at,e:at+(n.dur||b.end-b.at),m:n.m,vel:n.vel??70,h:n.m<60?0:1})
-   }
-   strNotesArr.sort((a,b)=>a.t-b.t||a.m-b.m)
-  }
- }
- strKind=isG?'guitar':'strings';strOpen=true;strKey='';strCurBar=null
- ui.staff.hidden=true;ui.stringsPanel.hidden=false;document.body.classList.add('strMode')
- ui.tabPiano.setAttribute('aria-selected','false')
- ui.tabStrings.setAttribute('aria-selected',isG?'false':'true')
- ui.tabGuitar.setAttribute('aria-selected',isG?'true':'false')
- if(isG){
-  strRoll=true
-  const want=strGuitarSrc==='raw'?'guitar':'score'
-  if(ui.layer.value!==want){strAuto=true;ui.layer.value=want;changeLayer()}
- }else{
-  strRoll=false
-  if(ui.layer.value==='mix'||ui.layer.value==='score'){strAuto=true;ui.layer.value='other';changeLayer()}
- }
- ui.stringsStaff.hidden=isG||strRoll
- ui.partRoll.style.display=strRoll?'block':'none'
- ui.partSwitch.hidden=isG
- ui.partSwitch.textContent=strRoll?'看五线谱':'看下落谱'
- ui.partSource.hidden=!isG
- ui.rawGuitar.setAttribute('aria-pressed',isG&&strGuitarSrc==='raw'?'true':'false')
- ui.arrangeGuitar.setAttribute('aria-pressed',isG&&strGuitarSrc==='arrange'?'true':'false')
- strLessons();strCaption(true)
- if(!isG)strSync(true)
-}
 function strStaffPos(m){
  if(m>=60){const y=132-(strDia(m)-30)*4;return{y,staff:'treble'}}
  return{y:264-(strDia(m)-18)*4,staff:'bass'}
@@ -96,7 +103,7 @@ function strRender(page,cap,W,H,start){
  // bar edges need real times when the barMap ordering differs from string order
  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" fill="#f2f4ff">'
  svg+='<defs><linearGradient id="strFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fe7d0" stop-opacity=".14"/><stop offset="1" stop-color="#6fe7d0" stop-opacity=".02"/></linearGradient></defs>'
- svg+=strText(24,27,'弦乐铺底 · 模型估计（other 分轨 → Basic Pitch，按小节吸附）',14,STR.ink,'start','font-weight="600"')
+ svg+=strText(24,27,'弦乐铺底 · 长音估计',14,STR.ink,'start','font-weight="600"')
  svg+=strText(W-24,27,'1 = '+flat[tonic()]+'　音名 · 首调',13,STR.dim,'end')
  // staves
  const treb=[100,108,116,124,132],bass=[232,240,248,256,264]
@@ -106,11 +113,10 @@ function strRender(page,cap,W,H,start){
  svg+=strGlyph(52,240,'\ue062',40,'#eef6ff')
  svg+=strLine(L,92,L,268,'#c8d3e6',1.6)
  svg+=strLine(R,92,R,268,'#c8d3e6',1.6)
- svg+=strLine(L,bars[0].x0<L?92:92,L,268,'#c8d3e6',0) // noop guard
  bars.forEach((b,i)=>{
   if(i){svg+=strLine(b.x0,92,b.x0,268,'#5d6b85',1)}
   svg+=strText(b.x0+8,55,b.name,19,STR.gold,'start','font-weight="600"')
-  if(b.degree)svg+=strText(b.x0+10+strEstW(b.name)*1.45,55,b.degree,12,STR.dim)
+  if(b.degree)svg+=strText(b.x0+10+strEstW(b.name)*1.65+12,55,b.degree,12,STR.dim)
   const data=strPack.bars[b.bar-1]
   svg+='<rect id="strHot'+i+'" x="'+(b.x0+1.5).toFixed(1)+'" y="64" width="'+(bw-3).toFixed(1)+'" height="208" rx="8" fill="url(#strFade)" opacity="0"/>'
   const notes=(data?.active||[]).map(a=>({...a,...strStaffPos(a.m)}))
@@ -146,33 +152,30 @@ function strRender(page,cap,W,H,start){
  })
  // playhead + current-bar tip
  svg+=strLine(0,66,0,318,STR.glow,2,'id="strPlay" opacity="0"')
- svg+=strText((bars[0].x0+R)/2,352,'',13,STR.dim,'middle','id="strTip"')
- svg+=strText(24,H-14,'模型估计 · 时长≥0.32s 的持续音已去除钢琴串音；连音小节只标一次进入，未起新音的小节为延音',11,STR.soft,'start')
- svg+=strText(W-24,H-14,'点击谱面跳转小节 / 进度',11,STR.soft,'end')
  svg+='</svg>'
  ui.stringsStaff.innerHTML=svg
  strGeom={W,H,bars,bw,start,svg:ui.stringsStaff.querySelector('svg')}
 }
 function strSync(force){
- if(!strOpen||!strPack||!ensemble||!frames.length||!strGeom&&!force)return
- const pw=ui.paper.clientWidth||900,ph=ui.paper.clientHeight||520
- const W=Math.round(pw*strH/ph)
+ if(!strOpen||!strPack||!ensemble||!frames.length||strRoll)return
+ const pw=ui.stringsStaff.clientWidth||900,ph=ui.stringsStaff.clientHeight||520
+ const W=Math.max(pw<760?420:820,Math.round(pw*strH/ph))
  const cap=pw<760?1:2
- const cur=frames[Math.max(0,Math.min(frames.length-1,index))]?.bar??1
+ const cur=strBar()
  const order=barMap.get(cur)?.order??0
  const start=Math.floor(order/cap)*cap
  const page=barOrder.slice(start,start+cap).map(b=>b.bar)
  const key=[pw,ph,start,cap].join('-')
- if(force||key!==strKey||!strGeom){strKey=key;strW=W;strPage=page;strCurBar=null;strRender(page,cap,W,strH,start)}
+ if(force||key!==strKey||!strGeom){strKey=key;strPage=page;strRender(page,cap,W,strH,start)}
  strPlaySync()
 }
 function strPlaySync(){
  if(!strGeom||!strOpen)return
  const svg=strGeom.svg
  if(!svg)return
- const cur=frames[Math.max(0,Math.min(frames.length-1,index))]?.bar??1
+ const cur=strBar()
  const i=strGeom.bars.findIndex(b=>b.bar===cur)
- const line=svg.querySelector('#strPlay'),tip=svg.querySelector('#strTip')
+ const line=svg.querySelector('#strPlay')
  for(let k=0;k<strGeom.bars.length;k++){
   const r=svg.querySelector('#strHot'+k);if(r)r.setAttribute('opacity',k===i?'1':'0')
  }
@@ -181,15 +184,11 @@ function strPlaySync(){
  const span=Math.max(0.05,(data?.end??b.at+2)-(data?.at??b.at))
  const frac=Math.max(0,Math.min(1,(t-(data?.at??b.at))/span))
  const x=b.x0+22+(strGeom.bw-44)*frac
- if(line){line.setAttribute('x1',x.toFixed(1));line.setAttribute('x2',x.toFixed(1));line.setAttribute('opacity','1')}
- if(tip&&strCurBar!==b.bar+'-'+strPage[0]){
-  strCurBar=b.bar+'-'+strPage[0]
-  const tipText=layerLessons.findLast(([first])=>b.bar>=first)?.[1]||''
-  tip.textContent='第 '+b.bar+' 小节 · '+data?.active?.length+' 个持续音（估计）· '+tipText
- }
+ if(line){line.setAttribute('transform','translate('+x.toFixed(1)+' 0)');line.setAttribute('opacity','1')}
+
 }
 function strClick(e){
- if(!strOpen||!strGeom||!ensemble)return
+ if(!strOpen||strRoll||!strGeom||!ensemble)return
  const svg=strGeom.svg;if(!svg)return
  const rect=svg.getBoundingClientRect()
  if(e.clientY<rect.top||e.clientY>rect.bottom)return
@@ -202,127 +201,112 @@ function strClick(e){
  if(at!=null)jump(Math.max(frames[0].at,Math.min(dur(),at)))
 }
 const dur=()=>typeof end==='number'?end:1e9
-// ---- 独立声部听辨：下落谱 canvas + 声部键盘 + 听辨提示（tips 来自 lilac-layers.json）----
-const strTips=()=>strKind==='strings'?(layersPack.strings?.tips||[]):strGuitarSrc==='raw'?(layersPack.guitar?.tips||[]):(layersPack.arrangement?.tips||[])
-const strNotes=()=>strNotesArr
+// Build white and black keys just once per part. Reuse the centres for the roll.
+let partKeys=[],partLit='',rollStamp=''
+const partSpan=4
+function buildPartKeys(){
+ const midi=strNotesArr.map(n=>n.m)
+ const lo=12*Math.floor((Math.min(...midi)-1)/12),hi=Math.max(lo+35,12*Math.ceil((Math.max(...midi)+1)/12)-1)
+ const whites=(hi-lo+1)*7/12
+ let i=0
+ partKeys=[];partLit='';rollStamp=''
+ for(let m=lo;m<=hi;m++){
+  const black=[1,3,6,8,10].includes(m%12),x=(i+(black?0:.5))/whites,w=(black?.61:1)/whites
+  const el=document.createElement('div')
+  el.className=black?'ebony':'ivory';el.dataset.midi=m
+  el.style.left=(x-w/2)*100+'%';el.style.width=w*100+'%'
+  el.title=note(m)+' · '+strDegree(m)
+  el.innerHTML='<span>'+strDegree(m)+'</span>'+(m%12===0?'<small>'+note(m)+'</small>':'')
+  partKeys.push({m,x,w,el})
+  if(!black)i++
+ }
+ ui.partKeys.replaceChildren(...partKeys.map(k=>k.el))
+ ui.partKeys.classList.toggle('plucked',strKind==='guitar')
+}
 function strLessons(){
- const tips=strTips()
- ui.partLessons.replaceChildren(...tips.map(tp=>{
+ ui.partLessons.replaceChildren(...strTips().map(tp=>{
   const b=document.createElement('button')
-  b.textContent=tp.t.toFixed(0)+'s · '+tp.title
-  b.onclick=()=>{jump(tp.t);if(!playing)ui.play.click()}
+  b.textContent=Math.floor(tp.t/60)+':'+String(Math.floor(tp.t%60)).padStart(2,'0')+'　'+tp.title
+  b.onclick=()=>{resetLoop();jump(tp.t);if(!playing)ui.play.click()}
   return b
  }))
- ui.partHint.textContent=tips.length?'点提示跳到对应位置反复听辨；下落谱点击任意位置可跳转。':''
 }
-function strCaption(force){
+function strCaption(force=false){
  if(!strOpen)return
- const cur=barMap.get(frames[index]?.bar)
- const nm=cur?.name||ensemble.rows?.[frames[index]?.bar-1]?.name||''
- const tp=strTips().find(x=>t>=x.t&&t<x.e)
- const parts=[
-  strKind==='strings'?'弦乐铺底 · 估计':strGuitarSrc==='raw'?'吉他 · 原轨候选':'吉他 · 编配示范',
-  frames[index]?'第 '+frames[index].bar+' 小节'+(nm?' · '+nm:''):'',
-  tp?tp.title+'：'+tp.hint:''
- ]
- const txt=parts.filter(Boolean).join('　·　')
- if(force||txt!==strCapCache){
-  strCapCache=txt
-  ui.partName.textContent=parts[0]||''
-  ui.partBar.textContent=parts[1]||''
-  ui.partNow.textContent=parts[2]||''
+ const bar=strBar(),cur=barMap.get(bar),tips=strTips(),i=tips.findIndex(x=>t>=x.t&&t<x.e)
+ const active=strNotesArr.filter(n=>t>=n.t&&t<n.e).map(n=>n.m).sort((a,b)=>b-a)
+ const key=[bar,ui.layer.value,i,...active].join('/')
+ if(!force&&strCapCache===key)return
+ strCapCache=key
+ const strings=strKind==='strings',raw=!strings&&strGuitarSrc==='raw'
+ ui.partName.textContent=strings?'弦乐铺底 · 估计':raw?'吉他 · 原轨候选':'吉他 · 编配示范'
+ ui.partBar.textContent='第 '+bar+' 小节　'+(cur?.name||'')+'　1 = A'
+ ui.partNow.textContent=(i>=0?tips[i].title+'　':'')+(active.map(m=>note(m)+' · '+strDegree(m)).join('　')||'休止')
+ ui.partHint.textContent=(strings?'长音估计，分轨含残响。':raw?'仅 3 处弱共鸣，未确认节奏吉他。':'节奏编配示范，非原曲实录。')+(tips[i]?.hint||'点时间听辨，或用「下一音」定位。')
+ Array.from(ui.partLessons.children).forEach((el,j)=>el.setAttribute('aria-pressed',String(j===i)))
+ const lit=active.join(',')
+ if(lit!==partLit){
+  for(const k of partKeys)k.el.classList.toggle('pressed',active.includes(k.m))
+  partLit=lit
  }
 }
 function strRollDraw(){
- const cv=ui.partRoll,g=cv.getContext('2d'),dpr=devicePixelRatio||1
+ const cv=ui.partRoll,g=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1)
  const W=cv.clientWidth,H=cv.clientHeight
- if(!W)return
+ if(!W||!H)return
+ const stamp=[t,W,H,dpr].join(':')
+ if(rollStamp===stamp)return
+ rollStamp=stamp
  if(cv.width!==(W*dpr|0)||cv.height!==(H*dpr|0)){cv.width=W*dpr;cv.height=H*dpr}
- g.setTransform(dpr,0,0,dpr,0,0)
- g.clearRect(0,0,W,H)
- const span=9,x0=t-span*.62,px=W/span,lane=H-70
- g.font='11px Microsoft YaHei'
- for(const b of barMap.values()){
-  if(b.at==null||b.at<x0||b.at>=x0+span)continue
-  const x=(b.at-x0)*px
-  g.strokeStyle='#314352';g.beginPath();g.moveTo(x,0);g.lineTo(x,lane);g.stroke()
-  g.fillStyle='#6c7c95';g.fillText('第'+b.bar+'小节',x+3,12)
+ g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H)
+ const y=at=>H-(at-t)*H/partSpan
+ g.font='12px Microsoft YaHei'
+ for(const k of partKeys)if(k.m%12===0){
+  g.fillStyle='#243647';g.fillRect((k.x-k.w/2)*W,0,1,H)
  }
- const ns=strNotesArr
- const lo=Math.max(21,Math.min(...ns.map(n=>n.m))-2),hi=Math.min(108,Math.max(...ns.map(n=>n.m))+2,lo+40)
- const y=m=>lane*(1-(m-lo)/(hi-lo))+6
- const base=strKind==='guitar'?'255,211,117':'127,230,208'
- for(const n of ns){
-  if(n.e<x0||n.t>x0+span)continue
-  const x=(n.t-x0)*px,w=Math.max(4,(n.e-n.t)*px-1),on=n.t<=t&&t<n.e
-  g.fillStyle=on?'rgb('+base+')':'rgba('+base+',.38)'
-  g.beginPath()
-  if(g.roundRect)g.roundRect(x,y(n.m)-4,w,8,4);else g.rect(x,y(n.m)-4,w,8)
-  g.fill()
+ for(const b of barOrder){
+  if(b.at<t||b.at>t+partSpan)continue
+  g.fillStyle='#354655';g.fillRect(0,y(b.at),W,1)
+  g.fillStyle='#9ab0bc';g.fillText(b.bar+'   '+b.name,10,Math.max(13,y(b.at)-5))
  }
- g.fillStyle='#f2f4ff';g.fillRect((t-x0)*px-1,0,2,lane)
-}
-let keysCv=null
-function strKeysDraw(){
- const box=ui.partKeys;if(!box)return
- if(!keysCv){keysCv=document.createElement('canvas');box.replaceChildren(keysCv)}
- const g=keysCv.getContext('2d'),dpr=devicePixelRatio||1
- const W=box.clientWidth,H=box.clientHeight||60
- if(!W)return
- if(keysCv.width!==(W*dpr|0)||keysCv.height!==(H*dpr|0)){keysCv.width=W*dpr;keysCv.height=H*dpr}
- g.setTransform(dpr,0,0,dpr,0,0)
- g.clearRect(0,0,W,H)
- const ns=strNotesArr.length?strNotesArr:[{m:60,t:-1,e:-1}]
- let lo=Math.max(21,Math.min(...ns.map(n=>n.m))-2),hi=Math.min(108,Math.max(...ns.map(n=>n.m))+2)
- lo-=lo%12;hi+=(12-hi%12)%12
- const on=m=>ns.some(n=>n.t<=t&&t<n.e&&n.m===m)
- const whites=[];for(let m=lo;m<=hi;m++)if(![1,3,6,8,10].includes(m%12))whites.push(m)
- const ww=W/whites.length
- whites.forEach((m,i)=>{
-  const hit=on(m)
-  g.fillStyle=hit?(m<60?STR.ink:STR.gold):'#182532'
-  g.fillRect(i*ww+1,2,ww-2,H-4)
-  if(hit){g.fillStyle=m<60?'rgba(127,230,208,.25)':'rgba(255,211,117,.25)';g.fillRect(i*ww+1,2,ww-2,H-4)}
- })
- for(let m=lo;m<=hi;m++)if([1,3,6,8,10].includes(m%12)){
-  const wi=whites.filter(w=>w<m).length
-  const hit=on(m)
-  g.fillStyle=hit?(m<60?'#2aa18c':'#c99b3f'):'#0a121b'
-  g.fillRect(wi*ww-ww*.3,2,ww*.6,H*.6)
+ for(const n of strNotesArr){
+  if(n.e<=t||n.t>t+partSpan)continue
+  const k=partKeys[n.m-partKeys[0].m],w=Math.max(6,k.w*W*.75)
+  const top=Math.max(0,y(n.e)),bottom=Math.min(H,y(n.t)),h=Math.max(4,bottom-top)
+  g.fillStyle=strKind==='guitar'?STR.gold:STR.ink;g.globalAlpha=n.t<=t?1:.64
+  g.beginPath();g.roundRect(k.x*W-w/2,top,w,h,Math.min(5,h/2));g.fill();g.globalAlpha=1
+  if(h>=19&&w>=16){g.fillStyle='#081d25';g.textAlign='center';g.fillText(strDegree(n.m),k.x*W,bottom-5);g.textAlign='left'}
  }
 }
 function strTick(){
  if(!strOpen||!ensemble)return
  strCaption()
- strKeysDraw()
  if(strRoll)strRollDraw()
+ else strSync()
 }
 function loopPart(){
  const tips=strTips()
- const tip=tips.find(x=>t>=x.t&&t<x.e)||tips[0]
- if(!tip){ui.status.textContent='当前声部没有听辨段落';return}
- A=tip.t;B=tip.e
+ const tip=tips.find(x=>t>=x.t&&t<x.e)||tips.find(x=>x.t>=t)||tips[0]
+ if(!tip)return
+ resetLoop();A=tip.t;B=tip.e
  ui.a.textContent='A '+A.toFixed(2);ui.b.textContent='B '+B.toFixed(2)
  jump(A);if(!playing)ui.play.click()
 }
-if(typeof ui!=='undefined'&&ui.tabPiano){
- ui.tabPiano.onclick=()=>strShow('piano')
- ui.tabStrings.onclick=()=>strShow('strings')
- if(ui.tabGuitar)ui.tabGuitar.onclick=()=>strShow('guitar')
- if(ui.partSwitch)ui.partSwitch.onclick=()=>{
-  strRoll=!strRoll
-  ui.stringsStaff.hidden=strRoll||strKind==='guitar'
-  ui.partRoll.style.display=strRoll?'block':'none'
-  ui.partSwitch.textContent=strRoll?'看五线谱':'看下落谱'
- }
- if(ui.nextPart)ui.nextPart.onclick=()=>{const n=strNotesArr.find(x=>x.t>t+.02);if(n)jump(n.t)}
- if(ui.rawGuitar)ui.rawGuitar.onclick=()=>{if(strKind==='guitar'&&strGuitarSrc!=='raw')strShow('guitar','raw')}
- if(ui.arrangeGuitar)ui.arrangeGuitar.onclick=()=>{if(strKind==='guitar'&&strGuitarSrc!=='arrange')strShow('guitar','arrange')}
- if(ui.partRoll)ui.partRoll.onclick=e=>{
-  const r=ui.partRoll.getBoundingClientRect(),span=9,x0=t-span*.62
-  const at=x0+(e.clientX-r.left)/r.width*span
-  jump(Math.max(frames[0]?.at??0,Math.min(dur(),at)))
- }
- ui.stringsPanel.onclick=strClick
+ui.tabPiano.onclick=()=>strShow('piano')
+ui.tabStrings.onclick=()=>strShow('strings')
+ui.tabGuitar.onclick=()=>strShow('guitar')
+ui.partSwitch.onclick=()=>{
+ strRoll=!strRoll
+ ui.stringsStaff.hidden=strRoll;ui.partRoll.hidden=!strRoll
+ ui.partSwitch.textContent=strRoll?'看五线谱':'看下落谱'
+ if(!strRoll)strSync(true)
 }
-window.__fretStrings=()=>({open:strOpen,kind:strKind,loaded:!!strPack||!!strNotesArr.length,page:strPage.slice(),notes:strPack?.note_count??null,active:strPack?.bars?.reduce((n,b)=>n+(b.active?.length||0),0)??null,guitar:strPack?.guitar??null,tip:ui.stringsStaff?.querySelector('#strTip')?.textContent||''})
+ui.nextPart.onclick=()=>jump((strNotesArr.find(x=>x.t>t+.001)||strNotesArr[0]).t)
+ui.rawGuitar.onclick=()=>strShow('guitar','raw')
+ui.arrangeGuitar.onclick=()=>strShow('guitar','arrange')
+ui.partRoll.onclick=e=>{
+ const r=ui.partRoll.getBoundingClientRect()
+ jump(Math.min(end,t+(r.bottom-e.clientY)/r.height*partSpan))
+}
+ui.stringsPanel.onclick=e=>{e.stopPropagation();if(!strRoll&&ui.stringsStaff.contains(e.target))strClick(e)}
+window.__fretStrings=()=>({open:strOpen,kind:strKind,loaded:!!strPack,page:strPage.slice(),notes:strNotesArr.length,active:strPack?.bars.reduce((n,b)=>n+b.active.length,0),sounding:strNotesArr.filter(n=>n.t<=t&&t<n.e).map(n=>n.m),tip:ui.partHint.textContent})

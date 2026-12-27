@@ -58,7 +58,7 @@ ui.stringsDemo.onclick=()=>{
  const j=layerLessons.findLastIndex(([first])=>bar>=first)
  repeatBars(layerLessons[j][0],(layerLessons[j+1]?.[0]??56)-1)
 }
-ui.layer.onchange=()=>{if(strOpen)partCaption();changeLayer()}
+ui.layer.onchange=()=>{changeLayer();if(strOpen)strCaption(true)}
 ui.lilacPart.onchange=()=>jump(sectionTimes[ui.lilacPart.selectedIndex])
 ui.lilac.onclick=async()=>{
  ui.lilac.disabled=true;ui.status.textContent='正在载入 Lilac 钢琴谱与分轨…'
@@ -78,6 +78,8 @@ ui.lilac.onclick=async()=>{
   ui.status.textContent='分轨初稿 · 以 A 为练习基准 · 小节与指法估计 · 可切换独立声部键盘 · 加配为建议'
   if(typeof strResetTabs==='function')strResetTabs()
   setup()
+  const part=new URLSearchParams(location.search).get('part')
+  if(part==='strings'||part==='guitar')strShow(part)
  }catch(e){ui.status.textContent='Lilac 加载失败 '+e.message;console.error(e)}
  finally{ui.lilac.disabled=false}
 }
