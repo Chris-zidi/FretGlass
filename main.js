@@ -8,15 +8,16 @@ const coarseTouch=matchMedia('(hover:none) and (pointer:coarse)').matches
 ui.seek.before(document.querySelector('.tempo'))
 const group=document.createElement('div');group.id='seekGroup'
 ui.seek.before(group);group.append(ui.seek)
+// Every layout: hand listening tabs (听双手/只听左手/只听右手) sit right beside the progress bar.
+group.after(ui.listenHands)
 if(coarseTouch){
- // Tablets/phones: small ±3 s step buttons flanking the progress bar, sound hand-isolation switch (听双手/只听左手/只听右手) right of it, and the practice controls on their own row.
+ // Tablets/phones: small ±3 s step buttons flanking the progress bar, and the practice controls on their own row.
  for(const [id,label,text,side] of [['seekBack','后退 3 秒','−3s','before'],['seekFwd','前进 3 秒','+3s','after']]){
   const btn=document.createElement('button')
   btn.type='button';btn.id=id;btn.textContent=text;btn.title=label;btn.setAttribute('aria-label',label)
   ui.seek[side](btn)
  }
- group.after(ui.listenHands)
- // Force the practice row (tempo + seek buttons + sound hand switch) onto its own line without affecting desktop.
+ // Force the practice row (tempo + seek buttons) onto its own line on touch devices only.
  const rowBreak=document.createElement('i')
  rowBreak.className='navBreak';rowBreak.setAttribute('aria-hidden','true')
  ui.clear.after(rowBreak)

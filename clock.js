@@ -63,10 +63,15 @@ function sound(ns,at){
    // Let the high overtone ring through the entry of the next chord, then fade.
    g.gain.exponentialRampToValueAtTime(.028,start+(until-start)*.62)
    g.gain.exponentialRampToValueAtTime(.0001,until)
-  }else if(red&&!piano&&until-start>.018){
+  }else if((red||hotel)&&!piano&&until-start>.018){
    g.gain.exponentialRampToValueAtTime(.042,until-.015)
    g.gain.exponentialRampToValueAtTime(.0001,until)
-  }else g.gain.exponentialRampToValueAtTime(.001,Math.max(start+.002,until))
+  }else{
+   // Number tones sustain for their written length, then release quickly — no mid-note die-out.
+   const vol=.075*(n.vel??80)/80
+   g.gain.setValueAtTime(vol,Math.max(start+.003,until-Math.min(.09,(until-start)*.3)))
+   g.gain.linearRampToValueAtTime(.0001,until)
+  }
   o.connect(g).connect(levelNode);o.start(start);o.stop(until);voices.push(o)
   o.onended=()=>voices=voices.filter(x=>x!==o)
  }

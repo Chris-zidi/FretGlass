@@ -35,7 +35,9 @@ function keyUI(){
  ui.homeKey.setAttribute('aria-pressed',!inC)
  ui.cKey.setAttribute('aria-pressed',inC)
  ui.analyzeKey.setAttribute('aria-pressed',analysisMode)
- ui.mix.options[0].text=recording&&inC?'C 调录音':'原声'
+ ui.mix.options[0].text=recording&&inC?'数字音 · C 调':'原声'
+ ui.mix.options[3].hidden=!(recording&&inC)
+ if(ui.mix.selectedIndex===3&&(!recording||!inC))ui.mix.selectedIndex=0
 }
 // Keeps the key badge in step with a modulation while playing (F# -> G, or +6 -> +5 semitones in C practice).
 function keyReadout(){
@@ -56,6 +58,7 @@ function switchKey(next){
  stop()
  inC=next
  setup()
+ if(recording&&piano&&!handTrack)backing=pianoRecording()  // C 录音 ↔ 原声随调性切换
  A=state.A;B=state.B;selectedBars=state.selectedBars
  ui.a.textContent=state.a;ui.b.textContent=state.b
  ui.barFrom.value=state.from;ui.barTo.value=state.to

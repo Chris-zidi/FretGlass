@@ -129,3 +129,6 @@ keycheck 兼容按需音频服务：C 调切回原调保持 29.411 秒和 0.5 �
 ## 2026-12-27 16:10 · Hotel California solo v2（谱面对齐重建）
 - 用户反馈 v1 缺音、缺推弦揉弦。找到基准谱 UG tabs-94065（四段 solo × 8 小节全奏法），用 solo5.py 双声部 CQT 证据逐小节判定四段与音频循环的对应（bar1-8/9-16/17-24/25-32/33+），build_tab.py 以谱面为音高奏法真值、CQT 起音定拍重建：193→285 行，13 种奏法（推弦/揉弦/勾弦/槌弦/滑弦/和声双音），bend 曲线 43 条。
 - hotelcheck 断言更新并全绿；score.js ui.pos hotel 改显示小节；9 项回归全过。残留：bar18/10 模板待听辨、bar31 滚奏间隔估计，见 HANDOFF 16:10 节。
+
+## 2026-12-27 16:40 · C 调练习真数字音 + 延音 + 分手试听移位
+- 用户反馈：数字音无延音、森林 C 调练习只播降调录音、PC 端分手试听不在进度条旁。修复：clock.js 振荡器包络改保持+快速释放；录音曲目 C 练习 mix0 直接合成数字音（C 录音退 mix 第 4 项，original()/setListening/switchKey/keyUI 同步改）；listenHands 全端移到 seek 组后（stage.css/ipadcheck 同步）。10 项回归全绿。

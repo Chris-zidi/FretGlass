@@ -1,4 +1,11 @@
-## 当前接力 · 2026-12-27 16:10 · Hotel California solo v2 谱面对齐重建（本节最新）
+## 当前接力 · 2026-12-27 16:40 · C 调练习数字音 + 分手试听移位（本节最新）
+- **C 调练习改为真数字音**：录音类曲目（森林小屋/First Love/Small Happiness）在 C 调练习下 mix 第 1 项从「C 调录音」变为「**数字音 · C 调**」（振荡器按移调后谱面直接合成，不播降调录音）；原「C 调录音」保留为 mix **第 4 项**（仅 C 调练习时可见）。`original()` 相应改动（solo.js）：mix0 仅在非 inC 时算原声，mix3 视为原声。切调时 `switchKey` 会按当前 mix 重载 backing。
+- **数字音延音**：clock.js `sound()` 非 red/hotel 的振荡器包络从「整音指数衰减到 .001」改为「保持音量到音符时长的最后 ≤90ms 再快速释放」——数字音现在有延音。red/hotel 的既有包络未动（red 新增 hotel 共用同一吉他衰减分支）。
+- **分手试听移到进度条旁（含 PC）**：main.js 把 `#listenHands`（听双手/只听左手/只听右手）移到 seek 组之后的逻辑从 coarseTouch-only 改为**全端**；±3s 按钮和换行符仍只在触屏。stage.css 的 listenHands 按钮配色选择器去掉 #keyTools 前缀。吉他模式下 setup() 强制隐藏 listenHands（score.js）。ipadcheck 的 PC 断言同步改为「listenInNav 且不在 keyTools」。
+- **回归更新**：keycheck（C 调 mix0 断言数字音调度、C 录音改 mix3）、forestcheck（init 监视 OscillatorNode，C 调 mix0 断言 freq>5 后再切 mix3 听 C 录音）、ipadcheck。10 项回归（ipad/key/first/band/forest/course/notation/piano/learn/hotel）全绿。
+- 注意：`#cameras` 里的 双手/左手/右手 是 3D 视角按钮（#both/#left/#right），与分手试听 #listenHands 无关，位置未动。
+
+## 接力留档 · 2026-12-27 16:10 · Hotel California solo v2 谱面对齐重建
 - **v2 已上线**：`hotel-lead.json` 从 193 行单声部自动转写重建为 **285 行谱面对齐版**。方法：网上基准谱 Ultimate Guitar《Hotel California Solo Tab》(tabs-94065，含 First/Second/Third solo + Outro 四段 × 8 小节，带推弦/揉弦/勾弦/滑弦记号) 作为音高与奏法真值；音频 CQT 起音只用于定拍（solo 段 DP 对齐，尾奏段均匀八分网格 + ±0.12s 吸附）；推弦/揉弦曲线优先用真实 CQT 轨迹（raw4.json），无证据时用模板曲线。
 - **结构判定（证据：.local-work/hotel/solo5.py 双声部逐小节 dump）**：bar1–8=First solo（Felder）、bar9–16=Second solo（Walsh）、bar17–24=Third solo、bar25–32=Outro 和声主题、bar33=主题第 5 循环开头（107.3s 截断）。bar26 检出 e18（82）证实 9s18~~ 滑弦，bar32 检出 e14 证实 Em 第 2 变格（和弦条第 8 格标注 F# 是网格误检，实际主题循环为 Bm F# A E G D Em Em，音频里无独立 F# 小节）。
 - **奏法覆盖（hotelcheck 断言）**：13 种 kind——全音推弦 18+、全音推放 5、半音推弦/放、微推弦（1/4 弯）、揉弦 6、上滑/下滑/上滑接揉弦/下滑接揉弦、勾弦 40、槌弦 5、和声 45（双吉他下层声部，如尾奏主题 e14p10+2弦12）。bend 曲线 43 条。弦号约定与人用一致（1=一弦），`bar` 字段=真实小节号 1–33；score.js ui.pos 对 hotel 改显示「小节」。

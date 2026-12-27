@@ -70,7 +70,7 @@ function routeHands(){
  ui.layer.disabled=!!id
  ui.handSource.textContent=''
  if(!piano)return
- ui.mix.options[0].text=recording&&inC?'C 调录音':'原声'
+ ui.mix.options[0].text=recording&&inC?'数字音 · C 调':'原声'
  if(id){
   backing.pause()
   backing=stemAudio(id)
@@ -83,13 +83,14 @@ function routeHands(){
  else if(ensemble&&ui.layer.value!=='score')backing=musicAudio(bandFile(ui.layer.value+'.mp3'))
  else if(h!==null)ui.handSource.textContent='无原录音 · 钢琴采样'
 }
-const original=()=>handTrack|| (ensemble?ensembleAudio():(red||hotel)?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&(ui.mix.selectedIndex===0||isForest()&&ui.mix.selectedIndex===2))
+const original=()=>handTrack|| (ensemble?ensembleAudio():(red||hotel)?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&((ui.mix.selectedIndex===0&&!inC)||ui.mix.selectedIndex===3||isForest()&&ui.mix.selectedIndex===2))
 function selectAudio(isPiano,song='small'){
  setListening(null)
  recording=isPiano;recordingSong=song;keyModules=[];shiftUpTritone=isPiano&&song==='first'
  ui.mix.options[0].text='原声'
  backing.pause()
  ui.mix.selectedIndex=0
+ ui.mix.options[3].hidden=true
  ui.mix.options[2].hidden=isPiano&&!isForest()
  ui.mix.options[2].text=isForest()?'去人声伴奏':'吉他分轨'
  backing=isPiano?pianoRecording():musicAudio(hotel?'hotel.mp3':'red-swan.mp3')
@@ -128,7 +129,7 @@ function openHotel(){
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.hotelSolo.onclick=openHotel
-ui.mix.onchange=()=>{backing.pause();if(red)backing=musicAudio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');else if(hotel)backing=musicAudio(ui.mix.selectedIndex===2?'hotel-lead.mp3':'hotel.mp3');else if(isForest())backing=pianoRecording();jump(t)}
+ui.mix.onchange=()=>{backing.pause();if(red)backing=musicAudio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');else if(hotel)backing=musicAudio(ui.mix.selectedIndex===2?'hotel-lead.mp3':'hotel.mp3');else if(recording&&piano)backing=pianoRecording();jump(t)}
 function syncAudio(){
  if(!original())return
  backing.playbackRate=+ui.speed.value

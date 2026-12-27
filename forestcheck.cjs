@@ -28,6 +28,11 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
     tap.getFloatTimeDomainData(wave)
     return wave.some(x=>Math.abs(x)>.0005)
    })
+   // C 调 mix0 = 数字音：监视振荡器调度与包络（延音到音符时长）
+   window.freq=[]
+   const ostart=OscillatorNode.prototype.start
+   OscillatorNode.prototype.start=function(...args){window.freq.push(this.frequency.value);return ostart.apply(this,args)}
+
   })
   const seek=t=>p.locator('#seek').evaluate((el,t)=>{
    el.value=t;el.dispatchEvent(new Event('input'))
@@ -83,7 +88,14 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   assert.match(await p.textContent('#forestHint'),/B3/,'转调过中央 C 要换八度')
   await seek(9.7)
   await playClip(forest+'backing-c.mp3')
+  // C 调 mix0 现在是数字音；C 调录音移到 mix 第 4 项
+  // C 调 mix0 = 数字音（振荡器直接调度，不再默认换 C 调录音）
   await p.selectOption('#mix',{index:0})
+  await p.click('#play')
+  await p.waitForFunction(()=>window.freq.length>5,null,{timeout:4000})
+  await p.click('#play')
+  // C 调录音保留为 mix 第 4 项
+  await p.selectOption('#mix',{index:3})
   await playClip(forest+'piano-c.mp3')
   await p.click('#listenHands [data-hand="0"]')
   await playClip(hands+'left-clean-c.mp3')

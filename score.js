@@ -42,7 +42,7 @@ function setup(){
  if(!piano)leaveCourse()
  ui.forestTools.hidden=!(piano&&isForest());forestShown=''
  if(!piano||ui.solo.selectedIndex)setListening(null)
- ui.listenHands.hidden=!!ui.solo.selectedIndex
+ ui.listenHands.hidden=!!ui.solo.selectedIndex||!piano
  if(piano){ui.keyTools.append(ui.cameras);keyUI()}
  else ui.stage.prepend(ui.cameras)
  if(recording)ui.mix.hidden=!piano||!!ui.solo.selectedIndex

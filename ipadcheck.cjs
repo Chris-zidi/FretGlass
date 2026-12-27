@@ -316,7 +316,7 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
    assert.equal(d.coarse,false,'桌面视口被误判为触屏设备')
    assert(d.tempoInNav&&!d.tempoInCameras,'PC 端倍速条未移到进度条旁: '+JSON.stringify(d))
    assert(d.sameRow&&d.adjacent>=0&&d.adjacent<24,'PC 端倍速条没有紧邻进度条左侧: '+JSON.stringify({t:d.t,s:d.s,adj:d.adjacent}))
-   assert(d.cameras&&d.listenInTop&&!d.listenInNav,'PC 端视角按钮/分手试听位置被误改: '+JSON.stringify(d))
+   assert(d.cameras&&d.listenInNav&&!d.listenInTop,'PC 端分手试听应在进度条旁（nav 内）: '+JSON.stringify(d))
    assert(!d.seekBack&&!d.seekFwd&&!d.rowBreak,'PC 端不应出现触屏专用 ±3s 按钮或换行符: '+JSON.stringify(d))
    assert(d.overflow<=0,'PC 端 1280 宽出现横向溢出: '+d.overflow)
    const before=await q.locator('#normalRate').textContent()
@@ -326,7 +326,7 @@ async function pinch(cdp,cx,cy,from,to,steps=6){
    await q.locator('#normalRate').click();await q.waitForTimeout(200)
    assert.equal(await q.locator('#normalRate').textContent(),'1.00×','恢复原速按钮失效')
    assert.deepEqual(d.labels,['听双手','只听左手','只听右手'],'PC 端分手试听文案被修改')
-   console.log('[desktop] 1280x800: 倍速条已紧邻进度条左侧且可用，视角按钮仍在舞台工具行，分手试听仍在上方工具行，无 ±3s/换行/横向溢出')
+   console.log('[desktop] 1280x800: 倍速条已紧邻进度条左侧且可用，视角按钮仍在舞台工具行，分手试听已在进度条旁，无 ±3s/换行/横向溢出')
    await c3.close()
   }
   console.log('ipadcheck OK')
