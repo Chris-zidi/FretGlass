@@ -43,7 +43,7 @@ function videoChordText(p,sh,sharp){
 }
 function audioVotes(start,stop){
  const votes=new Map()
- if(!recording||recordingSong==='first'||stop<=start)return votes
+ if(!recording||recordingSong!=='small'||stop<=start)return votes
  for(const [a,b,label] of btcData.segments){
   const overlap=Math.min(stop,b)-Math.max(start,a)
   if(overlap<=0||label==='N')continue
@@ -56,6 +56,7 @@ function audioVotes(start,stop){
  return votes
 }
 function estimateBar(b,stop){
+ if(isForest())return forestHarmony(b)
  if(!b.notes.length){
   b.name='休止';b.text='本小节无按键';b.source='谱面';return
  }

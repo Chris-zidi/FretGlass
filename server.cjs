@@ -4,7 +4,8 @@ for(const file of ['mix.mp3','piano.mp3','other.mp3','guitar.mp3','analysis.json
  types['.local-work/lilac/'+file]=file.endsWith('.mp3')?'audio/mpeg':file.endsWith('.mid')?'audio/midi':'application/json'
 }
 for(const file of ['piano.mp3','piano-c.mp3'])types['.local-work/first/'+file]='audio/mpeg'
-for(const song of ['small','lilac','first'])for(const hand of ['left','right','low','high'])for(const key of ['','-c','-clean','-clean-c']){
+for(const file of ['piano.mp3','piano-c.mp3','backing.mp3','backing-c.mp3'])types['.local-work/forest/'+file]='audio/mpeg'
+for(const song of ['small','lilac','first','forest'])for(const hand of ['left','right','low','high'])for(const key of ['','-c','-clean','-clean-c']){
  types[`.local-work/hands/${song}/${hand}${key}.mp3`]='audio/mpeg'
 }
 const port=Number(process.env.PORT)||48631

@@ -40,7 +40,9 @@ sections = [
 assert len(starts)==len(harmony)==68 and all(a<b for a,b in zip(starts,starts[1:]))
 out = dict(bars=[dict(at=t,name=name) for t,name in zip(starts,harmony)],
            sections=[dict(bar=i,title=k,hint=h) for i,k,h in sections])
-folder = Path(__file__).resolve().parent/'.local-work/forest'
+root = Path(__file__).resolve().parent
+folder = root/'.local-work/forest'
+folder.mkdir(parents=True,exist_ok=True)
 # Reject a different audio cut instead of transferring absolute video anchors.
 for take in ['mix-btc.json', 'backing-btc.json']:
     path = folder/take
@@ -56,5 +58,5 @@ for take in ['mix-btc.json', 'backing-btc.json']:
     print(take, 'root overlaps >50%:', sum(v>.5 for v in matches), 'of', len(matches))
     assert sum(v>.5 for v in matches)>=64, 'Confirm source cut and musical form before applying the grid'
 (folder/'grid.json').write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding='utf-8')
+(root/'forest-map.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(len(starts),starts[0],starts[-1])
-

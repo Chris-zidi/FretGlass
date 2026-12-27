@@ -193,6 +193,16 @@ nav .tempo #normalRate{width:4.2em}
 #bars .now .numericDegree{color:#a2f4df}
 .numericDegree:empty{display:none}
 @media(max-width:540px){#bars .numericDegree{font-size:13px;padding:0 4px}#bars button{column-gap:5px}#bars button strong{font-size:21px}}
+#forestTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;background:#101b27;border-top:2px solid #62e3ce}
+#forestTools b{color:#9ae5d9}
+#forestHint{color:#c5d0e1;flex:1;min-width:min(375px,100%);font-size:14px;line-height:1.5}
+#forestBeat{display:flex;gap:4px}
+#forestBeat i{font:600 13px/26px system-ui;text-align:center;background:#253240;border-radius:50%;width:26px;color:#93a4bb}
+#forestBeat i:nth-child(4){margin-left:7px}
+#forestBeat i:nth-child(3n+1){color:#92e5d6;box-shadow:inset 0 0 0 1px #43887c}
+#forestBeat i.on{background:#7fe6d0;color:#08191f}
+.show #forestTools{display:none}
+@media(max-width:860px){#forestHint{flex-basis:100%;min-height:3em}#forestTools{gap:6px}}
 #band,#course{padding:9px 12px;background:#101826;border-top:2px solid #61edd5;line-height:2.4}
 #band a,#course a{color:#63ead6}#pulse{display:inline-block;min-width:12em;text-align:center}
 .show #band,.show #course{display:none}

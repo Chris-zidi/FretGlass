@@ -1,14 +1,28 @@
-## 接力第一屏 · 2026-12-27 · 4075fb2 之后
-先读本节。下方旧记录只作历史，禁止用旧打包文件覆盖磁盘的新代码。
+## 2026-12-27 · 接力第一屏
+在 Windows PowerShell 执行前 3 行。先看磁盘和当前服务，别覆盖别人的未提交修改。
 
-**现场**　PowerShell `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`，分支 `wip/red-swan-movable-do`。先查 `git status -sb` 和 `git log -3 --oneline`，有改动先读差异，禁止 reset、clean 或回滚别人的改动。入口 http://127.0.0.1:48631/ 由计划任务 FretGlass Service 启动，离线才运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。
+~~~powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+git status -sb
+git log -3 --oneline
+node handoff.cjs
+~~~
 
-**中断前先看这里 · 14:40 检查点**
-- 已验证 · 真实服务原版 4075fb2 的 firstcheck、bandcheck 通过，但仅数音符会漏报。已修 Lilac，重构后 node bandcheck.cjs 通过。开头 1 秒 MIDI 45/73/76，5 秒 43/73，7.87 秒只余 43。吉他候选→弦乐必须听到 other.mp3，手动切换无异常，单手和 C 调从钢琴进入独立声部时临时复原，退出恢复。不要从旧 strings.json 读 109 音，统一使用 lilac-layers.json 67 个长音、3 个弱共鸣、303 个编配音。
-- 已验证 · First Love 第 72 小节 193.510 秒 B3 改右手（first_build.py、first.json、firstcheck.cjs），已重建左右手 8 份，node firstcheck.cjs 通过。
-- 未接通 · 森林小屋 BV1rm421W7jp，forest_grid.py 已生成 .local-work/forest/grid.json，forest_score.py → forest.json（1093 键，含 104 编配），forest_audio.py → .local-work/forest 与 .local-work/hands/forest 共 20 个 MP3。已优化 11 键的分手并重跑 --reassign。forest.js 与 forestcheck.cjs 在盘，尚未接入。下一步将 grid.json 同步成 forest-map.json，修改 index.html、build.cjs、server.cjs、score.js、solo.js、tonality.js、piano.js、harmony.js、pedal.js，再构建。服务需重启原任务使音频白名单生效。用 node forestcheck.cjs 实测，不能只看文件在不在。
-- 验收顺序 · node build.cjs → 确认 /player.js 对应 player.portable.js → node bandcheck.cjs → node firstcheck.cjs → node forestcheck.cjs → node ipadcheck.cjs → python -X utf8 skills/fretglass/scripts/run.py golden --brief。测试失败先看文件与端口版本。不能提交 player.js、player.web.js、.local-work、录音和账号数据。
-- 每完成一个可单验步骤、每次换路线或遇到阻塞，立即更新第一屏和 PROGRESS.md。记录最后通过的命令及预期结果、具体文件、未验部分和唯一下一步。界面变动同时更新 DESIGN-SYSTEM.md。不要等聊天快结束再写。
+分支 wip/red-swan-movable-do，基线 4075fb2 → 24b4e45 → 森林小屋。固定入口 http://127.0.0.1:48631/ 。离线才运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。修改播放器源文件后执行 node build.cjs，服务 /player.js 返回 player.portable.js。只改 JS/CSS 刷新即生效。server.cjs 音频白名单变更才需重启原计划任务，先确认工作目录与进程。保持同一端口与 iPad 入口。
+
+**14:47 检查点**　已重启并逐字节比对播放器、页面、样式，森林小屋 20 个音轨均返回 206，真实浏览器三首曲子已过。ipadcheck、golden --brief、learncheck、guitarcheck 均通过。下一步跑 node handoff.cjs --test。该命令实时写入 .local-work/handoff-checks.json。再运行 node handoff.cjs 可查看同版 59 个文件的检查进度。若失败，单跑失败项，记录错误。不要重新下载、转写或刷新基准。
+
+| 打开 | 先跑 | 通过信号与改动位置 |
+|---|---|---|
+| [?song=lilac&part=strings](http://127.0.0.1:48631/?song=lilac&part=strings) | node bandcheck.cjs | strings tab OK 67 168。第 1 秒 45/73/76，第 5 秒 43/73，第 7.87 秒只余 43。吉他切回弦乐实际播放 other.mp3。strings.js + band.js + clock.js 只读 lilac-layers.json，禁回退旧 109 音版。 |
+| [?song=lilac&part=guitar](http://127.0.0.1:48631/?song=lilac&part=guitar) | 同上 | 3 个低音弱候选，乐器待确认。303 音只用于编配示范。切手动分轨不报错，原调独立试听，回钢琴恢复分手与调性。 |
+| [?song=first](http://127.0.0.1:48631/?song=first) | node firstcheck.cjs | 1222 音、94 节，195.177 秒 F♯ 转 G。第 72 小节 193.51 秒 B3 归右手，音高起止不变。改 first_build.py 的分手还得重做左右手音频。 |
+| [?song=forest](http://127.0.0.1:48631/?song=forest) | node forestcheck.cjs | 68 节 10 段，D♭ 五个降号、C 降 1 半音，第 5–12 节循环 9.264–26.424 秒，四种主音轨和两手实际波形。forest.js 负责曲目与教学，piano.js 排版，solo.js / tonality.js 路由。 |
+
+**重建只在必要时做**　项目根目录使用 `$py='.\.local-work\audio\Scripts\python.exe'`。工作素材只在本机，GitHub 无原音频与模型。缺少 .local-work 时先找原机器备份，不能用静音文件冒充通过。
+- 森林小屋 · BV1rm421W7jp 的原混音 mix.wav 和去人声 backing.wav 在 .local-work/forest，44.1kHz 双声道，153.173 秒，首音 0.690。运行 `& $py forest_grid.py` → `& $py forest_score.py` → `& $py forest_audio.py` → node build.cjs。只改分手可用 `& $py forest_audio.py --reassign`。forest-map.json 为小节/章节，forest.json 为 1093 个键，104 个 adapted 标明伴奏编配。第 25、47 节中声部左手接，第 62 节保留滚奏。
+- First Love · 分手改后执行 `& $py split_hands.py .local-work/first/piano.mp3 first.json .local-work/hands/first 6 --mods "0:6,195.177:5"`，再在同一命令后加 --clean。若音高也改需复核高低分轨。Lilac 重新整理提取结果用 `& $py layer_assets.py`，两个输入为 .local-work/lilac 里的 string-notes.json 与 guitar-notes.json。
+- **接力纪律**　每完成一步、变更路线或长任务开始前，立即更新本节、PROGRESS.md 和相应的 DESIGN-SYSTEM.md，写清哪里没验、可复制的下一条命令和通过条件。不要提交 .local-work、录音、缓存、账号、player.js、player.web.js。保留 player.portable.js。下方历史若有冲突以本节和实际测试为准。
 
 ## 2026-12-27 · First Love 弹唱上线 + Lilac 独立声部键盘（先读这节）
 

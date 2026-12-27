@@ -7,6 +7,15 @@ const {chromium}=require('playwright-core'),assert=require('node:assert')
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message.slice(0,100)))
  await p.addInitScript(()=>{const A=Audio;window.Audio=function(src){return window.media=new A(src)}})
+ await p.addInitScript(()=>{
+  const create=AudioContext.prototype.createBufferSource
+  window.lastPartSound=0
+  AudioContext.prototype.createBufferSource=function(){
+   const source=create.call(this),start=source.start.bind(source)
+   source.start=(...args)=>{window.lastPartSound=performance.now();return start(...args)}
+   return source
+  }
+ })
  await p.goto('http://127.0.0.1:48631/')
  await p.goto('http://127.0.0.1:48631/?song=lilac')
  await p.waitForSelector('#bandHint')
@@ -76,11 +85,13 @@ const {chromium}=require('playwright-core'),assert=require('node:assert')
  assert.equal(await p.isVisible('#partRoll'),true,'吉他应默认下落谱视图')
  await p.click('#partLessons button >> nth=0');await p.waitForTimeout(300)
  assert.match(await p.textContent('#partNow'),/低音 F/)
+ await p.evaluate(()=>window.lastPartSound=0)
  await p.click('#arrangeGuitar');await p.waitForTimeout(500)
  assert.equal(await p.inputValue('#layer'),'score','编配示范只听合成声部')
  assert.equal(await p.locator('#partLessons button').count(),4,'编配示范应有 4 条提示')
  assert.equal(await p.evaluate(()=>__fretStrings().notes),303)
  await p.click('#stringsDemo');await p.waitForTimeout(300) // strOpen 时循环当前听辨段
+ await p.waitForFunction(()=>window.lastPartSound>0&&document.getElementById('level').value>.001&&window.media.paused)
  assert.notEqual(await p.textContent('#a'),'A','循环听本段铺底应设置 A 点')
  await p.click('#tabPiano');await p.waitForTimeout(300)
  assert.equal(await p.inputValue('#layer'),'mix','切回钢琴 tab 恢复原声合奏')

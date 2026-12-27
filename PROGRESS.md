@@ -1,8 +1,8 @@
-## 2026-12-27 · 14:40 接力检查点
-- 完成且实测 · Lilac 统一 67 个长音来源，播放、C 调、分手、手动切轨与返回跨曲复位，node bandcheck.cjs 通过。
-- 进行中 · 森林小屋的谱和声音已生成，需接入网页。First Love 新分手和音轨已构建，node firstcheck.cjs 通过。
-- 未验 · 执行 HANDOFF.md 第一屏命令。不要把 4075fb2 的通过记录套给改过的源码。
-- 不做 · 不用候选认定古典吉他，不把原录音发到远程。
+## 2026-12-27 · 14:47 检查点
+- 已完成 · 24b4e45 修正 Lilac 67 音和分轨切换、First Love 第 72 小节 B3。森林小屋音频白名单、转调、单手、练习提示已接通，原任务重启。全部 20 路范围请求正常，node forestcheck.cjs、bandcheck.cjs、firstcheck.cjs 已实际通过。
+- 进行中 · node handoff.cjs --test 顺序复验。已单跑通过平板模拟、golden、固定指板、教学、首调、转调、钢琴与 MIDI 模拟。
+- 待验证 · 真机 iPad、原演奏逐音对照。候选和编配不作原谱承诺。
+- 不做 · 不改端口、不重置 Small Happiness 基准，不上传录音与模型。
 
 ## 2026-12-27 · Red Swan 合并复测
 

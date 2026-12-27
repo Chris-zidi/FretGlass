@@ -25,7 +25,7 @@ function staffPitch(n){
  const leading=count===6&&pc===5
  const step=leading?2:(sharpNames?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc]
  const raised=leading||[1,3,6,8,10].includes(pc)
- const altered=count?sharpOrder.slice(0,count).includes(step):key===10&&(step===6||step===2)
+ const altered=count?sharpOrder.slice(0,count).includes(step):isForest()&&key===1?[6,2,5,1,4].includes(step):key===10&&(step===6||step===2)
  return {step,raised,altered,sharpNames,pitch:leading?'E♯':(sharpNames?names:flat)[pc]}
 }
 function staffY(n){
@@ -63,6 +63,10 @@ function pianoScore(){
     text(61,h?170:267,'\ue260',28,'white','Bravura')
     text(71,h?155:252,'\ue260',28,'white','Bravura')
    }
+   if(isForest()&&pageTonic===1){
+    const steps=h?[4,1,5,2,6]:[6,3,7,4,8]
+    steps.forEach((step,k)=>text(54+k*6,top+step*5,'\ue260',26,'white','Bravura'))
+   }
    const count=firstSignature(pageTonic)
    if(count){
     // The accidental columns stay in the existing gutter so bars and pedals remain aligned.
@@ -71,7 +75,7 @@ function pianoScore(){
     for(let k=0;k<count;k++)text(54+k*5.45,top+steps[k]*5,'\ue262',24,'white','Bravura')
     svg+='</g>'
    }
-   text(count?38:pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
+   text(count||isForest()&&pageTonic===1?38:pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
   }
   line(25,150,25,277,'white',2)
   svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'
@@ -91,7 +95,7 @@ function pianoScore(){
    }
    return pick
   }
-  locations=rows.map((f,j)=>{const bar=barMap.get(f.bar),barLeft=85+(bar.order-start)*barWidth,span=ensemble?(lilacGrid[f.bar]??108.19)-bar.at:1;return barLeft+(ensemble?22+(barWidth-44)*(f.at-bar.at)/span:(firstFrame+j-bar.first+.5)*(barWidth/bar.frames.length))})
+  locations=rows.map((f,j)=>{const bar=barMap.get(f.bar),barLeft=85+(bar.order-start)*barWidth,span=trackGrid()?nextGridTime(f.bar)-bar.at:1;return barLeft+(trackGrid()?22+(barWidth-44)*(f.at-bar.at)/span:(firstFrame+j-bar.first+.5)*(barWidth/bar.frames.length))})
   const halfF=rows.map(f=>[0,1].map(h=>{const ns=f.hit.filter(n=>n.h===h);return ns.length?Math.max(...ns.map(n=>textW(degrees[(n.m-tonicAt(f.at)+12)%12],1)/2)):0}))
   rows.forEach((f,j)=>{
    const bar=barMap.get(f.bar),dx=barWidth/bar.frames.length
@@ -248,9 +252,9 @@ function pianoScore(){
  }
  highlightBar(frames[index].bar)
  let left=locations[index-firstFrame]
- if(ensemble){
+ if(trackGrid()){
   const bar=barMap.get(currentBar),w=(scoreWidth-106)/capacity
-  const fraction=(t-bar.at)/((lilacGrid[currentBar]??108.19)-bar.at)
+  const fraction=(t-bar.at)/(nextGridTime(currentBar)-bar.at)
   left=85+(bar.order-start)*w+22+(w-44)*Math.max(0,Math.min(1,fraction))
  }
  const held=frames[index].ns.filter(n=>n.t<=t&&t<(n.up??n.e))

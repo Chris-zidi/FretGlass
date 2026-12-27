@@ -40,6 +40,7 @@ function parse(bytes,name){
 function setup(){
  stop();piano=mode.selectedIndex===1
  if(!piano)leaveCourse()
+ ui.forestTools.hidden=!(piano&&isForest());forestShown=''
  if(!piano||ui.solo.selectedIndex)setListening(null)
  ui.listenHands.hidden=!!ui.solo.selectedIndex
  if(piano){ui.keyTools.append(ui.cameras);keyUI()}
@@ -105,16 +106,18 @@ function setup(){
   }))
   return [...empty,f]
  })
- if(ensemble){
-  for(const [i,at] of lilacGrid.entries()){
+ if(piano&&trackGrid()){
+  for(const [i,at] of trackGrid().entries()){
    const f=frames.find(f=>f.bar===i+1)
-   if(f&&!f.hit.length)f.at=at
+   if(!f)frames.push({at,hit:[],ns:[],bar:i+1})
+   else if(!f.hit.length)f.at=at
    else if(f&&f.at>at+.001)frames.push({at,hit:[],ns:[],bar:i+1})
 
   }
   frames.sort((a,b)=>a.at-b.at)
  }
  end=red?(ui.version.selectedIndex?29:lead.duration):ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
+ if(isForest())end=forestEnd
  if(recording&&recordingSong==='first')end=Math.max(end,FIRST_DURATION)
  seek.max=end
  configurePedals(track.value==='all'?parts:[part])
@@ -175,7 +178,7 @@ function update(force=false){
  
  }
  if(current!==key||force){if(piano)pose(ns);lesson({...f,ns});current=key}
- if(piano){pianoScore();if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ if(piano){pianoScore();if(isForest())forestSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
@@ -345,6 +348,7 @@ window.__fretFirst=()=>({first:!!recording&&recordingSong==='first',inC,key:pcLa
  videoChords:barOrder.filter(b=>b.source==='视频和弦').length,lyricCount:firstLyrics.length,lyric:ui.lyricBar.hidden?null:ui.lyricJp.textContent+' / '+ui.lyricCn.textContent,
  firstBars:barOrder.slice(0,3).map(b=>b.name+' '+b.degree),lastBars:barOrder.slice(-2).map(b=>b.name+' '+b.degree)})
 if(entrySong==='red')openRed()
+else if(entrySong==='forest')ui.forestSong.click()
 else if(entrySong==='first')ui.firstSong.click()
 else{
  ui.love.click()

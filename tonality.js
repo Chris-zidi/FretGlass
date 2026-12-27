@@ -1,5 +1,5 @@
 let keyModules=[],shiftUpTritone=false   // recording songs with a modulation: [[seconds, original key pc], ...]
-const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
+const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:recordingSong==='forest'?1:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
 const originalKey=()=>originalKeyAt(0)
 const baseKeyAt=t=>recording?originalKeyAt(t):Number(ui.tonic.value)
 let inC=false,analysisMode=false
@@ -8,7 +8,7 @@ const tonic=()=>tonicAt(t)
 // A tritone (F#) can move either way to C. First Love's C copy goes up (+6) so its two C#1 notes stay on the 88 keys.
 const shiftAt=t=>{if(!inC)return 0;const k=baseKeyAt(t);return k<6?-k:k===6?(shiftUpTritone?6:-6):12-k}
 const shift=()=>shiftAt(t)
-const sharpKeys=[1,2,4,6,7,9,11],usesSharps=k=>sharpKeys.includes(k)
+const sharpKeys=[1,2,4,6,7,9,11],usesSharps=k=>sharpKeys.includes(k)&&!(k===1&&isForest())
 const pcLabel=(pc,at=t)=>((usesSharps(tonicAt(at))&&pc!==null&&pc!==undefined)?names:flat)[((pc%12)+12)%12]
 const degrees=['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7']
 function roman(root,suffix,key=tonic()){
@@ -63,6 +63,7 @@ function switchKey(next){
  if(state.running)play.click()
 }
 function pianoRecording(){
+ if(isForest())return musicAudio('.local-work/forest/'+(ui.mix.selectedIndex===2?'backing':'piano')+(inC?'-c':'')+'.mp3')
  const first=recordingSong==='first',base=first?'.local-work/first/':'.local-work/'
  const src=first?(inC?base+'piano-c.mp3':base+'piano.mp3'):(inC?(window.localPianoC||base+'piano-c.mp3'):(window.localPiano||base+'piano.mp3'))
  const audio=new Audio(src)
