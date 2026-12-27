@@ -36,6 +36,7 @@ if(fs.existsSync('.local-work/lilac/analysis.json')){
 }
 // Legacy running servers load this ignored local bundle. New servers stream files on demand.
 const localHands={}
+// First Love stems stay on disk only (served on demand) so the legacy bundle does not grow by ~190 MB.
 for(const song of ['small','lilac'])for(const hand of ['left','right','low','high'])for(const key of ['','-c','-clean','-clean-c']){
  const id=song+'/'+hand+key,path='.local-work/hands/'+id+'.mp3'
  if(fs.existsSync(path))localHands[id]='data:audio/mpeg;base64,'+fs.readFileSync(path).toString('base64')

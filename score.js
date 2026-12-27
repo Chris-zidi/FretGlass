@@ -1,4 +1,7 @@
 import small from './small.json'
+import firstNotes from './first.json'
+import firstLyrics from './first-lyrics.json'
+const FIRST_DURATION=263.018   // audio length of the First Love cover (bars 1-94, 90 bpm)
 let parts=[],frames=[],t=0,index=-1,end=0,playing=false,ctx,voices=[],A=0,B=0,last=0
 const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),note=m=>names[m%12]+(Math.floor(m/12)-1)
 function parse(bytes,name){
@@ -47,10 +50,10 @@ function setup(){
  let ns=track.value==='all'?parts.flatMap((k,i)=>k.notes.map(n=>({...n,h:parts.length===2?1-i:n.h}))):part.notes.map(n=>({...n}))
  if(piano){
   for(const n of ns)n.h??=Number(n.m>=60)
-  if(shift()&&ns.some(n=>n.m+shift()<21||n.m+shift()>108)){
+  if(ns.some(n=>{const m=n.m+shiftAt(n.t);return inC&&(m<21||m>108)})){
    inC=false;keyUI();ui.status.textContent='移调后超出 88 键范围，保留原调'
   }
-  for(const n of ns)n.m+=shift()
+  for(const n of ns)n.m+=shiftAt(n.t)
  }
  if(piano&&ui.solo.selectedIndex)ns=ns.filter(n=>(n.h??Number(n.m>=60))===ui.solo.selectedIndex-1)
  strings=part.tuning?.length||6
@@ -111,7 +114,9 @@ function setup(){
   }
   frames.sort((a,b)=>a.at-b.at)
  }
- end=red?(ui.version.selectedIndex?29:lead.duration):ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);seek.max=end
+ end=red?(ui.version.selectedIndex?29:lead.duration):ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
+ if(recording&&recordingSong==='first')end=Math.max(end,FIRST_DURATION)
+ seek.max=end
  configurePedals(track.value==='all'?parts:[part])
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
@@ -145,9 +150,22 @@ function lesson(f){
  if(red&&f.hit.some(n=>n.review))ui.info.textContent="听辨候选 · 请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
 }
 function mute(){for(let o of voices)o.stop();voices=[]}
+let lyricShown=null
+function syncLyric(){
+ const on=piano&&recording&&recordingSong==='first'
+ if(!on){if(!ui.lyricBar.hidden){ui.lyricBar.hidden=true;lyricShown=null}return}
+ if(ui.lyricBar.hidden)ui.lyricBar.hidden=false
+ const i=firstLyrics.findIndex(l=>t>=l.start&&t<l.end)
+ const key=i>=0?i:(t<firstLyrics[0].start?'pre':'gap')
+ if(key===lyricShown)return
+ lyricShown=key
+ if(i>=0){ui.lyricJp.textContent=firstLyrics[i].jp;ui.lyricCn.textContent=firstLyrics[i].cn;ui.lyricBar.classList.remove('gap')}
+ else{ui.lyricJp.textContent=key==='pre'?'♪ 前奏':'♪ 间奏';ui.lyricCn.textContent='';ui.lyricBar.classList.add('gap')}
+}
 let current=''
 function update(force=false){
  if(piano)syncPedal()
+ syncLyric()
  let i=frames.findLastIndex(f=>f.at<=t);i=Math.max(0,i)
  let f=frames[i],ns=f.ns.filter(n=>(n.up??n.e)>t&&n.t<=t),key=i+'-'+ns.map(n=>n.m).join()
  if(i!==index||force){
@@ -256,6 +274,18 @@ ui.file.onchange=async()=>{
  finally{ui.busy.hidden=true;ui.file.value=''}
 }
 
+function openFirst(){
+ leaveCourse()
+ stop();red=false;inC=analysisMode=false
+ selectAudio(true,'first');keyModules=firstKeyMods()
+ ui.solo.selectedIndex=0;mode.selectedIndex=1
+ parts=[{notes:firstNotes,name:'双谱表'}]
+ track.replaceChildren(new Option('双谱表','0'))
+ ui.song.textContent='First Love · 宇多田ヒカル'
+ ui.status.textContent='视频演奏版 · 琴键高亮逐帧转谱（90 BPM）· 原调 F♯ → G · 和弦与歌词取自视频画面 · 指法与踏板为估算'
+ setup()
+}
+ui.firstSong.onclick=openFirst
 ui.love.onclick=()=>{
  leaveCourse()
  stop();red=false;inC=analysisMode=false;selectAudio(true);ui.solo.selectedIndex=0;mode.selectedIndex=1
@@ -310,7 +340,12 @@ ui.bars.onlostpointercapture=e=>{
 }
 
 const entrySong=new URLSearchParams(location.search).get('song')
+window.__fretFirst=()=>({first:!!recording&&recordingSong==='first',inC,key:pcLabel(tonic()),keyText:ui.keyName.textContent,homeKey:ui.homeKey.textContent,
+ notes:frames.reduce((n,f)=>n+f.hit.length,0),bars:barOrder.length,end,keys:keyModules.map(k=>k.join(':')),
+ videoChords:barOrder.filter(b=>b.source==='视频和弦').length,lyricCount:firstLyrics.length,lyric:ui.lyricBar.hidden?null:ui.lyricJp.textContent+' / '+ui.lyricCn.textContent,
+ firstBars:barOrder.slice(0,3).map(b=>b.name+' '+b.degree),lastBars:barOrder.slice(-2).map(b=>b.name+' '+b.degree)})
 if(entrySong==='red')openRed()
+else if(entrySong==='first')ui.firstSong.click()
 else{
  ui.love.click()
  if(entrySong==='lilac')ui.lilac.click()

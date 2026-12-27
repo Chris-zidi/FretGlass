@@ -83,7 +83,7 @@ function routeHands(){
 const original=()=>handTrack|| (ensemble?ensembleAudio():red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&ui.mix.selectedIndex===0)
 function selectAudio(isPiano,song='small'){
  setListening(null)
- recording=isPiano;recordingSong=song
+ recording=isPiano;recordingSong=song;keyModules=[];shiftUpTritone=isPiano&&song==='first'
  ui.mix.options[0].text='原声'
  backing.pause()
  ui.mix.selectedIndex=0
@@ -140,4 +140,4 @@ function syncAudio(){
   jump(t)
  })
 }
-window.__fretAudio=()=>({graph:!!backing.bus,rate:backing.playbackRate,pitch:!!backing.preservesPitch})
+window.__fretAudio=()=>({graph:!!backing.bus,rate:backing.playbackRate,pitch:!!backing.preservesPitch,src:(backing.currentSrc||backing.src||'').split('/').slice(-3).join('/')})

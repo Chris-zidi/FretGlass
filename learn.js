@@ -32,8 +32,8 @@ function degreeCN(deg){
  const num=ROMAN_CN[m[2].toLowerCase()]||''
  const rest=m[3]||''
  const suf=low
-  ?({ '':'小','7':'小七','°':'减','°7':'减七','ø7':'半减七'}[rest]??'')
-  :({ '':'','7':'属七','maj7':'大七','°':'减','°7':'减七','ø7':'半减七','sus4':'挂四','sus2':'挂二','aug':'增','m':'小'}[rest]??'')
+  ?({ '':'小','7':'小七','9':'小九','11':'小十一','13':'小十三','°':'减','°7':'减七','ø7':'半减七'}[rest]??'')
+  :({ '':'','7':'属七','9':'九','13':'十三','maj7':'大七','maj9':'大九','maj13':'大十三','maj9(#11)':'大九升十一','6':'六','add9':'加九','sus2':'挂二','sus4':'挂四','sus4(add9)':'挂四加九','sus2(add9)':'挂二加九','7sus4':'属七挂四','9sus4':'九挂四','13sus4':'十三挂四','°':'减','°7':'减七','ø7':'半减七','m7♭5':'半减七','aug':'增','m':'小'}[rest]??'')
  return `${acc}${num}级${suf}`
 }
 function pairCN(name){return String(name).split(/\s*→\s*/).map(degreeCN).join(' → ')}
@@ -126,9 +126,10 @@ function renderAppreciation(){
  }
  const pairList=[...pairs.values()].sort((a,b)=>b.count-a.count)
  const cadences=[]
+ const romanBase=d=>{const m=/^[♭♯]?[ivIV]+/.exec(d||'');return m?m[0]:''}
  for(let i=1;i<barOrder.length;i++){
   const prev=barOrder[i-1],cur=barOrder[i]
-  if(['V','V7'].includes(prev.degree)&&['I','Imaj7'].includes(cur.degree))cadences.push(cur.bar)
+  if(romanBase(prev.degree)==='V'&&romanBase(cur.degree)==='I'&&!String(cur.suffix||'').startsWith('sus'))cadences.push(cur.bar)
  }
  const borrowed=[]
  for(const b of barOrder)if(b.degree&&/^(♭|iv|i$|iɪ|iii|vi)/.test(b.degree))borrowed.push({bar:b.bar,name:b.name,degree:b.degree})
@@ -180,10 +181,10 @@ function renderAppreciation(){
  }
  const card=(title,tag,body)=>`<article class="apprCard"><h3>${title}${tag?`<em>${tag}</em>`:''}</h3>${body}</article>`
  // 头部摘要
- ui.apprLead.textContent=`《${ui.song.textContent||'当前曲目'}》· 1 = ${flat[tonic()]}${inC?'（C 调练习）':''}　·　${barsN} 小节　·　${totalNotes} 个音　·　约 ${Math.floor(dur)} 分 ${String(Math.round((dur%1)*60)).padStart(2,'0')} 秒`
+ ui.apprLead.textContent=`《${ui.song.textContent||'当前曲目'}》· ${keyLabelAll()}${inC?'（C 调练习）':''}　·　${barsN} 小节　·　${totalNotes} 个音　·　约 ${Math.floor(dur)} 分 ${String(Math.round((dur%1)*60)).padStart(2,'0')} 秒`
  // 卡片内容
  const cards=[]
- cards.push(card('调性与双手音域','整体',`<p>本曲按 <b>1 = ${flat[tonic()]}</b> 记谱。音域从最低的 <b>${noteLabel(lo)}</b>（${jmp(lo.bar,'最低音 '+noteLabel(lo.m))}）到最高的 <b>${noteLabel(hi)}</b>（${jmp(hi.bar,'最高音 '+noteLabel(hi.m))}）。${handRange.map(r=>r?`${handLabel(r.h)}覆盖 ${noteLabel(r.lo)} – ${noteLabel(r.hi)}`:'').filter(Boolean).join('，')}。</p><p>先听清左手低音与右手旋律之间的距离，再练习双手同时落键。</p>`))
+ cards.push(card('调性与双手音域','整体',`<p>本曲按 <b>${keyLabelAll()}</b> 记谱。音域从最低的 <b>${noteLabel(lo)}</b>（${jmp(lo.bar,'最低音 '+noteLabel(lo.m))}）到最高的 <b>${noteLabel(hi)}</b>（${jmp(hi.bar,'最高音 '+noteLabel(hi.m))}）。${handRange.map(r=>r?`${handLabel(r.h)}覆盖 ${noteLabel(r.lo)} – ${noteLabel(r.hi)}`:'').filter(Boolean).join('，')}。</p><p>先听清左手低音与右手旋律之间的距离，再练习双手同时落键。</p>`))
  // 双音卡
  if(dyads.length){
   const tags=dyadList.map(g=>`<button type="button" class="apprTag apprJump" data-bar="${g.items[0].bar}" title="跳到第 ${g.items[0].bar} 小节（${barTime(g.items[0].bar)}）· 首次出现 ${g.name}，自动循环这一小节">${g.name}×${g.count}</button>`).join('')
@@ -214,7 +215,7 @@ function renderAppreciation(){
  cards.push(card('重复、变化与练习方法','乐句', `<p>重复能让听者记住主题，变化重复则在熟悉中加入新意。</p>${repText}${varText}<ul class="apprNotes"><li><b>分手练：</b>先左手低音，再右手旋律，最后合手。</li><li><b>双音练：</b>两指同时落键，听两个音是否一样响；先慢速，再回到原速。</li><li><b>变奏听辨：</b>找出重复小节，对比第二次的力度与装饰变化。</li></ul>`))
  ui.apprCards.innerHTML=cards.join('')
  ui.apprStats.innerHTML=[
-  `调性 1 = ${flat[tonic()]}`, `${barsN} 小节`, `${totalNotes} 个音`, `双音 ${dyads.length} 处`, `柱式多音 ${chordEvents.length} 次`, cadences.length?`终止 V→I ${cadences.length} 次`:''
+  `调性 ${keyLabelAll()}`, `${barsN} 小节`, `${totalNotes} 个音`, `双音 ${dyads.length} 处`, `柱式多音 ${chordEvents.length} 次`, cadences.length?`终止 V→I ${cadences.length} 次`:''
  ].filter(Boolean).map(t=>`<span>${t}</span>`).join('')
 }
 

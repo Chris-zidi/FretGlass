@@ -60,6 +60,11 @@ body.show #exitShow{display:block;position:fixed;top:calc(10px + env(safe-area-i
 #paper{position:relative;background:linear-gradient(#050b18,#0b172c);height:clamp(430px,55.5vh,722px);overflow:hidden;cursor:pointer}
 #staff,#staff svg{width:100%;height:100%;display:block}
 #stringsPanel,#stringsPanel svg{width:100%;height:100%;display:block}
+#lyricBar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:6px 14px;text-align:center;background:linear-gradient(#0b1322,#0a1018);border-top:1px solid #1d2c44}
+#lyricBar[hidden]{display:none}
+#lyricJp{font-size:clamp(16px,1.6vw,22px);font-weight:600;color:#ffe2a4;letter-spacing:.02em;line-height:1.3}
+#lyricCn{font-size:clamp(12px,1.05vw,15px);color:#c6d2e6;line-height:1.3}
+#lyricBar.gap #lyricJp{color:#7f8ca6;font-weight:400}
 body.strMode #scan{display:none}
 #bandTabs{display:inline-flex;gap:6px;margin-right:12px;vertical-align:middle}
 #bandTabs button{padding:5px 14px;border-radius:9px;border:1px solid #2c4054;background:#141f30;color:#b9d6d2;font:inherit;line-height:1.5;cursor:pointer}

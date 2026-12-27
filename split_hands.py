@@ -24,7 +24,32 @@ def registers(ns):
  line=np.interp(times,np.unique(times),centers)
  return [dict(n,h=int(n['m']>=cut)) for n,cut in zip(ns,line)]
 
-def separate(src,score,dest,shift,by_pitch=False,strict=False):
+def shift_c(temp,path,steps,mods=None):
+ if not steps and not mods:
+  subprocess.run(['ffmpeg','-v','error','-y','-i',str(temp),'-b:a','192k',str(path.with_suffix('.tmp.mp3'))],check=True)
+ elif mods:
+  # Modulating songs: shift each section separately (+6 then +5 for First Love) and join.
+  pieces=[]
+  for i,(start,sec) in enumerate(mods):
+   end=mods[i+1][0] if i+1<len(mods) else None
+   piece=temp.with_name(f'{temp.stem}-c{i}.wav')
+   dur=(end-start) if end is not None else None
+   fade=min(.01,(dur or 1)/2)
+   af=f'rubberband=pitch={2**(sec/12):.8f}:transients=crisp:pitchq=quality,afade=t=in:d={fade:.3f}'
+   if dur is not None:af+=f',afade=t=out:st={max(0,dur-fade):.3f}:d={fade:.3f}'
+   args=['ffmpeg','-v','error','-y','-ss',f'{start:.3f}']
+   if dur is not None:args+=['-t',f'{dur:.3f}']
+   subprocess.run(args+['-i',str(temp),'-af',af,'-ar','44100','-ac','2','-c:a','pcm_s16le',str(piece)],check=True)
+   pieces.append(piece)
+  cmd=['ffmpeg','-v','error','-y']
+  for piece in pieces:cmd+=['-i',str(piece)]
+  subprocess.run(cmd+['-filter_complex',''.join(f'[{i}:a]' for i in range(len(pieces)))+f'concat=n={len(pieces)}:v=0:a=1','-b:a','192k',str(path.with_suffix('.tmp.mp3'))],check=True)
+  for piece in pieces:piece.unlink(missing_ok=True)
+ else:
+  subprocess.run(['ffmpeg','-v','error','-y','-i',str(temp),'-af',f'rubberband=pitch={2**(steps/12)}:transients=crisp:pitchq=quality','-b:a','192k',str(path.with_suffix('.tmp.mp3'))],check=True)
+ path.with_suffix('.tmp.mp3').replace(path)
+
+def separate(src,score,dest,shift,by_pitch=False,strict=False,mods=None):
  data=json.loads(score.read_text('utf-8-sig'))
  ns=data if isinstance(data,list) else data['notes']
  if by_pitch:
@@ -90,10 +115,13 @@ def separate(src,score,dest,shift,by_pitch=False,strict=False):
   sf.write(temp,y*gain,rate,subtype='FLOAT')
   for suffix,steps in [('',0),('-c',shift)]:
    path=dest/(hand+suffix+'.mp3')
-   args=['ffmpeg','-v','error','-y','-i',temp]
-   if steps:args+=['-af',f'rubberband=pitch={2**(steps/12)}:transients=crisp:pitchq=quality']
-   subprocess.run(args+['-b:a','192k',path.with_suffix('.tmp.mp3')],check=True)
-   path.with_suffix('.tmp.mp3').replace(path)
+   shift_c(temp,path,steps,mods if suffix else None)
  print('complete',dest,round(len(x)/rate,3),'gain',gain,flush=True)
 if __name__=='__main__':
- separate(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),int(sys.argv[4]),'--pitch' in sys.argv,'--clean' in sys.argv)
+ mods=None
+ if '--mods' in sys.argv:
+  i=sys.argv.index('--mods')
+  # --mods "0:6,195.177:5": section start (s) and semitone shift for each section of the -c copy
+  mods=[tuple(float(v) for v in pair.split(':')) for pair in sys.argv[i+1].split(',')]
+  del sys.argv[i:i+2]
+ separate(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),int(sys.argv[4]),'--pitch' in sys.argv,'--clean' in sys.argv,mods)

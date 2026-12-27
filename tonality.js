@@ -1,12 +1,15 @@
-let keyModules=[]   // recording songs with a modulation: [[seconds, original key pc], ...]
+let keyModules=[],shiftUpTritone=false   // recording songs with a modulation: [[seconds, original key pc], ...]
 const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
 const originalKey=()=>originalKeyAt(0)
 const baseKeyAt=t=>recording?originalKeyAt(t):Number(ui.tonic.value)
 let inC=false,analysisMode=false
 const tonicAt=t=>inC?0:baseKeyAt(t)
 const tonic=()=>tonicAt(t)
-const shiftAt=t=>{if(!inC)return 0;const k=baseKeyAt(t);return k<=6?-k:12-k}
+// A tritone (F#) can move either way to C. First Love's C copy goes up (+6) so its two C#1 notes stay on the 88 keys.
+const shiftAt=t=>{if(!inC)return 0;const k=baseKeyAt(t);return k<6?-k:k===6?(shiftUpTritone?6:-6):12-k}
 const shift=()=>shiftAt(t)
+const sharpKeys=[1,2,4,6,7,9,11],usesSharps=k=>sharpKeys.includes(k)
+const pcLabel=(pc,at=t)=>((usesSharps(tonicAt(at))&&pc!==null&&pc!==undefined)?names:flat)[((pc%12)+12)%12]
 const degrees=['1','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7']
 function roman(root,suffix,key=tonic()){
  const d=(root-key+12)%12
@@ -28,11 +31,25 @@ function keyUI(){
  else ui.practice.after(ui.barTheory)
  ui.tonic.hidden=recording
  ui.homeKey.textContent='原调 · '+(recording&&recordingSong==='first'&&keyModules.length?'F♯ → G':flat[originalKey()])
- ui.keyName.textContent='1 = '+flat[tonic()]+(shift()?'　'+(shift()>0?'升':'降')+Math.abs(shift())+' 个半音':'')
+ ui.keyName.textContent='1 = '+pcLabel(tonic())+(shift()?'　'+(shift()>0?'升':'降')+Math.abs(shift())+' 个半音':'')
  ui.homeKey.setAttribute('aria-pressed',!inC)
  ui.cKey.setAttribute('aria-pressed',inC)
  ui.analyzeKey.setAttribute('aria-pressed',analysisMode)
  ui.mix.options[0].text=recording&&inC?'C 调录音':'原声'
+}
+// Keeps the key badge in step with a modulation while playing (F# -> G, or +6 -> +5 semitones in C practice).
+function keyReadout(){
+ if(!ui.keyName)return
+ const s=shift(),txt='1 = '+pcLabel(tonic())+(s?'　'+(s>0?'升':'降')+Math.abs(s)+' 个半音':'')
+ if(ui.keyName.textContent!==txt)ui.keyName.textContent=txt
+}
+function keyLabelAll(){
+ if(inC)return '1 = C'
+ if(recording&&keyModules.length){
+  const s=[];for(const [,v] of keyModules){const n=(usesSharps(v)?names:flat)[v];if(!s.includes(n))s.push(n)}
+  return '1 = '+s.join(' → ')
+ }
+ return '1 = '+pcLabel(tonic())
 }
 function switchKey(next){
  const state={at:t,running:playing,A,B,selectedBars,view,from:ui.barFrom.value,to:ui.barTo.value,a:ui.a.textContent,b:ui.b.textContent}

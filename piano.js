@@ -19,11 +19,12 @@ function staffY(n){
 }
 function pianoScore(){
  if(!piano||index<0)return
+ keyReadout()
  const width=ui.paper.clientWidth
  const capacity=width<760?1:2
- const currentBar=frames[index].bar
+ const currentBar=frames[index].bar,pageTonic=tonicAt(frames[index].at)
  const start=Math.floor(barMap.get(currentBar).order/capacity)*capacity
- const key=[width,start,capacity].join('-')
+ const key=[width,start,capacity,pageTonic].join('-')
  if(pageKey!==key){
   const page=barOrder.slice(start,start+capacity)
   const W=Math.max(capacity===1?490:840,width)
@@ -35,7 +36,7 @@ function pianoScore(){
   const text=(x,y,s,fs=15,col='#ecedf7',font='Microsoft YaHei,sans-serif')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
   const headShift=46
-  text(39,19-headShift,'1 = '+flat[tonic()],15);text(39,44-headShift,'右手音名',15,ink[1]);text(39,415,'左手音名',15,ink[0])
+  text(39,19-headShift,'1 = '+pcLabel(pageTonic,frames[index].at),15);text(39,44-headShift,'右手音名',15,ink[1]);text(39,415,'左手音名',15,ink[0])
   text(39,111,'右手首调',15,ink[1]);text(39,362,'左手首调',15,ink[0])
   line(8,112-headShift,W-8,112-headShift,'#363d54')
   svg+='<defs><radialGradient id="chordGlowGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff0bd" stop-opacity=".85"/><stop offset="52%" stop-color="#ffcf79" stop-opacity=".3"/><stop offset="100%" stop-color="#ffcf79" stop-opacity="0"/></radialGradient></defs>'
@@ -43,11 +44,11 @@ function pianoScore(){
   for(let h of [0,1]){
    const top=h?150:237
    for(let k=0;k<5;k++)line(25,top+k*10,85+page.length*barWidth,top+k*10,'#858ba0')
-   if(tonic()===10){
+   if(pageTonic===10){
     text(61,h?170:267,'\ue260',28,'white','Bravura')
     text(71,h?155:252,'\ue260',28,'white','Bravura')
    }
-   text(tonic()===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
+   text(pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
   }
   line(25,150,25,277,'white',2)
   svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'
@@ -68,7 +69,7 @@ function pianoScore(){
    return pick
   }
   locations=rows.map((f,j)=>{const bar=barMap.get(f.bar),barLeft=85+(bar.order-start)*barWidth,span=ensemble?(lilacGrid[f.bar]??108.19)-bar.at:1;return barLeft+(ensemble?22+(barWidth-44)*(f.at-bar.at)/span:(firstFrame+j-bar.first+.5)*(barWidth/bar.frames.length))})
-  const halfF=rows.map(f=>[0,1].map(h=>{const ns=f.hit.filter(n=>n.h===h);return ns.length?Math.max(...ns.map(n=>textW(degrees[(n.m-tonic()+12)%12],1)/2)):0}))
+  const halfF=rows.map(f=>[0,1].map(h=>{const ns=f.hit.filter(n=>n.h===h);return ns.length?Math.max(...ns.map(n=>textW(degrees[(n.m-tonicAt(f.at)+12)%12],1)/2)):0}))
   rows.forEach((f,j)=>{
    const bar=barMap.get(f.bar),dx=barWidth/bar.frames.length
    const barLeft=85+(bar.order-start)*barWidth
@@ -89,7 +90,8 @@ function pianoScore(){
      const pc=n.m%12,oct=Math.floor(n.m/12)-1,step=(ensemble?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc],sharp=[1,3,6,8,10].includes(pc)
      let y=staffY(n)
      const numY=(h?42:461)-40-headShift+(notes.length-1-2*k)*Math.min(13,Math.max(6.5,28/notes.length))
-     const pitch=(ensemble?names:flat)[pc]
+     const sharpNames=usesSharps(tonicAt(n.t))
+     const pitch=(ensemble||sharpNames?names:flat)[pc]
      const size=Math.min(notes.length>3?10.5:notes.length>2?12.5:18,Math.max(10.5,(dx-2)/1.75),Number.isFinite(gap)?Math.max(10,(gap-2.2)/.98):99)
      const pwNum=textW(pitch,size)
      occupied.push({x0:x-pwNum/2-1.5,x1:x+pwNum/2+1.5,y0:numY-size*1.02,y1:numY+size*.3})
@@ -100,8 +102,8 @@ function pianoScore(){
      for(let z=top-10;z>=y;z-=10)line(x-10,z,x+10,z,'white')
      for(let z=top+50;z<=y;z+=10)line(x-10,z,x+10,z,'white')
      const accidentalKey=h+'-'+oct+'-'+step
-     const wasFlat=accidentals.get(accidentalKey)??(tonic()===10&&(step===6||step===2))
-     if(sharp!==wasFlat)text(x-13,y,sharp?(ensemble?'\ue262':'\ue260'):'\ue261',31,'white','Bravura')
+     const wasFlat=accidentals.get(accidentalKey)??(tonicAt(n.t)===10&&(step===6||step===2))
+     if(sharp!==wasFlat)text(x-13,y,sharp?(ensemble||sharpNames?'\ue262':'\ue260'):'\ue261',31,'white','Bravura')
      accidentals.set(accidentalKey,sharp)
      const q=n.beats??1
      const xx=ys.some(z=>Math.abs(z-y)===5)?x+10:x
@@ -122,8 +124,8 @@ function pianoScore(){
     const nf=Math.max(halfF[j-1]?.[h]||0,halfF[j+1]?.[h]||0)
     const dGapCap=Number.isFinite(gap)?(gap-3-nf*18)/(halfF[j][h]||.85):99
     notes.forEach((n,i)=>{
-     const deg=degrees[(n.m-tonic()+12)%12]
-     const register=Math.floor((n.m-60+(tonic()>6?12-tonic():-tonic()))/12)
+     const tk=tonicAt(n.t),deg=degrees[(n.m-tk+12)%12]
+     const register=Math.floor((n.m-60+(tk>6?12-tk:-tk))/12)
      const cx=x,cy=(h?71:322)+(stacked?((notes.length-1)/2-i)*stepY:0)
      const size=Math.min(stacked?stepY*.76:18,18,colW/(deg.length===2?1.32:.85),Math.max(9.5,dGapCap))
      svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
@@ -335,7 +337,7 @@ function barStrip(page,barWidth,W){
   cue.append(role,document.createTextNode(b.cue.feel),to)
   const rank=document.createElement('em')
   rank.className='numericDegree'
-  if(b.degree)rank.textContent=degrees[(b.root-tonic()+12)%12].replace('♭','降')+'级'
+  if(b.degree)rank.textContent=degrees[(b.root-tonicAt(b.at)+12)%12].replace('♭','降')+'级'
   button.append(number,name,degree,rank,cue)
   button.title='第 '+bar+' 小节 · '+b.source+' · '+b.text
   button.onclick=e=>{if(!e.detail)jump(b.at)}
@@ -348,7 +350,7 @@ function highlightBar(bar){
  shownBar=bar
  for(const el of ui.bars.children)el.classList.toggle('now',el.dataset.bar===String(bar))
  const b=barMap.get(bar)
- ui.barTheory.textContent='第 '+bar+' 小节　'+b.name+'　'+(b.degree||'')+'　'+b.text+'　·　'+b.source+' 推测'+(analysisMode&&b.degree?'　｜　'+functionHint(b):'')
+ ui.barTheory.textContent='第 '+bar+' 小节　'+b.name+'　'+(b.degree||'')+'　'+b.text+'　·　'+b.source+(b.source==='视频和弦'?'':' 推测')+(analysisMode&&b.degree?'　｜　'+functionHint(b):'')
 }
 // Debug / regression hooks for the score-side chord highlight.
 window.__fretChordFx=()=>fxInfo
