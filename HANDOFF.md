@@ -2,7 +2,8 @@
 - Windows PowerShell `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`，`node handoff.cjs`，http://127.0.0.1:48631/?song=hotel 。基线 7ffdbd0。接手时 score.js 有未提交的 midiAllOff()，必须保留。fdc7ec7 已处理上一轮森林小屋与肖邦开头，避免重复。上次 12 项测试不代表现版结果。
 - 证据 · 本地 hotel-lead.mp3 与 .local-work/hotel/given_(Guitar)_htdemucs_6s.wav 在 0、30、85 秒三个 5 秒窗互相关均落在 258.800 秒。不要用 source_ 另一演奏版。已听 0.55× 第 10、18、31 小节。v2 共 285 条，其中 38 对同步音第一音被 openHotel() 用紧邻一行截短，和弦指板也可能读成单音。第 18 小节 A♯4 比当前谱长。切回钢琴时 hotel 状态未清理。
 - 20:21 新证据 · .local-work/hotel/checkpulse.py 核对给定版本的鼓和低音，小节 10/18/31/32 的鼓峰约 30.22/56.18/98.35/101.58 秒，第 32 小节低音 F♯ 支持 F♯，勿沿用旧文档 Em。第 18 小节 56.2–59.2 左侧基频 70，82/89 为倍频，不应当作额外拨弦。
-- 接下来 · 按可核依据修正时长、和声与切歌。优先跑 node hotelcheck.cjs 和 node midicheck.cjs，再跑 node handoff.cjs --test。禁止改动现有音频或上传本地分轨，进展随时写回。
+- 数据检查点 · `.\.local-work\audio\Scripts\python.exe -B -X utf8 hotel_review.py` 从本地 hotel-lead.mp3 生成 hotel-review.json，预期 33 小节、107 对、108.2 秒。手校小节线，十六分网格附近 ±45 ms 找起音，25–33 为双声道参考的练习编配，不能当作独立原轨。保留 hotel-lead.json 285 条供比对。
+- 接下来 · 接入数据、修正时长、和声与切歌。优先跑 node hotelcheck.cjs 和 node midicheck.cjs，再跑 node handoff.cjs --test。禁止改动现有音频或上传本地分轨，进展随时写回。
 
 ## 当前接力 · 2026-12-27 18:40 · Salamander 钢琴采样音色（本节最新）
 - **采样升级完成**：用户要求「不要机械电声、找好采样」。新音源 **Salamander Grand Piano**（Alexander Holm，CC-BY，Tone.js 官方音频库的 48kHz 转档），30 个采样每小三度一音（A0–C8），原始 mp3 共 2MB。生成 `piano-pro-bank.json`（2.56MB，项目根，已入库；采样 CC-BY 非版权录音，来源 Tone.js/audio repo）。
