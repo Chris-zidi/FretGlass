@@ -174,7 +174,7 @@ function update(force=false){
  if(i!==index||force){
  strip.children[index]?.classList.remove('active');index=i
  let el=strip.children[i];el?.classList.add('active');if(piano&&el)strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
- ui.pos.textContent='第 '+f.bar+((red||hotel)?' 句　':' 小节　')+(i+1)+' / '+frames.length
+ ui.pos.textContent='第 '+f.bar+(red?' 句　':' 小节　')+(i+1)+' / '+frames.length
  
  }
  if(current!==key||force){if(piano)pose(ns);lesson({...f,ns});current=key}

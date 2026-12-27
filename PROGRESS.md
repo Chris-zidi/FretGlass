@@ -125,3 +125,7 @@ keycheck 兼容按需音频服务：C 调切回原调保持 29.411 秒和 0.5 �
 已完成（2026-12-27 15:15）：森林小屋 25/47/62 小节逐音复核——证据表 .local-work/forest-audit.csv（75 行，含 dual 证据、干声/伴奏 CQT 显著度、额外起音）；修正 25 小节三处（65/68 归左手、补 58 低音、74→82 高音 + 71.74 装饰）与 62 小节两处小重触，47 小节核验后不改（借用低音成立、高音闪音超编配约束）；forest_score.py 编配表改动 → forest.json 重建 → 分手全量重建 → forestcheck/firstcheck/bandcheck 全绿。肖邦 Op.9 No.2 起步：44.5 分钟教学视频结构扫描完成（0–32 s 纯钢琴示范），开头 0.63 s 起音 B♭4→G5，双模型互校 46/48 命中，结论入 CHOPIN-HANDOFF.md。
 
 已完成（2026-12-27 15:45）：Hotel California 尾奏 solo 复刻上线（入口 `#hotelSolo` / `?song=hotel`）。素材取自用户指定 B 站杜比全景声版（BV1yaSTzMExq）；htdemucs_6s 分轨后由人声轨能量定位尾奏（258.8 s 起 108.2 s），吉他轨经谱白化 CQT 显著度逐帧分段转谱得 193 行上层声部（自动识别 17 条推弦/揉弦曲线），73.83 bpm、和弦网格与经典 Bm–F#–A–E–G–D–Em–F# 吻合（Bm@286.0 循环 26.01 s，33 组和弦条）。音频切片 hotel.mp3（原声）/ hotel-lead.mp3（吉他分轨）入 server.cjs 白名单。接线把 Red Swan 专属门泛化（soloOffset/首调 tonic/ui.info/句显示），Red Swan 无回归；新增 hotelcheck.cjs，九项回归（hotel/first/band/forest/course/key/notation/piano/learn）全部通过。已知限制：双吉他只取上层声部、转谱未经逐音人工听辨复核（对照 Red Swan v4 的四轮人工校订）。
+
+## 2026-12-27 16:10 · Hotel California solo v2（谱面对齐重建）
+- 用户反馈 v1 缺音、缺推弦揉弦。找到基准谱 UG tabs-94065（四段 solo × 8 小节全奏法），用 solo5.py 双声部 CQT 证据逐小节判定四段与音频循环的对应（bar1-8/9-16/17-24/25-32/33+），build_tab.py 以谱面为音高奏法真值、CQT 起音定拍重建：193→285 行，13 种奏法（推弦/揉弦/勾弦/槌弦/滑弦/和声双音），bend 曲线 43 条。
+- hotelcheck 断言更新并全绿；score.js ui.pos hotel 改显示小节；9 项回归全过。残留：bar18/10 模板待听辨、bar31 滚奏间隔估计，见 HANDOFF 16:10 节。

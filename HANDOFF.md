@@ -1,9 +1,10 @@
-## 当前接力 · 2026-12-27 15:45 · Hotel California 尾奏 solo 上线（本节最新）
-- 新曲入口：`#hotelSolo` 按钮 / `?song=hotel`。数据 `hotel-lead.json`（193 行上层声部、33 组和弦条、17 条推弦曲线、1=B），音频 `hotel.mp3`（原声片段 258.8 s 起 108.2 s）与 `hotel-lead.mp3`（htdemucs_6s 吉他分轨同窗），均已加入 server.cjs 白名单并重启生效。
-- 数据来源：用户提供的 B 站【杜比全景声】版（BV1yaSTzMExq，391.5 s / 200 kbps）→ 6 源分轨 → 人声轨定位尾奏（人声 258.97 s 止）→ 吉他轨 CQT 谐波显著度逐帧分段转谱（脚本 `.local-work/hotel/solo4.py` + `build_lead.py`，原始轨迹 raw4.json）。速度 73.83 bpm（bar 3.251 s），和弦网格 Bm@286.0 起循环 26.01 s，与经典 Bm–F#–A–E–G–D–Em–F# 吻合。
-- **已知限制（对比 Red Swan 差距）**：尾奏是双吉他，目前只取显著度上层的单声部；音高轨迹自动识别推弦/揉弦，未经逐音人工复核（Red Swan 是 4 轮人工校订的 v4）；个别音级分布有 F/A#/G# 疑似邻音误检，待听辨修订。修订流程可仿 Red Swan：改 `hotel-lead.json` rows 后 `node build.cjs` 即生效（校订 UI 的 timing/adjust 面板当前对 hotel 隐藏）。
-- 接线方式：solo.js 新增 `hotel` 标志、`soloOffset`（时间轴原曲时间映射）与 `openHotel()`；score.js 的 ui.info/句/时间轴、study.js 的 retime 守卫/chooseBoardKey(=11)/放大像素、motifs.js 的偏移均已泛化。Red Swan 行为未动，hotelcheck + 全部 8 项旧回归通过。
-- 回归基线新增 `hotelcheck.cjs`。
+## 当前接力 · 2026-12-27 16:10 · Hotel California solo v2 谱面对齐重建（本节最新）
+- **v2 已上线**：`hotel-lead.json` 从 193 行单声部自动转写重建为 **285 行谱面对齐版**。方法：网上基准谱 Ultimate Guitar《Hotel California Solo Tab》(tabs-94065，含 First/Second/Third solo + Outro 四段 × 8 小节，带推弦/揉弦/勾弦/滑弦记号) 作为音高与奏法真值；音频 CQT 起音只用于定拍（solo 段 DP 对齐，尾奏段均匀八分网格 + ±0.12s 吸附）；推弦/揉弦曲线优先用真实 CQT 轨迹（raw4.json），无证据时用模板曲线。
+- **结构判定（证据：.local-work/hotel/solo5.py 双声部逐小节 dump）**：bar1–8=First solo（Felder）、bar9–16=Second solo（Walsh）、bar17–24=Third solo、bar25–32=Outro 和声主题、bar33=主题第 5 循环开头（107.3s 截断）。bar26 检出 e18（82）证实 9s18~~ 滑弦，bar32 检出 e14 证实 Em 第 2 变格（和弦条第 8 格标注 F# 是网格误检，实际主题循环为 Bm F# A E G D Em Em，音频里无独立 F# 小节）。
+- **奏法覆盖（hotelcheck 断言）**：13 种 kind——全音推弦 18+、全音推放 5、半音推弦/放、微推弦（1/4 弯）、揉弦 6、上滑/下滑/上滑接揉弦/下滑接揉弦、勾弦 40、槌弦 5、和声 45（双吉他下层声部，如尾奏主题 e14p10+2弦12）。bend 曲线 43 条。弦号约定与人用一致（1=一弦），`bar` 字段=真实小节号 1–33；score.js ui.pos 对 hotel 改显示「小节」。
+- **修订流程**：改 `.local-work/hotel/build_tab.py`（小节模板表 SECT：每小节一个 E(s,f,tech,pos,low) 事件列表，s 从 0 起 0=一弦，tech: b2/b3/b1/b05/b025/vib/p/h/s18/sldn…，low=(s,f) 同时和声）→ `.local-work\audio\Scripts\python.exe .local-work/hotel/build_tab.py`（读 raw4.json 定拍）→ `node build.cjs` → `node hotelcheck.cjs`。逐小节对齐质量看脚本 stdout 报告（tpl/det/matched/pitchmis）。
+- **已知残留**：bar18（Third solo F#7，谱面仅 B11 长揉弦一处）音频检出与其不符（78/82/81），可能该小节实为过渡句，模板待听辨修订；bar10（Second solo F#7）模板不确定，仅 4 事件；尾奏第 31 小节 Em 滚奏三连音（e7+2弦8+3弦9）错落间隔是估计值；部分 unmatched 事件时间为插值。这些小节若听辨有出入，改 SECT 表即可。
+- 回归：hotelcheck 285 行/33 组/43 曲线全绿 + first/band/forest/course/key/notation/piano/learn 全部通过。音频 hotel.mp3 / hotel-lead.mp3 未动。
 
 ## 当前接力 · 2026-12-27 15:20 · 从 2b7cc0e 继续
 分支 wip/red-swan-movable-do，服务 http://127.0.0.1:48631/。回归基线：forestcheck / firstcheck / bandcheck / coursecheck / keycheck / notationcheck / pianocheck / learncheck 全绿。
