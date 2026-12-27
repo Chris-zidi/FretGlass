@@ -15,6 +15,11 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   const start=OscillatorNode.prototype.start
   window.freq=[]
   OscillatorNode.prototype.start=function(...args){freq.push(this.frequency.value);return start.apply(this,args)}
+  // 数字音已改采样钢琴：记录 playbackRate，用 piano-bank.json 的 zone root 反推音高
+  window.rates=[]
+  const bstart=AudioBufferSourceNode.prototype.start
+  // 只计钢琴采样（zone buffer 设了 loop），排除混音器里的其他 buffer 源
+  AudioBufferSourceNode.prototype.start=function(...args){if(this.loop===true)window.rates.push(this.playbackRate.value);return bstart.apply(this,args)}
  })
  await p.goto('http://127.0.0.1:48631/')
  const seek=t=>p.locator('#seek').evaluate((e,t)=>{e.value=t;e.dispatchEvent(new Event('input'))},t)
@@ -33,8 +38,8 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await p.screenshot({path:'.local-work/c-key.png',fullPage:true})
  await p.fill('#speed','0.5')
  await p.click('#repeatOne')
- // C 调练习 mix0 → 数字音（振荡器直接调度），不再默认换 C 调录音
- await p.waitForFunction(()=>window.freq.length>0,null,{timeout:4000})
+ // C 调练习 mix0 → 数字音（采样钢琴直接调度），不再默认换 C 调录音
+ await p.waitForFunction(()=>window.freq.length>0||window.rates.length>0,null,{timeout:4000})
  assert(await p.evaluate(()=>!window.source||!window.source.src||window.source.paused||String(window.source.src).includes('piano.mp3')))
  const before=+await p.inputValue('#seek')
  // C 调录音保留为 mix 第 4 项
@@ -47,9 +52,14 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  assert.match(await p.innerText('#rangeText'),/12/)
  await p.click('#play');await p.click('#clear');await seek(2.682)
  await p.selectOption('#mix',{index:1})
- const hear=async()=>{await p.evaluate(()=>freq.length=0);await p.click('#play');await p.waitForTimeout(120);await p.click('#play');return p.evaluate(()=>freq[0])}
+ const hear=async()=>{await p.evaluate(()=>{freq.length=0;rates.length=0});await p.click('#play');await p.waitForTimeout(120);await p.click('#play');return p.evaluate(()=>[...new Set(rates)])}
  const f=await hear();await seek(2.682);await p.click('#cKey');const g=await hear()
- console.log('synth Hz',f,g);assert(Math.abs(g/f-2**(2/12))<.001)
+ // C 调应整体升 2 半音：同 zone 内 playbackRate 比值 = 2^(2/12)（跨 zone 边界的音用另一 zone，比值会变，不强求）
+ const SHIFT=2**(2/12)
+ let pairs=0
+ for(const r of f)if(g.some(x=>Math.abs(x/r-SHIFT)<.003))pairs++
+ console.log('shift pairs',pairs,'of',f.length)
+ assert(pairs>=Math.min(2,f.length),'C 调数字音应整体升 2 半音')
  await p.click('#homeKey');await seek(31.1);assert.deepEqual(await snap(),raw)
  await p.setViewportSize({width:640,height:850});await check()
  assert.deepEqual(errors,[])

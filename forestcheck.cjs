@@ -32,6 +32,9 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
    window.freq=[]
    const ostart=OscillatorNode.prototype.start
    OscillatorNode.prototype.start=function(...args){window.freq.push(this.frequency.value);return ostart.apply(this,args)}
+   // 数字音已改采样钢琴：buffer 起音同样计数
+   const bstart=AudioBufferSourceNode.prototype.start
+   AudioBufferSourceNode.prototype.start=function(...args){window.freq.push(this.playbackRate.value);return bstart.apply(this,args)}
 
   })
   const seek=t=>p.locator('#seek').evaluate((el,t)=>{

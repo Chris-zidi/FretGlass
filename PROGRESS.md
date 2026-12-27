@@ -135,3 +135,6 @@ keycheck 兼容按需音频服务：C 调切回原调保持 29.411 秒和 0.5 �
 
 ## 2026-12-27 16:55 · Lilac「谱音对照」命名对齐
 - 用户找不到 Lilac 的谱音对照。排查结论：功能一直在（#layer value=score，旧名「钢琴谱音」），但导航 #mix 在 band 模式隐藏、命名不一致。layer 选项重排（score 移到第 2 位并更名「谱音对照」，value 不变），strings.js 索引同步，band.js status 加提示，bandcheck 固化断言。7 项回归全绿。
+
+## 2026-12-27 18:20 · mini键盘（MIDI 输出叠加）+ 钢琴合成音走采样
+- 用户要 MIDI 键盘音色 + 好听采样。mini键盘按钮（导航栏）：Web MIDI 输出，双输出叠加（电脑采样照常），实机连通 Digital Keyboard-1。钢琴合成音统一走 sampledPiano，振荡器只留吉他弯音。midicheck 新增，探针改钩 buffer+loop 过滤，11 项回归全绿。待办：Salamander 采样升级。

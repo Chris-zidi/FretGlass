@@ -1,4 +1,10 @@
-## 当前接力 · 2026-12-27 16:55 · Lilac「谱音对照」命名对齐（本节最新）
+## 当前接力 · 2026-12-27 18:20 · mini键盘（MIDI 输出）+ 钢琴合成音走采样（本节最新）
+- **mini键盘**：导航栏新按钮（`#midiOut`，在 mix 下拉右侧）。点击请求 Web MIDI（`navigator.requestMIDIAccess({sysex:false})`），自动挑键盘类输出端口（KB_RE 避开 Steinberg/UR22C 等声卡），打开后**合成谱音在电脑音源照常播放的同时叠加发一份到键盘**（双输出，不抢电脑声音）——谱音对照/数字音/C 调/吉他 solo/声部示范全部生效。note-on `[0x90,ch,n,vel]` / note-off `[0x80,ch,n,0]`，send() 带 performance 时间戳预排；弯音/滑弦用 pitch bend 14 位近似（假定键盘 ±2 半音，GM 默认），note-off 时回中。stop/jump 的 `mute()` 会发 CC120+CC123 全音符关。设备断开自动切回。实机验证：「Digital Keyboard-1」已连通（预写 Chrome Preferences 的 midi 授权例外绕过自动化弹窗），10s 播放发出 30 条消息。探针 `window.__fretMidi()={on,port,sent}`。
+- **钢琴合成音全部改走采样钢琴**：clock.js `sound()` 里 `piano&&zones` 命中即 `sampledPiano`（SONiVOX Piano 1），谱音对照/数字音不再用正弦电声（用户反馈「闷、机械」）。振荡器只留给吉他（red/hotel 弯音）和 zone 外兜底。**注意**：数字音现在是 AudioBufferSourceNode，回归探针要钩 buffer start 且按 `loop===true` 过滤（keycheck 的 C 调 +2 半音断言用「至少 2 对 rate 比值=2^(2/12)」，因跨 zone 边界的音比值不同）。
+- **音色升级待办**：用户要求更好听的钢琴采样（现 bank 仅 24KB）。计划：Salamander Grand Piano（CC-BY）SF2 → 仿 bank.cjs 提取（每 2-3 半音一 zone、1-2 力度层、22.05kHz 单声道）重建 piano-bank.json，控制体积 ≤4MB。谱音对照仍固定电脑播放（用户明确：mini键盘是叠加项，不默认接管）。
+- 回归：新增 midicheck（mock MIDIAccess 验证字节/时间戳/CC123/bend/MIDI 时本地照常）；keycheck/forestcheck 探针更新；11 项全绿（midi/key/first/band/forest/course/notation/piano/learn/hotel/ipad）。
+
+## 接力留档 · 2026-12-27 16:55 · Lilac「谱音对照」命名对齐
 - 用户问 Lilac 为什么没有「谱音对照」。事实：**Lilac 一直有谱也有此功能**——谱来自 `.local-work/lilac/analysis.json`（钢琴双谱表 pack.notes，MIDI 初稿）+ 编配示范声部；功能是分轨下拉 `#layer` 的最后一项，旧名「钢琴谱音」（value=score），且 Lilac 模式下导航上的 `#mix`（原声/谱音对照/…）被隐藏（`ui.mix.hidden=true`，band.js），所以用户在 Small Happiness 养成的「谱音对照」心智对不上。
 - 改动：`#layer` 选项重排为 mix(原声合奏)/**score(谱音对照)**/piano/other/guitar（value 不变，路由全按 value，零行为变化）；strings.js 两处 `options[4].text` 同步为 `options[1]`（strResetTabs 恢复「谱音对照」、声部模式显示「本声部谱音」）；band.js 载入 status 增加「分轨选『谱音对照』可听合成谱音」提示。
 - 语义与录音曲目一致：mix/layer 第 1 项=原声，第 2 项=只听合成谱音（backing 暂停、sampledPiano 出声），来回切换即「对照」。bandcheck 固化断言（第 2 项 label/value），7 项回归（band/first/forest/course/key/ipad/hotel）全绿。

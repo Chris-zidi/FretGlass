@@ -45,7 +45,9 @@ function sound(ns,at){
   if(piano&&heardHand!==null&&n.h!==heardHand)continue
   const until=origin+(Math.min(n.up??n.e,B||end)-offset)/rate
   if(until<=start||until<=ctx.currentTime)continue
-  if(piano&&(heardHand!==null||ui.solo.selectedIndex||!recording)){
+  if(midiActive())midiNote(n,start,until) // mini键盘：叠加发到键盘，电脑音源照常
+  // 钢琴类合成音统一走采样钢琴（SONiVOX Piano 1）：谱音对照/数字音/声部示范不再用正弦电声。
+  if(piano&&zones.some(z=>n.m>=z.min&&n.m<=z.max)){
    sampledPiano(n,start,until);continue
   }
   let o=ctx.createOscillator(),g=ctx.createGain()
