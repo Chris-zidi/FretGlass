@@ -138,3 +138,6 @@ keycheck 兼容按需音频服务：C 调切回原调保持 29.411 秒和 0.5 �
 
 ## 2026-12-27 18:20 · mini键盘（MIDI 输出叠加）+ 钢琴合成音走采样
 - 用户要 MIDI 键盘音色 + 好听采样。mini键盘按钮（导航栏）：Web MIDI 输出，双输出叠加（电脑采样照常），实机连通 Digital Keyboard-1。钢琴合成音统一走 sampledPiano，振荡器只留吉他弯音。midicheck 新增，探针改钩 buffer+loop 过滤，11 项回归全绿。待办：Salamander 采样升级。
+
+## 2026-12-27 18:40 · Salamander 钢琴采样音色
+- 钢琴合成音换 Salamander Grand Piano（CC-BY，Tone.js 音频库 30 采样 mp3），piano-pro-bank.json 2.56MB 懒加载+decodeAudioData 逐 zone 解码，SONiVOX 兜底；pro 分支恒定 gain+自然衰减。server 白名单+procheck 新增。12 项回归全绿。

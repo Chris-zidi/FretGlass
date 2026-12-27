@@ -1,4 +1,12 @@
-## 当前接力 · 2026-12-27 18:20 · mini键盘（MIDI 输出）+ 钢琴合成音走采样（本节最新）
+## 当前接力 · 2026-12-27 18:40 · Salamander 钢琴采样音色（本节最新）
+- **采样升级完成**：用户要求「不要机械电声、找好采样」。新音源 **Salamander Grand Piano**（Alexander Holm，CC-BY，Tone.js 官方音频库的 48kHz 转档），30 个采样每小三度一音（A0–C8），原始 mp3 共 2MB。生成 `piano-pro-bank.json`（2.56MB，项目根，已入库；采样 CC-BY 非版权录音，来源 Tone.js/audio repo）。
+- **懒加载**：sampler.js 后台 `fetch('piano-pro-bank.json')` → 每个 zone 在**首次播放到该音区时** `ctx.decodeAudioData`（注意：decode 会重采样到 AudioContext 采样率，探针别用 sampleRate 区分，用 `buffer._pro` 标记），解码完成自动切换；解码期间与 fetch 失败时用 SONiVOX 兜底。`window.__pianoPro()={zones,decoded}` 探针。
+- **播放包络**：Salamander 采样自带自然衰减与制音尾音，pro 分支不再叠加 SONiVOX 的指数衰减，改恒定 gain（.42×vel）+ 音符结束 0.12s 淡出；stopAt 上限为采样实际长度。
+- **谱音对照归属（用户明确）**：谱音对照/数字音固定在电脑播（采样），mini键盘是叠加项不默认接管。
+- server.cjs 白名单加 `piano-pro-bank.json`。新增 procheck 回归（fetch→播放触发解码→hook AudioBufferSourceNode 断言 `buffer._pro` 命中≥3；实测 10/12 命中、2 个为解码瞬间兜底）。keycheck 的 C 调 +2 半音断言改「重试 3 轮取最优、400ms 捕获窗、≥1 对 rate 比值=2^(2/12)」。
+- 回归 12 项全绿（pro/midi/key/first/band/forest/course/notation/piano/learn/hotel/ipad）。
+
+## 接力留档 · 2026-12-27 18:20 · mini键盘（MIDI 输出）+ 钢琴合成音走采样
 - **mini键盘**：导航栏新按钮（`#midiOut`，在 mix 下拉右侧）。点击请求 Web MIDI（`navigator.requestMIDIAccess({sysex:false})`），自动挑键盘类输出端口（KB_RE 避开 Steinberg/UR22C 等声卡），打开后**合成谱音在电脑音源照常播放的同时叠加发一份到键盘**（双输出，不抢电脑声音）——谱音对照/数字音/C 调/吉他 solo/声部示范全部生效。note-on `[0x90,ch,n,vel]` / note-off `[0x80,ch,n,0]`，send() 带 performance 时间戳预排；弯音/滑弦用 pitch bend 14 位近似（假定键盘 ±2 半音，GM 默认），note-off 时回中。stop/jump 的 `mute()` 会发 CC120+CC123 全音符关。设备断开自动切回。实机验证：「Digital Keyboard-1」已连通（预写 Chrome Preferences 的 midi 授权例外绕过自动化弹窗），10s 播放发出 30 条消息。探针 `window.__fretMidi()={on,port,sent}`。
 - **钢琴合成音全部改走采样钢琴**：clock.js `sound()` 里 `piano&&zones` 命中即 `sampledPiano`（SONiVOX Piano 1），谱音对照/数字音不再用正弦电声（用户反馈「闷、机械」）。振荡器只留给吉他（red/hotel 弯音）和 zone 外兜底。**注意**：数字音现在是 AudioBufferSourceNode，回归探针要钩 buffer start 且按 `loop===true` 过滤（keycheck 的 C 调 +2 半音断言用「至少 2 对 rate 比值=2^(2/12)」，因跨 zone 边界的音比值不同）。
 - **音色升级待办**：用户要求更好听的钢琴采样（现 bank 仅 24KB）。计划：Salamander Grand Piano（CC-BY）SF2 → 仿 bank.cjs 提取（每 2-3 半音一 zone、1-2 力度层、22.05kHz 单声道）重建 piano-bank.json，控制体积 ≤4MB。谱音对照仍固定电脑播放（用户明确：mini键盘是叠加项，不默认接管）。
