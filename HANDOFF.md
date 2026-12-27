@@ -1,3 +1,10 @@
+## 当前接力 · 2026-12-27 15:45 · Hotel California 尾奏 solo 上线（本节最新）
+- 新曲入口：`#hotelSolo` 按钮 / `?song=hotel`。数据 `hotel-lead.json`（193 行上层声部、33 组和弦条、17 条推弦曲线、1=B），音频 `hotel.mp3`（原声片段 258.8 s 起 108.2 s）与 `hotel-lead.mp3`（htdemucs_6s 吉他分轨同窗），均已加入 server.cjs 白名单并重启生效。
+- 数据来源：用户提供的 B 站【杜比全景声】版（BV1yaSTzMExq，391.5 s / 200 kbps）→ 6 源分轨 → 人声轨定位尾奏（人声 258.97 s 止）→ 吉他轨 CQT 谐波显著度逐帧分段转谱（脚本 `.local-work/hotel/solo4.py` + `build_lead.py`，原始轨迹 raw4.json）。速度 73.83 bpm（bar 3.251 s），和弦网格 Bm@286.0 起循环 26.01 s，与经典 Bm–F#–A–E–G–D–Em–F# 吻合。
+- **已知限制（对比 Red Swan 差距）**：尾奏是双吉他，目前只取显著度上层的单声部；音高轨迹自动识别推弦/揉弦，未经逐音人工复核（Red Swan 是 4 轮人工校订的 v4）；个别音级分布有 F/A#/G# 疑似邻音误检，待听辨修订。修订流程可仿 Red Swan：改 `hotel-lead.json` rows 后 `node build.cjs` 即生效（校订 UI 的 timing/adjust 面板当前对 hotel 隐藏）。
+- 接线方式：solo.js 新增 `hotel` 标志、`soloOffset`（时间轴原曲时间映射）与 `openHotel()`；score.js 的 ui.info/句/时间轴、study.js 的 retime 守卫/chooseBoardKey(=11)/放大像素、motifs.js 的偏移均已泛化。Red Swan 行为未动，hotelcheck + 全部 8 项旧回归通过。
+- 回归基线新增 `hotelcheck.cjs`。
+
 ## 当前接力 · 2026-12-27 15:20 · 从 2b7cc0e 继续
 分支 wip/red-swan-movable-do，服务 http://127.0.0.1:48631/。回归基线：forestcheck / firstcheck / bandcheck / coursecheck / keycheck / notationcheck / pianocheck / learncheck 全绿。
 1. **[已完成 15:15]　森林小屋 25/47/62 小节逐音复核**。证据表 `.local-work/forest-audit.csv` + 探针 `.local-work/forest-probe2.py`/`probe3.py`（piano 干声与 backing 分轨 CQT 显著度）。结论与改动（全部改在 `forest_score.py` 编配表，未手改 JSON，`forest.json` 由脚本重建，分轨 `forest_audio.py --hands` 全量重建）：

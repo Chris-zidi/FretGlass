@@ -17,7 +17,7 @@ const playedPitch=n=>n.m+(n.harmonic?0:Math.round(pitchAt(n,t)))
 function chooseBoardKey(){
  const part=parts[+track.value]||parts[0]
  estimatedKey=false
- if(red)return lead.tonic
+ if(red||hotel)return red?lead.tonic:11
  if(Number.isInteger(part.fifths))return (part.fifths*7+60)%12
  const key=part.writtenKey
  if(key){
@@ -34,6 +34,7 @@ function chooseBoardKey(){
  return strength.indexOf(Math.max(...strength))
 }
 function retime(){
+ if(hotel)return   // hotel rows are prebuilt with bends; the version switcher is Red Swan only
  const v=ui.version.selectedIndex
  if(v===0){
   // Calibrations belong to this revision alone. Preserve written rests.
@@ -140,7 +141,7 @@ function contextAt(notes,j){
 }
 let old='',pixels=215
 function resetStudy(){
- pixels=red?440:215
+ pixels=red||hotel?440:215
  scanMotifs()
  old=''
  ui.study.hidden=piano;ui.timing.hidden=!red||piano

@@ -12,6 +12,9 @@ function musicAudio(src){
 }
 let backing=musicAudio('red-swan.mp3')
 let red=false
+let hotel=false
+let soloOffset=0   // solo songs: player t=0 maps to this second in the source recording
+import hotelLeadData from './hotel-lead.json'
 let recording=false
 let recordingSong='small'   // 'small' (Small Happiness) or 'first' (First Love 弹唱); recording path for hands/audio
 let heardHand=null,priorMix=0
@@ -80,7 +83,7 @@ function routeHands(){
  else if(ensemble&&ui.layer.value!=='score')backing=musicAudio(bandFile(ui.layer.value+'.mp3'))
  else if(h!==null)ui.handSource.textContent='无原录音 · 钢琴采样'
 }
-const original=()=>handTrack|| (ensemble?ensembleAudio():red?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&(ui.mix.selectedIndex===0||isForest()&&ui.mix.selectedIndex===2))
+const original=()=>handTrack|| (ensemble?ensembleAudio():(red||hotel)?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&(ui.mix.selectedIndex===0||isForest()&&ui.mix.selectedIndex===2))
 function selectAudio(isPiano,song='small'){
  setListening(null)
  recording=isPiano;recordingSong=song;keyModules=[];shiftUpTritone=isPiano&&song==='first'
@@ -89,7 +92,7 @@ function selectAudio(isPiano,song='small'){
  ui.mix.selectedIndex=0
  ui.mix.options[2].hidden=isPiano&&!isForest()
  ui.mix.options[2].text=isForest()?'去人声伴奏':'吉他分轨'
- backing=isPiano?pianoRecording():musicAudio('red-swan.mp3')
+ backing=isPiano?pianoRecording():musicAudio(hotel?'hotel.mp3':'red-swan.mp3')
 }
 // Seconds in the supplied mix. Pitches approximate bends by their target.
 const phrases=[
@@ -101,7 +104,7 @@ const phrases=[
 ]
 function openRed(){
  leaveCourse()
- stop();red=true;selectAudio(false)
+ stop();red=true;hotel=false;soloOffset=156;selectAudio(false)
  const notes=phrases.flatMap((rows,i)=>rows.map(([sec,m])=>{
   const s=m>=79?1:m>=74?2:3
   return {m,t:sec-156,s,f:m-[0,64,59,55][s],bar:i+1}
@@ -114,7 +117,18 @@ function openRed(){
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.red.onclick=openRed
-ui.mix.onchange=()=>{backing.pause();if(red)backing=musicAudio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');else if(isForest())backing=pianoRecording();jump(t)}
+function openHotel(){
+ leaveCourse()
+ stop();hotel=true;red=false;soloOffset=258.8;selectAudio(false)
+ const rows=hotelLeadData.rows.map((r,i)=>({...r,e:Math.min(r.e,hotelLeadData.rows[i+1]?.t??r.e)}))
+ parts=[{notes:rows,name:'主音吉他',markers:hotelLeadData.chords.map(c=>({...c,caption:'第 '+Math.round((c.at/26.008*8)+1)+' 组'}))}]
+ track.replaceChildren(new Option('上层声部','0'))
+ ui.mix.hidden=false;ui.song.textContent='Hotel California · Eagles（尾奏 solo）'
+ ui.status.textContent='04:19 – 06:07　首调 1 = B · 双吉他取上层声部 · 推弦揉弦为建议'
+ mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
+}
+ui.hotelSolo.onclick=openHotel
+ui.mix.onchange=()=>{backing.pause();if(red)backing=musicAudio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');else if(hotel)backing=musicAudio(ui.mix.selectedIndex===2?'hotel-lead.mp3':'hotel.mp3');else if(isForest())backing=pianoRecording();jump(t)}
 function syncAudio(){
  if(!original())return
  backing.playbackRate=+ui.speed.value
@@ -142,3 +156,4 @@ function syncAudio(){
  })
 }
 window.__fretAudio=()=>({graph:!!backing.bus,rate:backing.playbackRate,pitch:!!backing.preservesPitch,src:(backing.currentSrc||backing.src||'').split('/').slice(-3).join('/')})
+window.__fretHotel=()=>({hotel,rows:hotel?parts[0].notes.length:null,end,bends:hotel?parts[0].notes.filter(n=>n.bend).length:null})

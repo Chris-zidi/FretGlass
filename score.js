@@ -116,7 +116,7 @@ function setup(){
   }
   frames.sort((a,b)=>a.at-b.at)
  }
- end=red?(ui.version.selectedIndex?29:lead.duration):ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
+ end=red?(ui.version.selectedIndex?29:lead.duration):hotel?hotelLeadData.duration:ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
  if(isForest())end=forestEnd
  if(recording&&recordingSong==='first')end=Math.max(end,FIRST_DURATION)
  seek.max=end
@@ -149,7 +149,7 @@ function lesson(f){
  if(dyadNotes.length){ui.notes.textContent+='　｜　'+dyadNotes.join(' · ');help='双音音程：'+dyadNotes.join('、')+'。'+help}
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0]?.h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
  }
- ui.info.textContent=red&&!piano?['听 1 下行到 7，向琴头移动一品。','从 2 到 3 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 1 回到 7，再上行到 2。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
+ ui.info.textContent=hotel&&!piano?'听上层声部主旋律 · 弦品推弦揉弦为建议 · 用吉他分轨对照原声逐句听辨':red&&!piano?['听 1 下行到 7，向琴头移动一品。','从 2 到 3 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 1 回到 7，再上行到 2。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
  if(red&&f.hit.some(n=>n.review))ui.info.textContent="听辨候选 · 请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
 }
 function mute(){for(let o of voices)o.stop();voices=[]}
@@ -174,11 +174,11 @@ function update(force=false){
  if(i!==index||force){
  strip.children[index]?.classList.remove('active');index=i
  let el=strip.children[i];el?.classList.add('active');if(piano&&el)strip.scrollLeft=el.offsetLeft-strip.offsetLeft-strip.clientWidth/2+el.clientWidth/2
- ui.pos.textContent='第 '+f.bar+(red?' 句　':' 小节　')+(i+1)+' / '+frames.length
+ ui.pos.textContent='第 '+f.bar+((red||hotel)?' 句　':' 小节　')+(i+1)+' / '+frames.length
  
  }
  if(current!==key||force){if(piano)pose(ns);lesson({...f,ns});current=key}
- if(piano){pianoScore();if(isForest())forestSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(red?Math.floor((156+t)/60)+':'+String(Math.floor((156+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ if(piano){pianoScore();if(isForest())forestSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(soloOffset?Math.floor((soloOffset+t)/60)+':'+String(Math.floor((soloOffset+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
@@ -348,6 +348,7 @@ window.__fretFirst=()=>({first:!!recording&&recordingSong==='first',inC,key:pcLa
  videoChords:barOrder.filter(b=>b.source==='视频和弦').length,lyricCount:firstLyrics.length,lyric:ui.lyricBar.hidden?null:ui.lyricJp.textContent+' / '+ui.lyricCn.textContent,
  firstBars:barOrder.slice(0,3).map(b=>b.name+' '+b.degree),lastBars:barOrder.slice(-2).map(b=>b.name+' '+b.degree)})
 if(entrySong==='red')openRed()
+else if(entrySong==='hotel')openHotel()
 else if(entrySong==='forest')ui.forestSong.click()
 else if(entrySong==='first')ui.firstSong.click()
 else{

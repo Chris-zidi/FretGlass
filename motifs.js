@@ -61,7 +61,7 @@ function scanMotifs(){
  if(motifs.length)motifList.append('谱面分析 · 0.5×')
  for(const m of motifs){
   const btn=document.createElement('button')
-  const sec=m.start+(red?156:0)
+  const sec=m.start+(soloOffset||0)
   btn.textContent=Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0')+' '+m.title
   btn.onclick=()=>{
    resetLoop();A=m.start;B=m.finish
