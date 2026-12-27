@@ -1,5 +1,5 @@
 ## 2026-12-27 · 接力第一屏
-在 Windows PowerShell 执行前 3 行。先看磁盘和当前服务，别覆盖别人的未提交修改。
+在 Windows PowerShell 执行下列 4 行。先看磁盘和当前服务，别覆盖别人的未提交修改。
 
 ~~~powershell
 Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
@@ -8,9 +8,17 @@ git log -3 --oneline
 node handoff.cjs
 ~~~
 
-分支 wip/red-swan-movable-do，基线 4075fb2 → 24b4e45 → 森林小屋。固定入口 http://127.0.0.1:48631/ 。离线才运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。修改播放器源文件后执行 node build.cjs，服务 /player.js 返回 player.portable.js。只改 JS/CSS 刷新即生效。server.cjs 音频白名单变更才需重启原计划任务，先确认工作目录与进程。保持同一端口与 iPad 入口。
+分支 wip/red-swan-movable-do，基线 4075fb2 → 24b4e45 → a5d070f（森林小屋，已核对公开远端）。固定入口 http://127.0.0.1:48631/ 。离线才运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。修改播放器源文件后执行 node build.cjs，服务 /player.js 返回 player.portable.js。只改 JS/CSS 刷新即生效。server.cjs 音频白名单变更才需重启原计划任务，先确认工作目录与进程。保持同一端口与 iPad 入口。
 
-**14:47 检查点**　已重启并逐字节比对播放器、页面、样式，森林小屋 20 个音轨均返回 206，真实浏览器三首曲子已过。ipadcheck、golden --brief、learncheck、guitarcheck 均通过。下一步跑 node handoff.cjs --test。该命令实时写入 .local-work/handoff-checks.json。再运行 node handoff.cjs 可查看同版 59 个文件的检查进度。若失败，单跑失败项，记录错误。不要重新下载、转写或刷新基准。
+**已验证 · 14:48**　已重启并逐字节比对播放器、页面、样式，森林小屋 20 个音轨均返回 206，真实浏览器三首曲子已过。ipadcheck、golden --brief、learncheck、guitarcheck 均通过。node handoff.cjs --test 已通过 5/5，逐项记录在 .local-work/handoff-checks.json。node handoff.cjs 只读入口、59 个文件和上次测试状态。若 current 非空且上次进程已不在，先执行 node 对应名字.cjs，再进行整套验证。不要重新下载、转写或刷新基准。
+
+### 接力时可以整段复制
+> 进入 D:\项目库\1. Tool\FretGlass，先读 HANDOFF.md 第一屏和 PROGRESS.md 顶部，执行 node handoff.cjs，确认当前分支、运行网页和磁盘一致。只改本次需求。先写明可观察的预期，再检查实际发声音源、亮键及时间。改 JS 后 node build.cjs，单跑下表对应的测试，通过后再用 node handoff.cjs --test。每个阶段立即把文件、已通过命令、没验的部分和下一步写回第一屏，界面改动同步 DESIGN-SYSTEM.md。禁止修改既有端口、上传音频或用重置清除未提交代码。
+
+### 如果只剩十分钟
+1. 三首均可用，不用重做。若没有更新的用户指令，优先在 ?song=forest 选择「对比段」，0.5× 复听第 25 小节 53.515 秒左手接 A♭3 与 D4，第 47 小节 101.045 秒左手接 C4。第 62 小节 131.668 秒保留自低向高的滚奏，先记录问题，别按均匀拍子覆盖尾奏。
+2. 无声音先查实际音轨返回 206、非静音波形和播放器音源，相邻键没亮再查谱的时间与分手。按钮文案和进度条不会证明音源正确。网页代码与磁盘不一致先核服务工作目录、构建和响应，勿新开端口。
+3. 提交前确认 git diff --cached --name-only，公开仓库只收项目代码、谱面、项目文档和不含音频的便携包。新提交只推当前分支，核对远端提交号。
 
 | 打开 | 先跑 | 通过信号与改动位置 |
 |---|---|---|
@@ -20,7 +28,7 @@ node handoff.cjs
 | [?song=forest](http://127.0.0.1:48631/?song=forest) | node forestcheck.cjs | 68 节 10 段，D♭ 五个降号、C 降 1 半音，第 5–12 节循环 9.264–26.424 秒，四种主音轨和两手实际波形。forest.js 负责曲目与教学，piano.js 排版，solo.js / tonality.js 路由。 |
 
 **重建只在必要时做**　项目根目录使用 `$py='.\.local-work\audio\Scripts\python.exe'`。工作素材只在本机，GitHub 无原音频与模型。缺少 .local-work 时先找原机器备份，不能用静音文件冒充通过。
-- 森林小屋 · BV1rm421W7jp 的原混音 mix.wav 和去人声 backing.wav 在 .local-work/forest，44.1kHz 双声道，153.173 秒，首音 0.690。运行 `& $py forest_grid.py` → `& $py forest_score.py` → `& $py forest_audio.py` → node build.cjs。只改分手可用 `& $py forest_audio.py --reassign`。forest-map.json 为小节/章节，forest.json 为 1093 个键，104 个 adapted 标明伴奏编配。第 25、47 节中声部左手接，第 62 节保留滚奏。
+- 森林小屋 · BV1rm421W7jp 的原混音 mix.wav 和去人声 backing.wav 在 .local-work/forest，44.1kHz 双声道，153.173 秒，首音 0.690。运行 `& $py forest_grid.py` → `& $py forest_score.py` → `& $py forest_audio.py` → node build.cjs。只改分手可用 `& $py forest_audio.py --reassign`。若缓存目录不同可加 --practice 指向同一钢琴分轨生成的 practice.json。forest-map.json 为小节/章节，forest.json 为 1093 个键，104 个 adapted 标明伴奏编配。第 25、47 节中声部左手接，第 62 节保留滚奏。
 - First Love · 分手改后执行 `& $py split_hands.py .local-work/first/piano.mp3 first.json .local-work/hands/first 6 --mods "0:6,195.177:5"`，再在同一命令后加 --clean。若音高也改需复核高低分轨。Lilac 重新整理提取结果用 `& $py layer_assets.py`，两个输入为 .local-work/lilac 里的 string-notes.json 与 guitar-notes.json。
 - **接力纪律**　每完成一步、变更路线或长任务开始前，立即更新本节、PROGRESS.md 和相应的 DESIGN-SYSTEM.md，写清哪里没验、可复制的下一条命令和通过条件。不要提交 .local-work、录音、缓存、账号、player.js、player.web.js。保留 player.portable.js。下方历史若有冲突以本节和实际测试为准。
 

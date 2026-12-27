@@ -1,6 +1,7 @@
-## 2026-12-27 · 14:47 检查点
+## 2026-12-27 · 14:48 验收记录
 - 已完成 · 24b4e45 修正 Lilac 67 音和分轨切换、First Love 第 72 小节 B3。森林小屋音频白名单、转调、单手、练习提示已接通，原任务重启。全部 20 路范围请求正常，node forestcheck.cjs、bandcheck.cjs、firstcheck.cjs 已实际通过。
-- 进行中 · node handoff.cjs --test 顺序复验。已单跑通过平板模拟、golden、固定指板、教学、首调、转调、钢琴与 MIDI 模拟。
+- 已验证 · a5d070f 已核公开远端。node handoff.cjs --test 通过 5/5。另有 golden、教学、首调、转调、钢琴与 MIDI 模拟检查，Small Happiness 的 near/cross 均为 0。检查点只写本机，不入库。
+- 进行中 · 当前无未完成构建或音频任务，下次按 HANDOFF.md 先核入口，再复听第 25、47、62 小节。
 - 待验证 · 真机 iPad、原演奏逐音对照。候选和编配不作原谱承诺。
 - 不做 · 不改端口、不重置 Small Happiness 基准，不上传录音与模型。
 
