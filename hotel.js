@@ -16,6 +16,13 @@ function hotelNotes(){
    return {...r}
   })
  rows.push(
+  // Opening pickup (peaks.py .30/.42/.48/.54/.66/.102 frames): the recording
+  // ascends on the 2nd string 2-7-10-12 before the notated 15th-fret D5.
+  // 0.15-0.30s is slide scrape left un-notated.
+  {t:0.30,e:0.50,s:2,f:2,m:61,kind:'上滑',slide:[[0,0],[0.8,3],[1,5]],review:true},
+  {t:0.50,e:0.62,s:2,f:7,m:66,review:true},
+  {t:0.62,e:1.02,s:2,f:10,m:69,review:true},
+  {t:1.02,e:1.265,s:2,f:12,m:71,kind:'上滑',slide:[[0,0],[0.6,0],[1,3]],review:true},
   {t:30.302,e:31.86,s:3,f:9,m:64,kind:'全音推弦',bend:[
    [0,0],[.031,0],[.117,1],[.204,1.9],[.288,2.3],[.377,2.1],
    [.461,1.5],[.551,2.6],[.634,2.6],[.724,1.9],[.897,2.1],[1,2]]},
@@ -38,6 +45,7 @@ function hotelNotes(){
  return rows.concat(hotelReview.duet)
 }
 
+window.__hotelOpen=()=>hotelNotes().filter(r=>r.t<1.4).map(r=>[r.m,r.s,r.f,r.t,r.e,r.kind||''])
 let hotelVoice=-1
 function hotelAudible(n){return !hotel||hotelVoice<0||n.voice==null||hotelVoice===n.voice}
 const hotelSections=[0,8,16,24]
