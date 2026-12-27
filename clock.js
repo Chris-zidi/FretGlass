@@ -42,10 +42,10 @@ function audible(){
 function sound(ns,at){
  const start=origin+(at-offset)/rate
  for(const n of ns){
-  if(piano&&heardHand!==null&&n.h!==heardHand)continue
+  if(!hotelAudible(n)||piano&&heardHand!==null&&n.h!==heardHand)continue
   const until=origin+(Math.min(n.up??n.e,B||end)-offset)/rate
   if(until<=start||until<=ctx.currentTime)continue
-  if(midiActive())midiNote(n,start,until) // mini键盘：叠加发到键盘，电脑音源照常
+  if(midiActive())midiNote(n,start,until,at) // mini键盘：叠加发到键盘，电脑音源照常
   // 钢琴类合成音统一走采样钢琴（SONiVOX Piano 1）：谱音对照/数字音/声部示范不再用正弦电声。
   if(piano&&zones.some(z=>n.m>=z.min&&n.m<=z.max)){
    sampledPiano(n,start,until);continue
@@ -66,7 +66,7 @@ function sound(ns,at){
    g.gain.exponentialRampToValueAtTime(.028,start+(until-start)*.62)
    g.gain.exponentialRampToValueAtTime(.0001,until)
   }else if((red||hotel)&&!piano&&until-start>.018){
-   g.gain.exponentialRampToValueAtTime(.042,until-.015)
+   g.gain.exponentialRampToValueAtTime(hotel ? .042*(n.vel??80)/80 : .042,until-.015)
    g.gain.exponentialRampToValueAtTime(.0001,until)
   }else{
    // Number tones sustain for their written length, then release quickly — no mid-note die-out.
@@ -74,7 +74,12 @@ function sound(ns,at){
    g.gain.setValueAtTime(vol,Math.max(start+.003,until-Math.min(.09,(until-start)*.3)))
    g.gain.linearRampToValueAtTime(.0001,until)
   }
-  o.connect(g).connect(levelNode);o.start(start);o.stop(until);voices.push(o)
+  o.connect(g)
+  if(hotel&&hotelVoice<0&&n.voice!=null&&ctx.createStereoPanner){
+   const pan=ctx.createStereoPanner();pan.pan.value=n.voice ? .45 : -.45
+   g.connect(pan).connect(levelNode)
+  }else g.connect(levelNode)
+  o.start(start);o.stop(until);voices.push(o)
   o.onended=()=>voices=voices.filter(x=>x!==o)
  }
 }

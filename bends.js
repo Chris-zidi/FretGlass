@@ -31,7 +31,7 @@ function drawCurve(g,n,x,y){
   g.stroke()
   const up=n.bend.find(p=>p[1]>=Math.min(peak,2))
   const a=px(up[0]),b=py(up[1])
-  const vibrato=n.harmonic||n.kind?.startsWith('揉弦')
+  const vibrato=n.harmonic||n.kind?.includes('揉弦')
   if(!vibrato){
    g.beginPath();g.moveTo(a-6,b+4);g.lineTo(a,b);g.lineTo(a,b+7);g.stroke()
   }

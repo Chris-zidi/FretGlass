@@ -4,7 +4,7 @@ const {createHash}=require('node:crypto')
 process.chdir(__dirname)
 const site='http://127.0.0.1:48631/'
 const log='.local-work/handoff-checks.json'
-const checks=['bandcheck','firstcheck','forestcheck','ipadcheck','guitarcheck']
+const checks=['bandcheck','firstcheck','forestcheck','ipadcheck','guitarcheck','hotelcheck','midicheck','procheck']
 const git=(...args)=>spawnSync('git',args,{encoding:'utf8'}).stdout.trim()
 const bundles={'player.js':'player.portable.js','':'index.html','stage.css':'stage.css','touch.css':'touch.css'}
 const stems=['left','right','low','high'].flatMap(h=>['','-clean','-c','-clean-c'].map(s=>h+s+'.mp3'))
@@ -26,15 +26,16 @@ async function main(){
  console.log('入口与磁盘一致',site)
  const missing=[]
  let count=0
+ const media=['hotel.mp3','hotel-lead.mp3','piano-pro-bank.json']
  for(const [song,files] of Object.entries(local)){
-  for(const f of [...files.map(n=>song+'/'+n),...stems.map(n=>'hands/'+song+'/'+n)]){
-   const file='.local-work/'+f
+  media.push(...files.map(n=>'.local-work/'+song+'/'+n),...stems.map(n=>'.local-work/hands/'+song+'/'+n))
+ }
+ for(const file of media){
    const res=await fetch(site+file,{headers:{Range:'bytes=0-31'},signal:AbortSignal.timeout(5000)})
-   if(res.status!==206||(await res.arrayBuffer()).byteLength!==32){missing.push(f);continue}
+   if(res.status!==206||(await res.arrayBuffer()).byteLength!==32){missing.push(file);continue}
    const stat=fs.statSync(file)
-   digest.update(f+':'+stat.size+':'+stat.mtimeMs)
+   digest.update(file+':'+stat.size+':'+stat.mtimeMs)
    count++
-  }
  }
  if(missing.length)throw Error('音频或接口缺少 '+missing.join('、')+'。先检查 .local-work 和 server.cjs 白名单。')
  console.log(count+' 个音频与数据文件可读取，未在本步试听')
@@ -60,6 +61,6 @@ async function main(){
   if(r.status!==0)throw Error(name+' 未通过，请单独跑 node '+name+'.cjs')
   report.results[name]='OK';report.current='';save()
  }
- console.log('5/5 浏览器回归通过，记录在 '+path.resolve(log))
+ console.log(checks.length+'/'+checks.length+' 浏览器回归通过，记录在 '+path.resolve(log))
 }
 main().catch(e=>{console.error(e.message);if(e.cause)console.error(e.cause.message);process.exitCode=1})

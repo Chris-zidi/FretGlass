@@ -109,10 +109,11 @@ function showProgression(j){
   section.forEach(({at,name,caption},i)=>{
    const btn=document.createElement('button'),title=document.createElement('span')
    title.textContent=caption
+   if(hotel){title.dataset.bar=page+i+1;btn.setAttribute('aria-label',caption+' '+name)}
    btn.append(title,name)
    btn.disabled=chordPlan[page+i+1]?.at<=frames[0].at
    btn.title=btn.disabled?'前奏 · 起音前':name+' · 跳至 '+at.toFixed(2)+' 秒'
-   btn.onclick=()=>jump(Math.max(frames[0].at,at))
+   btn.onclick=()=>jump(hotel?at:Math.max(frames[0].at,at))
    ui.progression.append(btn)
   })
  }
@@ -130,7 +131,7 @@ function contextAt(notes,j){
  const pcs=[...new Set(notes.map(n=>n.m%12))]
  const fromModel=event?.btc&&event.name!=='—'
  const name=fromModel?event.name:event?.written||ui.chord.textContent.trim()
- const type=fromModel?'伴奏和弦 · BTC 推测':event?.written?'原谱标注':ui.source.textContent
+ const type=hotel?'伴奏和弦 · 推测':fromModel?'伴奏和弦 · BTC 推测':event?.written?'原谱标注':ui.source.textContent
  const m=/^([A-G])([#♯b♭]?)(maj7|m7|7|m|dim|sus2|sus4|aug|dim7|6|m6|9|m9)?$/.exec(name)
  if(m&&(pcs.length>=3||event?.written||fromModel)){
   const root=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+12+(['#','♯'].includes(m[2])?1:m[2]?-1:0))%12
@@ -141,7 +142,7 @@ function contextAt(notes,j){
 }
 let old='',pixels=215
 function resetStudy(){
- pixels=red||hotel?440:215
+ pixels=hotel?Math.max(174,Math.min(350,Math.round(innerWidth*.21))):red?440:215
  scanMotifs()
  old=''
  ui.study.hidden=piano;ui.timing.hidden=!red||piano
@@ -166,16 +167,19 @@ function drawTab(){
  }
  g.font='bold 15px "Microsoft YaHei",sans-serif';g.textAlign='center'
  for(let s=1;s<=strings;s++){g.fillStyle='#718392';g.fillRect(0,55+s*21,w,1)}
- for(let j=Math.floor(t-cursor/pixels);x(j)<w;j++){
+ if(hotel)drawHotelBars(g,x,w,h)
+ else for(let j=Math.floor(t-cursor/pixels);x(j)<w;j++){
   if(j<0)continue
   g.fillStyle='#304453';g.fillRect(x(j),21,1,h-21);g.fillStyle='#91a9bc';if(!red||!changes.some(([a])=>Math.abs(a-j)<.22))g.fillText(j+'s',x(j),16)
  }
  if(red)for(const [at,,name] of changes){g.fillStyle=shade;g.fillRect(x(at),19,2,h-19);g.fillText(name,x(at)+19,15)}
+ if(hotel){g.fillStyle='#ffcb701c';g.fillRect(cursor-11,0,22,h);g.fillStyle=gold;g.fillRect(cursor,0,1,h)}
  drawMotifs(g,x,w)
  for(let i=index;i>=0&&(i===index||x(frames[i].at)>-80);i--)draw(i)
  for(let i=index+1;i<frames.length&&x(frames[i].at)<w+20;i++)draw(i)
  function draw(i){
   for(let n of frames[i].hit){
+   if(!hotelAudible(n))continue
    let a=x(n.t),b=x(n.e),y=55+n.s*21
    if(n.bend?.length||n.slide?.length)drawCurve(g,n,x,y)
    if(n.review){g.fillStyle='#ffa68d';g.fillText('?',a,y-11)}
@@ -185,11 +189,11 @@ function drawTab(){
    const foot=h-13
    g.fillRect(a,foot-15,1.5,16);g.fillRect(a,foot,Math.max(2,b-a-5),3)
    g.fillStyle=sounding?gold:'#0a171b';g.fillRect(a-11,y-9,22,18)
-   g.fillStyle=sounding?'#111925':'#ecfaff';g.fillText(n.f,a,y+5)
+   g.fillStyle=sounding?'#111925':hotel&&n.voice===1?shade:'#ecfaff';g.fillText(n.f,a,y+5)
    if(n.harmonic){g.fillStyle=shade;g.fillText('◇ 8va 泛音',a+56,y+16)}
   }
  }
- g.fillStyle='#ffcb701c';g.fillRect(cursor-11,0,22,h);g.fillStyle=gold;g.fillRect(cursor,0,1,h)
+ if(!hotel){g.fillStyle='#ffcb701c';g.fillRect(cursor-11,0,22,h);g.fillStyle=gold;g.fillRect(cursor,0,1,h)}
  g.fillStyle='#0a171b';g.fillRect(0,0,63,h)
  g.font='bold 15px "Microsoft YaHei",sans-serif';g.fillStyle=shade
  for(let j=0;j<3;j++)g.fillText('TAB'[j],15,h/2-19+j*22)
@@ -207,10 +211,10 @@ function boxLabel(b){
 }
 function gripGuide(frame,c,tuning,notes){
  const put=(id,value)=>ui[id].textContent=value
- const next=frame.box.after,q=frames[next]
+ const next=frame.box.after,q=frames[next],landing=q?.hit.find(hotelAudible)
  put('prepare',q?'下一把位 · '+(q.home===frame.home?'同区准备':q.home>frame.home?'往琴身 →':'← 往琴头'):'换把提示')
  put('shiftCue',q?boxLabel(q.box):'保持当前把位')
- put('destination',q?'再过 '+(next-index)+' 组 · '+q.hit[0].s+' 弦 '+q.hit[0].f+' 品':'本段结束前无需换把')
+ put('destination',q?'再过 '+(next-index)+' 组 · '+landing.s+' 弦 '+landing.f+' 品':'本段结束前无需换把')
  const roles=['根音','小二度','大二度','小三音','大三音','四度','减五音','五音','增五音','六度','小七音','大七音']
  const label=n=>{
   const pc=playedPitch(n)%12
@@ -278,8 +282,8 @@ function gripGuide(frame,c,tuning,notes){
 function study(){
  if(piano||index<0)return
  drawTab()
- const f=frames[index],notes=f.ns.filter(n=>n.t<=t&&n.e>t)
- let j=f.changeIndex
+ const f=frames[index],notes=f.ns.filter(n=>n.t<=t&&n.e>t&&hotelAudible(n))
+ let j=hotel?hotelBar(t):f.changeIndex
  while(chordPlan[j+1]?.at<=t)j++
  const c=contextAt(notes,j)
  ui.neck.dataset.time=t
@@ -290,16 +294,18 @@ function study(){
  if(old===id)return
  old=id
  markMotif()
+ if(hotel)hotelPosition(j)
  ui.zone.textContent=boxLabel(f.box)
  ui.boardCounter.textContent=ui.pos.textContent
  ui.chordSource.textContent='首调 1 = '+flat[guitarKey]+(estimatedKey?'（推测）':'')+' · '+(red?'伴奏推测':c.type)
  ui.harmony.textContent=c.tones.map(boardDegree).join(' · ')
- const n=f.hit[0]
- ui.passage.textContent='当前演奏'+(n.review?' · 听辨候选':parts[+track.value]?.guitar?' · 弦品建议':'')
+ const n=f.hit.find(hotelAudible)||f.hit[0]
+ ui.passage.textContent=(hotel&&j>=24?['主奏 · 和声','主奏 · 谱音','和声 · 谱音'][hotelVoice+1]:'当前演奏')+(n.review?' · 听辨候选':parts[+track.value]?.guitar?' · 弦品建议':'')
  const place=n.s+' 弦 '+n.f+' 品'
  const effect=n.kind||(n.bend?.length?'推弦':'')
  const dest=n.slide?Math.round(n.f+n.slide.at(-1)[1]):null
  ui.detail.textContent=!notes.length?'休止 · 等待下一音':effect?place+(dest!==null?' → '+dest+' 品':'')+' · '+effect:notes.map(k=>k.s+' 弦 '+k.f+' 品').join(' / ')
+ if(hotel&&notes.length>1)ui.detail.textContent=notes.map(k=>k.s+' 弦 '+k.f+(k.slide?'→'+(k.f+k.slide.at(-1)[1]):'')+' 品').join(' / ')
  ui.detail.title=ui.detail.textContent
  ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&n.review?' · 待复核':'')
  const tip=n.harmonic?(c.root===5?'同一个 7，换到 F 和弦成了九音。若改唱 1 = F，它就是 2。':'7 是 E♭ 的大三音。可按 1 弦 15 品，在弦长中点轻触并拨弦，发出高八度泛音。'):
@@ -308,7 +314,7 @@ function study(){
   n.kind==='全音推放'?'保持 '+n.s+' 弦 '+n.f+' 品，推高两半音后回落，不重复拨弦。':
   n.kind==='全音推弦'?'保持原品，推到 '+boardDegree(n.m+2)+'，听准目标音。':
   dest!==null?'沿 '+n.s+' 弦从 '+n.f+' 品滑到 '+dest+' 品，中途不重复拨弦。':''
- ui.phraseTip.textContent=notes.length?tip||ui.info.textContent:'松弦，等下一次起音。'
+ ui.phraseTip.textContent=hotel?(j===9||j===17?hotelHint(j):tip||hotelHint(j)):notes.length?tip||ui.info.textContent:'松弦，等下一次起音。'
  Array.from(ui.progression.children).forEach((b,k)=>b.classList.toggle('on',k+planPage===j))
  gripGuide(f,c,tuningForBoard(),notes)
  const played=pcs.map(boardStep)

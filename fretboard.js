@@ -99,7 +99,8 @@ function mountBoard(width){
   // A dashed guide predicts a single landing. No slide or additional
   // attack is implied, and polyphonic destinations are left to TAB.
   const next=frames[index+1],ahead=next?.at-t
-  const hint=next?.hit.length===1&&ahead>0&&ahead<.36&&(!B||next.at<B)?next.hit[0]:null
+  const landing=hotel&&hotelVoice>=0?next?.hit.filter(hotelAudible):next?.hit
+  const hint=landing?.length===1&&ahead>0&&ahead<.36&&(!B||next.at<B)?landing[0]:null
   if(hint&&!notes.some(n=>n.s===hint.s&&n.f===hint.f)){
    const phase=Math.min(1,(.36-ahead)/Math.min(.16,next.at-f.at))
    preview.style.display=''

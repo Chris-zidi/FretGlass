@@ -84,7 +84,16 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
  <p class="learnHint">用 MIDI 键盘（或点按画面中的钢琴键）弹出目标音，按对才会自动进入下一步；弹错会提示但不扣进度。</p>
 </section>
 <section id=lesson><div id=bars></div>
-<div id=practice><button id=repeatOne>循环本小节</button><select id=barFrom aria-label="起始小节"></select> 至 <select id=barTo aria-label="结束小节"></select><button id=repeatRange>循环选段</button><button id="learnToggle" aria-pressed="false" title="MIDI 学习模式：按对琴键才进入下一步">学习模式</button><b id=rangeText aria-live=polite></b></div><div id=barTheory></div><div class=row><strong id=chord></strong><span id=source></span><span>青色为按弦点 · 钢琴橙左紫右 · 点击任一列跳转</span></div><div id=study>
+<div id=practice><button id=repeatOne>循环本小节</button><select id=barFrom aria-label="起始小节"></select> 至 <select id=barTo aria-label="结束小节"></select><button id=repeatRange>循环选段</button><button id="learnToggle" aria-pressed="false" title="MIDI 学习模式：按对琴键才进入下一步">学习模式</button><b id=rangeText aria-live=polite></b></div><div id=barTheory></div><div class=row><strong id=chord></strong><span id=source></span><span>青色为按弦点 · 钢琴橙左紫右 · 点击任一列跳转</span></div><div id="hotelTools" hidden>
+ <div id="hotelSections" role="group" aria-label="尾奏分段">
+  <button>起句 <small>01–08</small></button><button>回应 <small>09–16</small></button><button>对答 <small>17–24</small></button><button>双吉他 <small>25–33</small></button>
+ </div>
+ <div id="hotelActions"><button id="hotelHalf">0.5× 慢练</button><button id="hotelLoop">循环本小节</button></div>
+ <div id="hotelVoices" role="group" aria-label="第 25 小节起分声部练习">
+  <button id="hotelBoth" data-voice="-1">双声部</button><button id="hotelHigh" data-voice="0">只听主奏</button><button id="hotelLow" data-voice="1">只听和声</button>
+ </div>
+</div>
+<div id=study>
 <div id="grip">
  <div id="chordRead"><span id="chordSource"></span><div id="chordLine"><b id="voicing"></b><strong id=harmony></strong></div><div id=grade></div></div>
  <div id="gripMap"><span>参考指型</span><div id="diagram"></div></div>
@@ -93,7 +102,7 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
 </div>
 <div id=progression></div>
 <div id="boardLine"><strong id="zone"></strong><div id="phraseTip"></div><span id="boardCounter"></span></div>
-<div id=neck aria-label="动态吉他指板"></div><div id="neckKey"><span><i class="played"></i>正在弹 <b id="playedName"></b></span><span><i class="previewDot"></i>下一音</span><span id="rootKey"><i class="tonicDot"></i>和弦根音 <b id="rootName"></b></span><span><i class="ring"></i><span id="toneKind">和弦音</span> <b id="toneNames"></b></span><span id="scaleKey"><i class="mutedDot"></i>调内其他音</span><span><i class="farDot"></i><span id="farKind">把位外和弦音</span></span><span><i class="windowDot"></i>当前把位</span></div></div>
+<div id=neck aria-label="动态吉他指板"></div><div id="neckKey"><span id="hotelKey">TAB　<b>主奏</b> / <b>和声</b></span><span><i class="played"></i>正在弹 <b id="playedName"></b></span><span><i class="previewDot"></i>下一音</span><span id="rootKey"><i class="tonicDot"></i>和弦根音 <b id="rootName"></b></span><span><i class="ring"></i><span id="toneKind">和弦音</span> <b id="toneNames"></b></span><span id="scaleKey"><i class="mutedDot"></i>调内其他音</span><span><i class="farDot"></i><span id="farKind">把位外和弦音</span></span><span><i class="windowDot"></i>当前把位</span></div></div>
 <div id=roll><canvas id=timeline></canvas></div><section hidden id="motifs"><div id="motifList"></div><div id="motifHint"></div></section><div id=timing class=row><button id=runLoop>快段慢练</button><select id=version><option>原音复核版</option><option>上版 · 快段修订</option><option>原分轨版</option><option>旧版对照</option></select><span id=onset></span><div id=adjust></div><small>点击谱面跳转 · 亮线为当前时刻 · ? 表示听辨待复核</small></div><div id=strip></div><div id=info></div></section>
 <section id="appreciation" aria-label="全曲赏析"><button type="button" id="apprToggle" aria-expanded="false" aria-controls="apprBody"><i class="apprGrip" aria-hidden="true"></i><strong>全曲赏析 · 知识点</strong><em id="apprChev">上拉展开</em></button><div id="apprBody"><div id="apprHead"><h2>全曲赏析 · 知识点</h2><p id="apprLead"></p><div id="apprStats"></div></div><div id="apprCards"></div></div></section>
 <details><summary>演奏视频 · 可选</summary><p>导入自己的演奏视频，使用练习室的音频。若视频从整首歌开始，请把片段起点设为 156 秒。</p><input type=file id=take accept="video/*"> 片段起点（秒）<input id=cue type=number value=0 step=.01><button id=virtual>返回练习</button></details><details style="padding:14px"><summary style="cursor:pointer;color:#65edd6">音色对比　·　参考音频与 GE200 实录</summary>

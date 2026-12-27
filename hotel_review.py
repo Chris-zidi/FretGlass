@@ -57,7 +57,10 @@ def main():
         b=starts[bar] if bar<len(starts) else a+3.24
         p=patterns[i%8]
         times=[snap(y,sr,a+(b-a)*j/16) for j in range(8 if p[2] else 15)]
-        times[0]=max(a,times[0])
+        # Keep the downbeat seekable. A <=20 ms lead/lag is inside our
+        # attack window, so place the paired pickup on the shared bar line.
+        if times[0]<=a+.020:
+            times[0]=a
         for j,t in enumerate(times):
             slide=j==7 and p[2]
             end=times[j+1] if j+1<len(times) else b-(.38 if slide and bar != 32 else .04)

@@ -39,6 +39,9 @@ function parse(bytes,name){
 }
 function setup(){
  stop();piano=mode.selectedIndex===1
+ hotel=!!parts[0]?.isHotel&&!piano
+ soloOffset=hotel?258.8:red?156:0
+ hotelControls()
  if(!piano)leaveCourse()
  ui.forestTools.hidden=!(piano&&isForest());forestShown=''
  if(!piano||ui.solo.selectedIndex)setListening(null)
@@ -116,7 +119,7 @@ function setup(){
   }
   frames.sort((a,b)=>a.at-b.at)
  }
- end=red?(ui.version.selectedIndex?29:lead.duration):hotel?hotelLeadData.duration:ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
+ end=red?(ui.version.selectedIndex?29:lead.duration):hotel?hotelReview.duration:ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
  if(isForest())end=forestEnd
  if(recording&&recordingSong==='first')end=Math.max(end,FIRST_DURATION)
  seek.max=end
@@ -127,7 +130,7 @@ function setup(){
  ui.cameras.hidden=!piano
  ui.virtual.textContent=piano?'恢复钢琴':'仅看指板'
  if(!piano)planLeft();else analyzeBars()
- resetStudy();build();view=piano?0:1;camera();resetLoop();index=-1;jump(frames[0].at);renderAppreciation();learnOnSetup()
+ resetStudy();build();view=piano?0:1;camera();resetLoop();index=-1;jump(hotel?hotelStarts[0]:frames[0].at);renderAppreciation();learnOnSetup()
 }
 function identifyChord(pcs){
  let found
@@ -149,10 +152,10 @@ function lesson(f){
  if(dyadNotes.length){ui.notes.textContent+='　｜　'+dyadNotes.join(' · ');help='双音音程：'+dyadNotes.join('、')+'。'+help}
  help=(new Set(f.hit.map(n=>n.h)).size===2?'双手同时落键。':f.hit[0]?.h?'右手换音，注意左手的时值。':'左手换音，注意右手的时值。')+help
  }
- ui.info.textContent=hotel&&!piano?'听上层声部主旋律 · 弦品推弦揉弦为建议 · 用吉他分轨对照原声逐句听辨':red&&!piano?['听 1 下行到 7，向琴头移动一品。','从 2 到 3 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 1 回到 7，再上行到 2。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
+ ui.info.textContent=hotel&&!piano?hotelHint(hotelBar(t)):red&&!piano?['听 1 下行到 7，向琴头移动一品。','从 2 到 3 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 1 回到 7，再上行到 2。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
  if(red&&f.hit.some(n=>n.review))ui.info.textContent="听辨候选 · 请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
 }
-function mute(){for(let o of voices)o.stop();voices=[]}
+function mute(){for(let o of voices)o.stop();voices=[];midiAllOff()}
 let lyricShown=null
 function syncLyric(){
  const on=piano&&recording&&recordingSong==='first'
@@ -180,7 +183,10 @@ function update(force=false){
  if(current!==key||force){if(piano)pose(ns);lesson({...f,ns});current=key}
  if(piano){pianoScore();if(isForest())forestSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(soloOffset?Math.floor((soloOffset+t)/60)+':'+String(Math.floor((soloOffset+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
-function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute();t=Math.max(frames[0].at,at);if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
+function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute()
+ t=Math.max(hotel?hotelStarts[0]:frames[0].at,at)
+ if(hotel&&hotelVoice>=0&&t<hotelStarts[24]){hotelVoice=-1;paintHotelVoice()}
+ if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 play.onclick=()=>{
  if(learn.on)learnExit()
@@ -195,7 +201,7 @@ seek.oninput=()=>jump(+seek.value)
 const SEEK_STEP=3
 function seekBy(delta){
  if(!frames.length)return
- jump(Math.max(frames[0].at,Math.min(end,Math.max(0,t)+delta)))
+ jump(Math.max(hotel?hotelStarts[0]:frames[0].at,Math.min(end,Math.max(0,t)+delta)))
 }
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return

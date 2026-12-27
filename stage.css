@@ -342,6 +342,50 @@ body:not(.show){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 
 /* Guitar practice. The fretboard is the stage, except for user-supplied film. */
 body:not(.keys) #scene,body:not(.keys) #stage:has(#film[hidden]),body:not(.keys) #notes,.guitar #info{display:none!important}
+#hotelKey,body.show #hotelTools{display:none!important}
+body.hotel #hotelKey{display:inline!important}
+#hotelKey b:first-child{color:#ecfaff}
+#hotelKey b:last-child{color:#60e5cf}
+body.hotel #hotelSolo{border-color:#35746d;background:#173936;color:#71edd8}
+body.hotel #mix{width:108px}
+body.hotel #play{white-space:nowrap}
+body.hotel #time{font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ body.hotel header .row{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:3px;scrollbar-width:thin}
+ body.hotel header .row>*{flex:none;white-space:nowrap}
+ body.hotel #study #progression span{font-size:0}
+ body.hotel #study #progression span:before{content:attr(data-bar);font-size:12px}
+ body.hotel #phraseTip{white-space:normal;line-height:18px;min-height:36px}
+ body.hotel #study #grip #detail{font-size:11px}
+ body.hotel nav{padding-inline:5px;gap:4px}
+ body.hotel nav button{padding-inline:6px;font-size:14px}
+ body.hotel #play{min-width:70px}
+ body.hotel nav #time{font-size:12px}
+ body.hotel nav #midiOut{order:1}
+ body.hotel nav #level{width:32px}
+ body.hotel #mix{font-size:15px;width:100px}
+}
+#hotelTools:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #294246}
+#hotelTools>div{display:flex;align-items:center;gap:4px}
+#hotelVoices{margin-left:auto}
+#hotelTools button{font-size:13px;line-height:20px;white-space:nowrap;padding:5px 11px;color:#c0d6d5;background:#102327;border:1px solid transparent;border-radius:5px}
+#hotelTools button small{font:inherit;font-size:12px;opacity:.8;margin-left:3px}
+#hotelTools button:hover{border-color:#477371}
+#hotelTools [aria-pressed=true]{color:#71edd8;background:#173936;border-color:#35746d}
+#hotelTools #hotelHigh[aria-pressed=true]{color:#ffd375;background:#352f20;border-color:#957642}
+#hotelActions button{background:transparent;border-color:#305052}
+@media(max-width:970px){
+ #hotelTools:not([hidden]){gap:5px}
+ #hotelTools button{padding:6px 7px}
+ #hotelSections{flex:1 1 100%}
+ #hotelSections button{flex:1}
+}
+@media(max-width:550px){
+ #hotelSections button small{display:block;margin:0;line-height:15px}
+ #hotelTools button{font-size:12px;padding:6px 4px}
+ #hotelVoices{margin:0;flex:1 1 auto}
+ #hotelVoices button{flex:auto}
+}
 #lesson.guitar{background:#0a171b;padding:0 14px 10px;font-variant-numeric:tabular-nums}
 #study #grip{display:grid;grid-template-columns:1.1fr 1.2fr 1fr 1fr;gap:0;align-items:center;height:auto;padding:8px 0;margin:0;border:0;background:none}
 #grip>div{padding-inline:clamp(10px,2vw,30px);min-width:0}
