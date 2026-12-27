@@ -1,13 +1,13 @@
-## 2026-12-27 · 加州旅馆复核 · 当前接力
-- Windows PowerShell `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`，`node handoff.cjs`，http://127.0.0.1:48631/?song=hotel 。基线 7ffdbd0。接手时 score.js 有未提交的 midiAllOff()，必须保留。fdc7ec7 已处理上一轮森林小屋与肖邦开头，避免重复。上次 12 项测试不代表现版结果。
-- 证据 · 本地 hotel-lead.mp3 与 .local-work/hotel/given_(Guitar)_htdemucs_6s.wav 在 0、30、85 秒三个 5 秒窗互相关均落在 258.800 秒。不要用 source_ 另一演奏版。已听 0.55× 第 10、18、31 小节。v2 共 285 条，其中 38 对同步音第一音被 openHotel() 用紧邻一行截短，和弦指板也可能读成单音。第 18 小节 A♯4 比当前谱长。切回钢琴时 hotel 状态未清理。
-- 20:21 新证据 · .local-work/hotel/checkpulse.py 核对给定版本的鼓和低音，小节 10/18/31/32 的鼓峰约 30.22/56.18/98.35/101.58 秒，第 32 小节低音 F♯ 支持 F♯，勿沿用旧文档 Em。第 18 小节 56.2–59.2 左侧基频 70，82/89 为倍频，不应当作额外拨弦。
-- 数据检查点 · `.\.local-work\audio\Scripts\python.exe -B -X utf8 hotel_review.py` 从本地 hotel-lead.mp3 生成 hotel-review.json，预期 33 小节、107 对、108.2 秒。手校小节线，十六分网格附近 ±45 ms 找起音，25–33 为双声道参考的练习编配，不能当作独立原轨。保留 hotel-lead.json 285 条供比对。
-- 已接入 · hotel.js 和 solo.js 读 v2 前 24 小节并覆盖第 10、17–19 小节局部候选，切声部共用帧和时钟。node build.cjs 后 node handoff.cjs 对上 48631，node midicheck.cjs 和 node procheck.cjs 已过，MIDI 为模拟设备。大滑音按 ±2 半音范围分段近似。当前构建本地有 271 组起音。
-- 首轮 `node handoff.cjs --test` 62 项、8/8 通过。追加的测试已单跑通过，hotelcheck 包含原声和吉他分轨 0.5× 过循环边界且有波形、回钢琴继续播放，midicheck 检查第 4 小节推弦时另一音独立通道，26 小节长滑音跳转与停音。重复生成 hotel-review.json 字节相同。
-- 验证中 · 首轮 node hotelcheck.cjs 已过 382 条、107 对、33 小节、46 条含弯音曲线。golden --brief 基准通过。修正窄屏小节号省略与 25 首拍跳转时短暂空白，正在复跑。下一步 `node handoff.cjs --test`，期望 62 项和 8/8。禁止改动现有音频或上传本地分轨，进展随时写回。
+## 2026-12-27 · 当前交接 · 加州旅馆尾奏
+- 项目 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`。从 7ffdbd0 接手，保留当时未提交的 score.js 停音逻辑。数据 306af7b，演奏与验收 25ca0dd。项目下方章节均为历史，旧的固定网格、285 行、只取高声部等结论不适用于现版。
+- 先在 PowerShell 执行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`、`node handoff.cjs`。入口 http://127.0.0.1:48631/?song=hotel ，服务停了用 `Start-ScheduledTask -TaskName 'FretGlass Service'`。修改源码后先 `node build.cjs`。服务把 /player.js 映射到 player.portable.js，文件不一致先查端口、运行目录和版本。禁止提交本地 player.js、音源、缓存和录音。
+- 复现 · 选双吉他 25–33 → 只听和声 → 0.5× 慢练 → 循环本小节。25 开头 2 弦 15 品（♭3），换主奏为 1 弦 14 品（5），双声部同时。26 小节 83.86 秒第一、二弦分别滑到 18、19 品。分听用谱音，原声和吉他分轨都保留两把琴。截图只在本机 .local-work/hotel/duet-26.png。
+- 数据 · 录音切点 258.800 秒，hotel-lead.mp3 对 given_(Guitar)_htdemucs_6s.wav 在 0、30、85 秒三窗互相关一致。不要套 source_ 另一版。鼓和低音定位第 10/18/31/32 小节约 30.22/56.18/98.35/101.58 秒，第 32 小节 F♯。局部慢听过第 10、18、31 小节与双声部开头。第 18 小节 56.18–59.25 是 A♯4 长音，倍频不另起音。
+- 生成 · `.\.local-work\audio\Scripts\python.exe -B -X utf8 hotel_review.py` 用现有 hotel-lead.mp3 和 hotel-lead.json 生成 hotel-review.json，重复运行字节相同。手校 33 个小节，双声部按十六分网格 ±45 ms 吸附起音，首拍对齐，尾段 107 对，108.2 秒。25–33 含根据双声道估计的练习编配。保留 v2。hotel.js 读取 v2 前 24 小节并覆盖 10–11、17–19 局部，solo.js 接入，study.js 和 clock.js 共用帧与声部筛选，midiout.js 以双通道及 ±2 半音弯音分段近似。
+- 已验 · `node hotelcheck.cjs` 382 条 / 271 组 / 46 条含弯音，检查网页实际音高、时值、指板、时钟、三个音源半速循环、回钢琴。最终 `node handoff.cjs --test` 62 项可读，8/8 通过，另跑 keycheck、learncheck、coursecheck、pianocheck 和 golden --brief 均通过。MIDI 无实机，midicheck 用模拟输出。宽度 390/820/1180/1440 已用浏览器模拟。
+- 待复核 · 53.197 和 53.205 两组只差 8 ms，暂留后组作推弦候选，另查 59.50 高音和 33 小节淡出。运行 `.\.local-work\audio\Scripts\python.exe -B -X utf8 .local-work/hotel/peaks.py 53.08 53.90 .07` 看左右频峰，再慢听，别按倍频重复拨弦。若无本地脚本，直接用吉他分轨慢放。实体 MIDI 仍需确认双通道接收、弯音范围和断点停音。不要把回归通过当成原版逐音认证。
 
-## 当前接力 · 2026-12-27 18:40 · Salamander 钢琴采样音色（本节最新）
+## 2026-12-27 18:40 · Salamander 钢琴采样音色
 - **采样升级完成**：用户要求「不要机械电声、找好采样」。新音源 **Salamander Grand Piano**（Alexander Holm，CC-BY，Tone.js 官方音频库的 48kHz 转档），30 个采样每小三度一音（A0–C8），原始 mp3 共 2MB。生成 `piano-pro-bank.json`（2.56MB，项目根，已入库；采样 CC-BY 非版权录音，来源 Tone.js/audio repo）。
 - **懒加载**：sampler.js 后台 `fetch('piano-pro-bank.json')` → 每个 zone 在**首次播放到该音区时** `ctx.decodeAudioData`（注意：decode 会重采样到 AudioContext 采样率，探针别用 sampleRate 区分，用 `buffer._pro` 标记），解码完成自动切换；解码期间与 fetch 失败时用 SONiVOX 兜底。`window.__pianoPro()={zones,decoded}` 探针。
 - **播放包络**：Salamander 采样自带自然衰减与制音尾音，pro 分支不再叠加 SONiVOX 的指数衰减，改恒定 gain（.42×vel）+ 音符结束 0.12s 淡出；stopAt 上限为采样实际长度。
