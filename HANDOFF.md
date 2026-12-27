@@ -1,3 +1,9 @@
+## 当前接力 · 2026-12-27 14:55 · 从 16d2c79 继续
+先在 PowerShell 运行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'` 和 `node handoff.cjs`。分支 wip/red-swan-movable-do，原服务 http://127.0.0.1:48631/?song=forest 。已核入口与 59 份文件，5/5 仅指上一版。
+1. **现在做**　《森林小屋》25、47、62 小节按 .local-work/forest/mix.wav 原声放慢与钢琴、去人声分轨逐音比较。时间范围 52.091–54.231、99.227–101.385、131.668–133.406 秒。检查漏音、错音、起止和两手按键，含前后连接。保留旧谱 git show 16d2c79:forest.json。先写证据再动 forest_score.py，禁止只改单独 JSON。音高或时间有变重建全部分手，只有分手变才用 --reassign。最后核实际网页动作和波形。
+2. **新任务起步**　https://www.bilibili.com/video/BV1hF4m1A7Hi/ 肖邦降 E 大调夜曲。先核演奏版本和作品号、查同版本乐谱，保留本地素材与时间映射，先做开头。复用本地 dual → preflight → 原调与首调键盘验收。禁止套别曲时间、把参考谱说成视频原奏。
+3. 当前只做了基线检查，以上两项均未验。每个阶段立即更新本节、PROGRESS.md。不要上传原音频、视频、日志、模型。
+
 ## 2026-12-27 · 接力第一屏
 在 Windows PowerShell 执行下列 4 行。先看磁盘和当前服务，别覆盖别人的未提交修改。
 
