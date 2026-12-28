@@ -1,5 +1,6 @@
 // Timing overlay for this particular 04:18.800 cut. Keep v2 unchanged for comparison.
 import hotelReview from './hotel-review.json'
+const hotelPickup=.30
 const hotelStarts=hotelReview.starts
 const hotelBar=sec=>Math.max(0,hotelStarts.findLastIndex(at=>at<=sec))
 const hotelMarkers=hotelStarts.map((at,i)=>{
@@ -157,7 +158,7 @@ function selectHotelVoice(voice){
 }
 for(const btn of ui.hotelVoices.children)btn.onclick=()=>selectHotelVoice(+btn.dataset.voice)
 for(const [i,btn] of Array.from(ui.hotelSections.children).entries()){
- btn.onclick=()=>{resetLoop();jump(hotelStarts[hotelSections[i]])}
+ btn.onclick=()=>{resetLoop();jump(i===0?hotelPickup:hotelStarts[hotelSections[i]])}
 }
 ui.hotelHalf.onclick=()=>{ui.speed.value=.5;changeRate(0)}
 ui.hotelLoop.onclick=()=>{

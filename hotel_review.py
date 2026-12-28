@@ -29,7 +29,7 @@ tuning = [0,64,59,55,50,45,40]
 def pair(pattern,slot):
     # On the second halves of even bars, two lines slide up and ring together.
     if slot == 7 and pattern[2]:
-        return [(1,[9,7,10,9][patterns.index(pattern)//2]),(2,[11,9,10,11][patterns.index(pattern)//2])]
+        return [(1,[9,7,5,9][patterns.index(pattern)//2]),(2,[11,9,7,7][patterns.index(pattern)//2])]
     return [tuple(map(int,line.split()[slot%3].split('/'))) for line in pattern[:2]]
 
 def snap(y,sr,t):
@@ -70,7 +70,7 @@ def main():
                     n['vel']=round(n['vel']*(1-.85*(j/14)**3))
                 if slide:
                     d=slide[voice]-f
-                    arrival={26:83.81,28:90.32,30:96.78,32:103.29}[bar]
+                    arrival={26:(83.81,83.81),28:(90.32,90.32),30:(96.77,96.84),32:(103.29,103.29)}[bar][voice]
                     u=round((arrival-t)/(end-t),3)
                     n.update(slide=[[0,0],[round(u*.43,3),0],[u,d],[1,d]],kind='上滑接揉弦',
                              bend=[[0,0],[u,0]]+[[round(u+k*(1-u)/18,3),round(.15*np.sin(k*1.97),3)] for k in range(1,19)])

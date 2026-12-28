@@ -93,8 +93,10 @@ function checkPairs(){
   const firstName=await p.locator('#progression button span').first().textContent()
   assert.match(firstName,/Bm|第/)
   // 时间轴显示原曲时间（04:19 起）
-  assert.equal((await seek(0)).time,starts[0])
-  assert.match(await p.textContent('#time'),/^4:(19|2[01])/,await p.textContent('#time'))
+  assert.equal((await seek(0)).time,.30)
+  assert.match(await p.textContent('#time'),/^4:19/,await p.textContent('#time'))
+  assert.equal((await seek(.4)).notes[0].m,61)
+  await seek(0)
   // 播放一小段确认谱音合成与音频同步无报错
   await p.click('#play')
   await p.waitForFunction(t=>window.__fretHotel().time>t+.25,starts[0])
@@ -219,7 +221,7 @@ function checkPairs(){
   assert.match(await p.textContent('#song'),/Red Swan/)
   await p.click('#hotelSolo')
   assert.equal((await info()).voice,-1)
-  assert.equal((await info()).time,starts[0])
+  assert.equal((await info()).time,.30)
   assert.match(await p.textContent('#song'),/Hotel California/)
   // 回主页不回归
   await p.click('#love')
