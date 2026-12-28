@@ -1,3 +1,11 @@
+## 加州旅馆 · 单吉他谱已生成，正在接入播放器
+- 目录 `D:\项目库\1. Tool\FretGlass`，wip/red-swan-movable-do。源 BV1Bw4m1k7N5 已下载，下面早期「待提供」已过期。谱 `hotel-video.json` 使用视频绝对秒数，42 小节 418 条事件；3 组分段校对结果与开头草稿在 .local-work/hotel/bv{first,mid,last,tail}.json，提交谱面为后续修改基准。
+- 当前已跑完 6 轨分离。待制作主奏音轨、接通默认入口、实测动效及试听。检查 `node -e "let d=require('./hotel-video.json');console.log(d.starts.length,d.notes.length)"` 应为 42 418。bend 与 slide 均以单音归一化时间、半音偏移记录，叠加播放，dead 不要发定音。第 2 小节 2 弦 12 品上推三半音回落，第 10 小节双音，第 11 小节推揉后滑。禁止覆盖旧谱。
+
+## 当前交接 · 加州旅馆 BV1Bw4m1k7N5 单吉他版
+- 目录 `D:\项目库\1. Tool\FretGlass`，分支 wip/red-swan-movable-do，接手 adf5d2c。原录音版单独保留。已取得 `.local-work/hotel/BV1Bw4m1k7N5.mp4`，1920×1080 / 30fps，音频 137.485 秒。核对 `ffprobe -v error -show_entries stream=codec_name,duration .local-work/hotel/BV1Bw4m1k7N5.mp4`。画面为一位演奏者和单行 TAB，1=D，74 BPM，第一小节含三拍休止。混音左右相关系数约 0.99999，不能从声道判断有几次叠录。
+- 进行中 · 对照逐页谱、光标、实际起音与推滑弦频谱。第 1 小节光标从 2.17 秒开始，第 10、18、26 小节分别约 31.40、57.30、83.27 秒。不要套旧版时间轴。只提交代码与谱面，视频和试听缓存留在 .local-work。
+
 ## 加州旅馆 · 换版核对
 - 换版复核采用用户指定的 B 站 BV1Bw4m1k7N5。待提供该版视频或音频文件后，以实际 solo 起点重新划定前 24 小节，先确认主奏与伴奏归属，再逐句核对起音、时值、推弦和滑弦，并在练习页慢放试听。旧版双声部推测仅适用于旧版候选数据。
 
