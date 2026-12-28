@@ -11,13 +11,13 @@ const boardScale=[0,2,4,5,7,9,11]
 const degreeNames=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
 let guitarKey=0,estimatedKey=false
 const boardStep=m=>((m-guitarKey)%12+12)%12
-const degreeAtStep=d=>red&&d===1?'♯1':degreeNames[d]
+const degreeAtStep=d=>red&&d===1?'♯1':hotel&&videoSolo&&d===8?'♯5':degreeNames[d]
 const boardDegree=m=>degreeAtStep(boardStep(m))
 const playedPitch=n=>n.m+(n.harmonic?0:Math.round(pitchAt(n,t)))
 function chooseBoardKey(){
  const part=parts[+track.value]||parts[0]
  estimatedKey=false
- if(red||hotel)return red?lead.tonic:11
+ if(red||hotel)return red?lead.tonic:videoSolo?2:11
  if(Number.isInteger(part.fifths))return (part.fifths*7+60)%12
  const key=part.writtenKey
  if(key){
@@ -130,10 +130,11 @@ function contextAt(notes,j){
  }
  const pcs=[...new Set(notes.map(n=>n.m%12))]
  const fromModel=event?.btc&&event.name!=='—'
- const name=fromModel?event.name:event?.written||ui.chord.textContent.trim()
+ const marked=fromModel||hotel&&videoSolo&&event
+ const name=marked?event.name:event?.written||ui.chord.textContent.trim()
  const type=hotel?'伴奏和弦 · 推测':fromModel?'伴奏和弦 · BTC 推测':event?.written?'原谱标注':ui.source.textContent
  const m=/^([A-G])([#♯b♭]?)(maj7|m7|7|m|dim|sus2|sus4|aug|dim7|6|m6|9|m9)?$/.exec(name)
- if(m&&(pcs.length>=3||event?.written||fromModel)){
+ if(m&&(pcs.length>=3||event?.written||marked)){
   const root=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+12+(['#','♯'].includes(m[2])?1:m[2]?-1:0))%12
   const intervals={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10],dim:[0,3,6],sus2:[0,2,7],sus4:[0,5,7],aug:[0,4,8],dim7:[0,3,6,9],6:[0,4,7,9],m6:[0,3,7,9],9:[0,4,7,10,2],m9:[0,3,7,10,2]}
   return {start:index,root,tones:intervals[m[3]||''].map(i=>(root+i)%12),name,type}
@@ -174,7 +175,9 @@ function drawTab(){
  }
  if(red)for(const [at,,name] of changes){g.fillStyle=shade;g.fillRect(x(at),19,2,h-19);g.fillText(name,x(at)+19,15)}
  if(hotel){g.fillStyle='#ffcb701c';g.fillRect(cursor-11,0,22,h);g.fillStyle=gold;g.fillRect(cursor,0,1,h)}
- drawMotifs(g,x,w)
+ // The single-lead video's gesture lane occupies the motif caption row.
+ const gestures=hotel&&videoSolo
+ if(!gestures)drawMotifs(g,x,w)
  for(let i=index;i>=0&&(i===index||x(frames[i].at)>-80);i--)draw(i)
  for(let i=index+1;i<frames.length&&x(frames[i].at)<w+20;i++)draw(i)
  function draw(i){
@@ -182,14 +185,19 @@ function drawTab(){
    if(!hotelAudible(n))continue
    let a=x(n.t),b=x(n.e),y=55+n.s*21
    if(n.bend?.length||n.slide?.length)drawCurve(g,n,x,y)
-   if(n.review){g.fillStyle='#ffa68d';g.fillText('?',a,y-11)}
+   if(gestures&&(n.kind==='勾弦'||n.kind==='击弦')){
+    g.fillStyle=shade;g.fillText(n.kind==='击弦'?'H':'P',a,57)
+   }
+   if(n.review){g.fillStyle='#ffa68d';g.fillText('?',n.dead?a-13:a,n.dead?y+5:y-11)}
    if(t>=n.t&&t<n.e){g.fillStyle='#ffd375';g.fillRect(a,y-1,b-a,2)}
    const sounding=t>=n.t&&t<n.e
    g.fillStyle=sounding?gold:'#98afbd'
    const foot=h-13
    g.fillRect(a,foot-15,1.5,16);g.fillRect(a,foot,Math.max(2,b-a-5),3)
-   g.fillStyle=sounding?gold:'#0a171b';g.fillRect(a-11,y-9,22,18)
-   g.fillStyle=sounding?'#111925':hotel&&n.voice===1?shade:'#ecfaff';g.fillText(n.f,a,y+5)
+   const size=gestures?Math.min(22,Math.max(14,b-a)):22
+   g.fillStyle=sounding?gold:'#0a171b';g.fillRect(a-size/2,y-9,size,18)
+   g.fillStyle=sounding?'#111925':hotel&&n.voice===1?shade:'#ecfaff'
+   g.fillText(gestures?tabFret(n):n.f,a,y+5,size-1)
    if(n.harmonic){g.fillStyle=shade;g.fillText('◇ 8va 泛音',a+56,y+16)}
   }
  }
@@ -211,10 +219,10 @@ function boxLabel(b){
 }
 function gripGuide(frame,c,tuning,notes){
  const put=(id,value)=>ui[id].textContent=value
- const next=frame.box.after,q=frames[next],landing=q?.hit.find(hotelAudible)
+ const next=frame.box.after,q=frames[next],landing=q?.hit.find(k=>!k.dead&&hotelAudible(k))
  put('prepare',q?'下一把位 · '+(q.home===frame.home?'同区准备':q.home>frame.home?'往琴身 →':'← 往琴头'):'换把提示')
  put('shiftCue',q?boxLabel(q.box):'保持当前把位')
- put('destination',q?'再过 '+(next-index)+' 组 · '+landing.s+' 弦 '+landing.f+' 品':'本段结束前无需换把')
+ put('destination',landing?'再过 '+(next-index)+' 组 · '+landing.s+' 弦 '+tabFret(landing)+' 品':q?'闷音后准备换把':'本段结束前无需换把')
  const roles=['根音','小二度','大二度','小三音','大三音','四度','减五音','五音','增五音','六度','小七音','大七音']
  const label=n=>{
   const pc=playedPitch(n)%12
@@ -233,7 +241,7 @@ function gripGuide(frame,c,tuning,notes){
  put('interval',notes.length>1?notes.map(n=>boardDegree(playedPitch(n))).join(' · '):info)
  document.getElementById('interval').title=info
  // Prefer a complete compact voicing on adjacent strings near the hand.
- let grip=notes.length?notes:frame.hit,cost=Infinity
+ let grip=notes.length?notes:frame.hit.filter(n=>!n.dead),cost=Infinity
  if(c.root!=null&&c.tones.length<=4){
   for(let s=1;s<=strings-c.tones.length+1;s++){
    const options=c.tones.map((_,i)=>s+i).map(str=>c.tones.flatMap(pc=>{
@@ -279,10 +287,32 @@ function gripGuide(frame,c,tuning,notes){
   dot.setAttribute('fill',active?gold:shade)
  }
 }
+function soloGestureTip(n){
+ if(n.dead)return 'X 是闷音。左手轻搭弦，拨出短促的擦弦声。'
+ if(n.kind==='勾弦')return 'P 是勾弦。低品手指先按好，高品手指轻勾离弦。'
+ if(n.kind==='击弦')return 'H 是击弦。左手指尖击在目标品，右手不用再拨。'
+ const slide=n.slide?.length?'沿 '+n.s+' 弦从 '+tabFret(n)+' 品滑到 '+tabFret(n,1)+' 品':''
+ if(!n.bend?.length)return slide?slide+'，中途不重复拨弦。':''
+ const first=n.bend[0][1],last=n.bend.at(-1)[1]
+ const peak=Math.max(...n.bend.map(p=>p[1])),mark=bendMark(n,peak)
+ const amount={'1½':'三个半音',Full:'两个半音','¾':'四分之三音','½':'一个半音','¼':'四分之一音'}[mark]
+ const release=peak-last>.6&&last<.5?'，再回落':''
+ const action=mark==='揉'?'保持品位，轻揉琴弦':
+  first>.25?(first-last>.25?'先把弦推到位，拨响后回落':'保持推弦高度，再次拨响'):
+  amount?'推高'+amount+release:'轻推琴弦'+release
+ const gesture=n.kind?.includes('推揉')?'推高'+amount+'，稳住后揉弦，再回落':
+  n.kind==='推弦加揉弦'?'推高'+amount+'，保持推力再揉弦':action
+ if(!slide)return gesture+'。'
+ const shift=n.slide.find(p=>p[1]!==n.slide[0][1])
+ const bend=n.bend.find(p=>p[1]!==0)
+ return shift&&bend&&shift[0]<bend[0]?slide+'，再'+gesture+'。':gesture+'，'+slide+'。'
+}
 function study(){
  if(piano||index<0)return
  drawTab()
- const f=frames[index],notes=f.ns.filter(n=>n.t<=t&&n.e>t&&hotelAudible(n))
+ const f=frames[index],active=f.ns.filter(n=>n.t<=t&&n.e>t&&hotelAudible(n))
+ const notes=active.filter(n=>!n.dead),muted=active.length>0&&!notes.length
+ if(hotel&&videoSolo)showBendGauge(notes.find(n=>n.bend))
  let j=hotel?hotelBar(t):f.changeIndex
  while(chordPlan[j+1]?.at<=t)j++
  const c=contextAt(notes,j)
@@ -290,7 +320,7 @@ function study(){
  paintBoard(f,c,notes)
  showProgression(j)
  const pcs=notes.map(n=>playedPitch(n)%12)
- const id=index+'-'+j+'-'+pcs.join(',')+'-'+notes.map(n=>Math.round(motionAt(n,n.slide,t))).join(',')
+ const id=index+'-'+j+'-'+pcs.join(',')+'-'+notes.map(n=>Math.round(motionAt(n,n.slide,t))).join(',')+(muted?'X':'')
  if(old===id)return
  old=id
  markMotif()
@@ -300,11 +330,12 @@ function study(){
  ui.chordSource.textContent='首调 1 = '+flat[guitarKey]+(estimatedKey?'（推测）':'')+' · '+(red?'伴奏推测':c.type)
  ui.harmony.textContent=c.tones.map(boardDegree).join(' · ')
  const n=f.hit.find(hotelAudible)||f.hit[0]
- ui.passage.textContent=(hotel&&j>=24?['主奏 · 和声','主奏 · 谱音','和声 · 谱音'][hotelVoice+1]:'当前演奏')+(n.review?' · 听辨候选':parts[+track.value]?.guitar?' · 弦品建议':'')
- const place=n.s+' 弦 '+n.f+' 品'
+ const video=hotel&&videoSolo
+ ui.passage.textContent=(hotel&&!video&&j>=24?['主奏 · 和声','主奏 · 谱音','和声 · 谱音'][hotelVoice+1]:'当前演奏')+(n.review?' · 听辨候选':!video&&parts[+track.value]?.guitar?' · 弦品建议':'')
+ const place=n.s+' 弦 '+tabFret(n)+' 品'
  const effect=n.kind||(n.bend?.length?'推弦':'')
  const dest=n.slide?Math.round(n.f+n.slide.at(-1)[1]):null
- ui.detail.textContent=!notes.length?'休止 · 等待下一音':effect?place+(dest!==null?' → '+dest+' 品':'')+' · '+effect:notes.map(k=>k.s+' 弦 '+k.f+' 品').join(' / ')
+ ui.detail.textContent=muted?active.map(k=>k.s+' 弦 X').join(' / ')+' · 闷音':!notes.length?'休止 · 等待下一音':effect?place+(dest!==null?' → '+dest+' 品':'')+' · '+effect:notes.map(k=>k.s+' 弦 '+k.f+' 品').join(' / ')
  if(hotel&&notes.length>1)ui.detail.textContent=notes.map(k=>k.s+' 弦 '+k.f+(k.slide?'→'+(k.f+k.slide.at(-1)[1]):'')+' 品').join(' / ')
  ui.detail.title=ui.detail.textContent
  ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&n.review?' · 待复核':'')
@@ -314,9 +345,14 @@ function study(){
   n.kind==='全音推放'?'保持 '+n.s+' 弦 '+n.f+' 品，推高两半音后回落，不重复拨弦。':
   n.kind==='全音推弦'?'保持原品，推到 '+boardDegree(n.m+2)+'，听准目标音。':
   dest!==null?'沿 '+n.s+' 弦从 '+n.f+' 品滑到 '+dest+' 品，中途不重复拨弦。':''
- ui.phraseTip.textContent=hotel?(j===9||j===17?hotelHint(j):tip||hotelHint(j)):notes.length?tip||ui.info.textContent:'松弦，等下一次起音。'
+ ui.phraseTip.textContent=video?(active.length&&soloGestureTip(n)||hotelHint(j)):
+  hotel?(j===9||j===17?hotelHint(j):tip||hotelHint(j)):notes.length?tip||ui.info.textContent:'松弦，等下一次起音。'
  Array.from(ui.progression.children).forEach((b,k)=>b.classList.toggle('on',k+planPage===j))
  gripGuide(f,c,tuningForBoard(),notes)
+ if(muted){
+  ui.playedName.textContent='X'
+  ui.interval.textContent=ui.interval.title='闷音'
+ }
  const played=pcs.map(boardStep)
  ui.grade.innerHTML=red?[...new Set([...boardScale,...played])].sort((a,b)=>a-b).map(d=>'<i class="'+(played.includes(d)?'lit':'')+'">'+degreeAtStep(d)+'</i>').join(''):''
 }

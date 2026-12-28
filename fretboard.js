@@ -101,7 +101,7 @@ function mountBoard(width){
   const next=frames[index+1],ahead=next?.at-t
   const landing=hotel&&hotelVoice>=0?next?.hit.filter(hotelAudible):next?.hit
   const hint=landing?.length===1&&ahead>0&&ahead<.36&&(!B||next.at<B)?landing[0]:null
-  if(hint&&!notes.some(n=>n.s===hint.s&&n.f===hint.f)){
+  if(hint&&!hint.dead&&!notes.some(n=>n.s===hint.s&&n.f===hint.f)){
    const phase=Math.min(1,(.36-ahead)/Math.min(.16,next.at-f.at))
    preview.style.display=''
    preview.setAttribute('transform','translate('+x(hint.f)+' '+y(hint.s-1)+')')
@@ -111,7 +111,7 @@ function mountBoard(width){
   for(const dot of obscured)dot.removeAttribute("opacity")
   obscured.length=0
   lanes.forEach(({line,letter,tag,spot,glow,disk,text},i)=>{
-   const n=notes.find(n=>n.s===i+1)
+   const n=notes.find(n=>!n.dead&&n.s===i+1)
    if(spot.style.display!==(n?'':'none')||!spot.hasAttribute('transform')){
     line.style.display=tag.style.display=spot.style.display=n?'':'none'
     letter.setAttribute('fill',n?'#162321':'#c5dad8')

@@ -39,12 +39,35 @@ function audible(){
  const clock=stamp?.performanceTime?stamp.contextTime+(performance.now()-stamp.performanceTime)/1000:ctx.currentTime-(ctx.outputLatency||0)
  return Math.max(offset,offset+(clock-origin)*rate)
 }
+// A muted rake is a short, unpitched attack, even at practice speed.
+let rakeNoise
+function soundMute(start,until){
+ if(!rakeNoise||rakeNoise.sampleRate!==ctx.sampleRate){
+  rakeNoise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.04),ctx.sampleRate)
+  const samples=rakeNoise.getChannelData(0)
+  let seed=37,low=0
+  for(let i=0;i<samples.length;i++){
+   seed=(seed*16807)%2147483647
+   low+=.35*(seed/1073741824-1-low)
+   samples[i]=low*Math.exp(-6*i/samples.length)
+  }
+ }
+ const o=ctx.createBufferSource(),g=ctx.createGain()
+ o.buffer=rakeNoise;g.gain.value=.13
+ o.connect(g).connect(levelNode)
+ o.start(start);o.stop(Math.min(until,start+rakeNoise.duration));voices.push(o)
+ o.onended=()=>voices=voices.filter(x=>x!==o)
+}
 function sound(ns,at){
  const start=origin+(at-offset)/rate
  for(const n of ns){
   if(!hotelAudible(n)||piano&&heardHand!==null&&n.h!==heardHand)continue
   const until=origin+(Math.min(n.up??n.e,B||end)-offset)/rate
   if(until<=start||until<=ctx.currentTime)continue
+  if(n.dead){
+   if(at===n.t)soundMute(start,until)
+   continue
+  }
   if(midiActive())midiNote(n,start,until,at) // mini键盘：叠加发到键盘，电脑音源照常
   // 钢琴类合成音统一走采样钢琴（SONiVOX Piano 1）：谱音对照/数字音/声部示范不再用正弦电声。
   if(piano&&zones.some(z=>n.m>=z.min&&n.m<=z.max)){

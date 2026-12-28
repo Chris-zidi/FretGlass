@@ -16,3 +16,8 @@
 - First Love 弹唱 https://www.bilibili.com/video/BV1iAyfzHEpy/ 以画面亮键转录，区别于上面的教学版。第 72 节右手接 B3，分手属练习建议。核对 firstcheck.cjs。
 - Lilac 以同版录音为准。strings.js 用 lilac-layers.json 同步谱、按键和声部试听，不再从旧 strings.json 重排起音。吉他仅 3 个弱候选，编配另列。换声部必须检查播放源和亮键。
 - 接力先 node handoff.cjs 检查运行版本与本地素材，再用 node handoff.cjs --test 跑网页验收。中断时读 .local-work/handoff-checks.json 的 current，回到对应检查。
+
+## Hotel California · 电吉他尾奏
+- [BV1Bw4m1k7N5 单吉他示范与同步 TAB](https://www.bilibili.com/video/BV1Bw4m1k7N5/)。谱面 1 = D、4/4、74 BPM，按视频绝对时间，音轨约 137.485 秒。以示范的一把主奏和同琴双音为目标。背景有伴奏，左右声道接近一致，无法仅据此判断录音中全部乐手或叠录数。
+- 复核先按视频核弦品、读推弦标记，再在混音和未经过谱面筛选的吉他分轨看基频、谐波和瞬态。谱面引导的成品分轨只作练习，不能用它独立证明扒谱正确。第 2 小节 2 弦 12 品上推三个半音，第 11 小节推揉回落转滑，第 19 小节滑到 15 品再揉。其他版本不要套用本曲时间或指法。
+- 本地已有同版缓存时在项目目录运行 `.\.local-work\audio\Scripts\python.exe -B -X utf8 hotel_video_audio.py`，再运行 `node build.cjs`、`node hotelvideocheck.cjs`。MIDI 大滑音在弯音轮范围不足时可能换基音，优先以主奏分轨验听。

@@ -43,7 +43,7 @@ function planLeft(){
     if(candidate<best){best=candidate;back[j]=k}
    }
    for(const n of f.ns){
-    if(!n.f&&!red)continue
+    if(n.dead||!n.f&&!red)continue
     const [a,b]=rows[n.s-1]
     const distance=Math.max(a-n.f,0,n.f-b)
     best+=distance*distance*2+.08*Math.abs(n.f-(a+b)/2)
@@ -66,7 +66,8 @@ function planLeft(){
   while(j<frames.length&&frames[j].box===base){
    if(j>i&&(wide(frames[j])||wide(frames[j-1])||frames[j].at-frames[j-1].hit[0].e>.14))break
    // Include non-scale passing tones and sustained strings in the contour.
-   for(const {s,f,slide} of frames[j].ns){
+   for(const {s,f,slide,dead} of frames[j].ns){
+    if(dead)continue
     const row=rows[s-1]
     const path=(slide||[]).map(([,d])=>Math.round(f+d))
     row[0]=Math.min(row[0],f,...path);row[1]=Math.max(row[1],f,...path)

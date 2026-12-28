@@ -40,7 +40,7 @@ function parse(bytes,name){
 function setup(){
  stop();piano=mode.selectedIndex===1
  hotel=!!parts[0]?.isHotel&&!piano
- soloOffset=hotel?258.8:red?156:0
+ soloOffset=hotel?(videoSolo?0:258.8):red?156:0
  hotelControls()
  if(!piano)leaveCourse()
  ui.forestTools.hidden=!(piano&&isForest());forestShown=''
@@ -78,7 +78,7 @@ function setup(){
  for(let n of ns){
  n.h??=Number(n.m>=60)
  n.t=Math.round(n.t*1000)/1000
- n.e=Math.max(n.e,n.t+.03)
+ n.e=Math.max(n.e,n.t+(n.dead ? .005 : .03))
  if(!map.has(n.t))map.set(n.t,[])
  map.get(n.t).push(n)
  }
@@ -119,7 +119,7 @@ function setup(){
   }
   frames.sort((a,b)=>a.at-b.at)
  }
- end=red?(ui.version.selectedIndex?29:lead.duration):hotel?hotelReview.duration:ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
+ end=red?(ui.version.selectedIndex?29:lead.duration):hotel?hotelDuration():ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
  if(isForest())end=forestEnd
  if(recording&&recordingSong==='first')end=Math.max(end,FIRST_DURATION)
  seek.max=end
@@ -130,7 +130,7 @@ function setup(){
  ui.cameras.hidden=!piano
  ui.virtual.textContent=piano?'恢复钢琴':'仅看指板'
  if(!piano)planLeft();else analyzeBars()
- resetStudy();build();view=piano?0:1;camera();resetLoop();index=-1;jump(hotel?hotelPickup:frames[0].at);renderAppreciation();learnOnSetup()
+ resetStudy();build();view=piano?0:1;camera();resetLoop();index=-1;jump(hotel?hotelCue():frames[0].at);renderAppreciation();learnOnSetup()
 }
 function identifyChord(pcs){
  let found
@@ -141,8 +141,8 @@ function identifyChord(pcs){
 }
 function lesson(f){
  let label=f.hit.find(n=>n.label)?.label
- let pcs=[...new Set(f.ns.map(n=>n.m%12))],found=identifyChord(pcs)
- ui.chord.textContent=label||found?.[0]||pcs.map(p=>names[p]).join(' · ')
+ let pcs=[...new Set(f.ns.filter(n=>!n.dead).map(n=>n.m%12))],found=identifyChord(pcs)
+ ui.chord.textContent=label||found?.[0]||pcs.map(p=>names[p]).join(' · ')||(f.hit.some(n=>n.dead)?'闷音':'')
  ui.source.textContent=label?'原谱标注':found?'同时发声推测':'当前音组'
  let help=f.ns.length===0?"休止，双手放松。":found?.[1]|| (pcs.length===2?'两音相距 '+Math.abs(f.ns[0].m-f.ns.find(n=>n.m%12!==pcs[0]).m)+' 个半音，先听它们叠在一起的声音。':'先唱出音名，再找到对应位置。')
  if(piano){
@@ -354,7 +354,12 @@ window.__fretFirst=()=>({first:!!recording&&recordingSong==='first',inC,key:pcLa
  videoChords:barOrder.filter(b=>b.source==='视频和弦').length,lyricCount:firstLyrics.length,lyric:ui.lyricBar.hidden?null:ui.lyricJp.textContent+' / '+ui.lyricCn.textContent,
  firstBars:barOrder.slice(0,3).map(b=>b.name+' '+b.degree),lastBars:barOrder.slice(-2).map(b=>b.name+' '+b.degree)})
 if(entrySong==='red')openRed()
-else if(entrySong==='hotel')openHotel()
+else if(entrySong==='hotel'){
+ const params=new URLSearchParams(location.search)
+ openHotel(params.get('version')!=='studio')
+ const bar=Number(params.get('bar'))
+ if(Number.isInteger(bar)&&bar>=1&&bar<=hotelStarts.length)jump(hotelStarts[bar-1])
+}
 else if(entrySong==='forest')ui.forestSong.click()
 else if(entrySong==='first')ui.firstSong.click()
 else{

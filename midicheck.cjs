@@ -83,7 +83,7 @@ function checkSlide(events,n,resumed){
  // 加州旅馆：弯音 pitch bend 消息
  await p.click('#play')
  assert.equal(await p.evaluate(()=>window.__midiSent.length),before.sent,'关闭后不能继续发送 MIDI')
- await p.goto(base+'?song=hotel')
+ await p.goto(base+'?song=hotel&version=studio')
  await p.waitForFunction(()=>window.__fretHotel?.().hotel)
  await p.click('#midiOut')
  await p.waitForFunction(()=>document.querySelector('#midiOut').getAttribute('aria-pressed')==='true')

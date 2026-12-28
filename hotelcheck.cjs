@@ -49,7 +49,7 @@ function checkPairs(){
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(captureSynth)
-  await p.goto(BASE+'?song=hotel')
+  await p.goto(BASE+'?song=hotel&version=studio')
   await p.waitForFunction(()=>window.__fretHotel?.().hotel)
   const info=()=>p.evaluate(()=>window.__fretHotel())
   const seek=sec=>p.locator('#seek').evaluate((el,sec)=>{
@@ -220,6 +220,7 @@ function checkPairs(){
   assert(await p.isHidden('#hotelTools'))
   assert.match(await p.textContent('#song'),/Red Swan/)
   await p.click('#hotelSolo')
+  await p.selectOption('#hotelEdition','studio')
   assert.equal((await info()).voice,-1)
   assert.equal((await info()).time,.30)
   assert.match(await p.textContent('#song'),/Hotel California/)

@@ -87,13 +87,14 @@ const original=()=>handTrack|| (ensemble?ensembleAudio():(red||hotel)?ui.mix.sel
 function selectAudio(isPiano,song='small'){
  setListening(null)
  recording=isPiano;recordingSong=song;keyModules=[];shiftUpTritone=isPiano&&song==='first'
- ui.mix.options[0].text='原声'
+ const single=!isPiano&&hotel&&videoSolo
+ ui.mix.options[0].text=single?'主奏分轨':'原声'
  backing.pause()
  ui.mix.selectedIndex=0
  ui.mix.options[3].hidden=true
- ui.mix.options[2].hidden=isPiano&&!isForest()
+ ui.mix.options[2].hidden=single||isPiano&&!isForest()
  ui.mix.options[2].text=isForest()?'去人声伴奏':'吉他分轨'
- backing=isPiano?pianoRecording():musicAudio(hotel?'hotel.mp3':'red-swan.mp3')
+ backing=isPiano?pianoRecording():musicAudio(hotel?hotelAudioFile():'red-swan.mp3')
 }
 // Seconds in the supplied mix. Pitches approximate bends by their target.
 const phrases=[
@@ -118,19 +119,20 @@ function openRed(){
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
 ui.red.onclick=openRed
-function openHotel(){
+function openHotel(video=true){
  leaveCourse()
- stop();hotel=true;red=false;soloOffset=258.8;selectAudio(false)
- parts=[{isHotel:true,notes:hotelNotes(),name:'双吉他',markers:hotelMarkers}]
- track.replaceChildren(new Option('主奏与和声','0'))
+ stop();hotel=true;red=false;useHotelEdition(video);soloOffset=video?0:258.8;selectAudio(false)
+ parts=[{isHotel:true,notes:hotelNotes(),name:video?'主奏吉他':'双吉他',markers:hotelMarkers}]
+ track.replaceChildren(new Option(video?'主奏吉他':'主奏与和声','0'))
  ui.mix.hidden=false;ui.song.textContent='Hotel California · Eagles（尾奏 solo）'
- ui.status.textContent='04:19 – 06:07　B 小调 · 首调 1 = B · 第 25 小节起分听谱音，和声与奏法为听辨编配'
+ ui.status.textContent=video?'视频单吉他 · 74 BPM · 4/4 · 首调 1 = D　主奏分轨为录音提取，问号处待复核':'04:19 – 06:07　B 小调 · 首调 1 = B · 第 25 小节起分听谱音，和声与奏法为听辨编配'
  mode.selectedIndex=0;ui.solo.selectedIndex=0;setup()
 }
-ui.hotelSolo.onclick=openHotel
+ui.hotelSolo.onclick=()=>openHotel()
+ui.hotelEdition.onchange=()=>openHotel(ui.hotelEdition.value==='video')
 ui.mix.onchange=()=>{
  if(hotel&&ui.mix.selectedIndex!==1){hotelVoice=-1;paintHotelVoice()}
- backing.pause();if(red)backing=musicAudio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');else if(hotel)backing=musicAudio(ui.mix.selectedIndex===2?'hotel-lead.mp3':'hotel.mp3');else if(recording&&piano)backing=pianoRecording();jump(t)}
+ backing.pause();if(red)backing=musicAudio(ui.mix.selectedIndex===2?'lead.mp3':'red-swan.mp3');else if(hotel)backing=musicAudio(hotelAudioFile());else if(recording&&piano)backing=pianoRecording();jump(t)}
 function syncAudio(){
  if(!original())return
  backing.playbackRate=+ui.speed.value
@@ -159,7 +161,7 @@ function syncAudio(){
 }
 window.__fretAudio=()=>({graph:!!backing.bus,rate:backing.playbackRate,pitch:!!backing.preservesPitch,src:(backing.currentSrc||backing.src||'').split('/').slice(-3).join('/')})
 window.__fretHotel=()=>({
- hotel,end,voice:hotelVoice,time:t,bar:hotel?hotelBar(t)+1:null,loop:[A,B],
+ hotel,video:hotel&&videoSolo,end,voice:hotelVoice,time:t,bar:hotel?hotelBar(t)+1:null,loop:[A,B],
  rows:hotel?parts[0].notes.length:null,bends:hotel?parts[0].notes.filter(n=>n.bend).length:null,
  notes:hotel?frames[index].ns.filter(n=>n.t<=t&&t<n.e&&hotelAudible(n)):[]
 })

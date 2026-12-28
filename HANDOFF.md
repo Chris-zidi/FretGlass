@@ -1,13 +1,26 @@
-## 加州旅馆 · 单吉他谱已生成，正在接入播放器
-- 目录 `D:\项目库\1. Tool\FretGlass`，wip/red-swan-movable-do。源 BV1Bw4m1k7N5 已下载，下面早期「待提供」已过期。谱 `hotel-video.json` 使用视频绝对秒数，42 小节 418 条事件；3 组分段校对结果与开头草稿在 .local-work/hotel/bv{first,mid,last,tail}.json，提交谱面为后续修改基准。
-- 当前已跑完 6 轨分离。待制作主奏音轨、接通默认入口、实测动效及试听。检查 `node -e "let d=require('./hotel-video.json');console.log(d.starts.length,d.notes.length)"` 应为 42 418。bend 与 slide 均以单音归一化时间、半音偏移记录，叠加播放，dead 不要发定音。第 2 小节 2 弦 12 品上推三半音回落，第 10 小节双音，第 11 小节推揉后滑。禁止覆盖旧谱。
+## 2026-12-29 · 《加州旅馆》视频单吉他版已上线
 
-## 当前交接 · 加州旅馆 BV1Bw4m1k7N5 单吉他版
-- 目录 `D:\项目库\1. Tool\FretGlass`，分支 wip/red-swan-movable-do，接手 adf5d2c。原录音版单独保留。已取得 `.local-work/hotel/BV1Bw4m1k7N5.mp4`，1920×1080 / 30fps，音频 137.485 秒。核对 `ffprobe -v error -show_entries stream=codec_name,duration .local-work/hotel/BV1Bw4m1k7N5.mp4`。画面为一位演奏者和单行 TAB，1=D，74 BPM，第一小节含三拍休止。混音左右相关系数约 0.99999，不能从声道判断有几次叠录。
-- 进行中 · 对照逐页谱、光标、实际起音与推滑弦频谱。第 1 小节光标从 2.17 秒开始，第 10、18、26 小节分别约 31.40、57.30、83.27 秒。不要套旧版时间轴。只提交代码与谱面，视频和试听缓存留在 .local-work。
+- 真实目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，首版视频谱 c5468ba，之后的时间、曲线细调以当前 `hotel-video.json` 为准。默认入口 [主奏](http://127.0.0.1:48631/?song=hotel)，直达 [第 11 小节](http://127.0.0.1:48631/?song=hotel&bar=11)。点击曲名固定进入视频版，[旧版](http://127.0.0.1:48631/?song=hotel&version=studio) 单独回归。以下 12 月 27 日旧版双吉他和弱起推断不适用于视频版。
+- 首先执行以下命令。入口与磁盘一致、63 个本地资源可读及 hotelvideocheck OK 为成功。已实际跑过全套 9/9。改代码后先 `node build.cjs` 再 `node handoff.cjs --test`。服务读 `player.portable.js`，打包文件要一起提交。
 
-## 加州旅馆 · 换版核对
-- 换版复核采用用户指定的 B 站 BV1Bw4m1k7N5。待提供该版视频或音频文件后，以实际 solo 起点重新划定前 24 小节，先确认主奏与伴奏归属，再逐句核对起音、时值、推弦和滑弦，并在练习页慢放试听。旧版双声部推测仅适用于旧版候选数据。
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+git status -sb
+node handoff.cjs
+node hotelvideocheck.cjs
+```
+
+- [视频来源](https://www.bilibili.com/video/BV1Bw4m1k7N5/) · 本地 `.local-work/hotel/BV1Bw4m1k7N5.mp4`，1920×1080 / 30 fps / 137.485 秒。按 1 把主奏记录，含同琴双音。74 BPM，1 = D，B 小调，伴奏和弦推测。前 24 小节 214 条事件、213 个时点，含 10 次闷音。整段 42 小节 418 条、413 个时点，79 条推弦或揉弦曲线、23 条滑弦曲线，有重合。首小节三拍休止，默认从 4.625 秒接近第一音，点小节或循环保留整小节。横坐标固定，不恢复模拟手。
+- `solo.js`、`hotel.js`、`score.js` 切入口和时轴。每音 t/e 为视频绝对秒，s=1 为高音弦，f 是起品，m 是未推弦音高。bend 与 slide 均是 [音内进度, 半音偏移]，相加得到听感音高，只有 slide 改品。动作和 TAB 在 bends.js / study.js / fretboard.js，音频在 clock.js / midiout.js。闷音 dead 不定音。新分轨由 server.cjs 仅开放 .local-work/hotel/bv-solo.mp3。服务异常查 48631 监听进程命令和任务 `FretGlass Service` 的工作目录。没有监听时执行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。若重启后音轨仍为 404，检查旧 node 子进程是否仍占端口。
+- 下次听辨先看 PROGRESS.md 的 15 个候选。先用原视频或 bv.wav、bvguitar.wav 核对，禁止把按谱筛选的录音当作独立验证证据。小节 2 检查 2 弦 12 品推高三个半音，10 检查双音，11 检查一次拨弦推揉回落转滑，19 检查上滑到 15 品再揉，20 检查连续拨弦推力递减。分轨和谱音在网页里实际半速录出试听过，未验证外接 MIDI 硬件。移动端实机仍需单独验听。
+- 谱面改动后，在仓库目录执行下方第二行重建本地主奏。仅在同版视频缺失时使用第一行。需要强制重做分轨时给第二行追加 `--refresh`。本地音频环境需含 demucs、torch、numpy、scipy、soundfile 和 FFmpeg，模型缓存 .local-work/torch。不要提交音视频、设备信息、缓存或浏览器资料。
+
+```powershell
+yt-dlp --no-playlist --no-progress --socket-timeout 12 --retries 2 -f 'bv*+ba/b' --merge-output-format mp4 -o '.local-work/hotel/BV1Bw4m1k7N5.%(ext)s' 'https://www.bilibili.com/video/BV1Bw4m1k7N5/'
+.\.local-work\audio\Scripts\python.exe -B -X utf8 hotel_video_audio.py
+node build.cjs
+node handoff.cjs --test
+```
 
 ## 2026-12-27 · 用户反馈多处音和细节不准 · 重新听辨中（接手推进）
 - 最新复核：原弱起记录已存在，但入口与跳转最早只能到 1.07 秒。修正为 0.30 秒，保持鼓点小节线。第 30 小节双滑音修正起点和各自到达时刻，第 32 小节修正下声部滑音起点。执行 node build.cjs 后 node hotelcheck.cjs 已过。自动补音仍须逐句辨别伴奏串音和重复起音。

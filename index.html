@@ -85,10 +85,17 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
 </section>
 <section id=lesson><div id=bars></div>
 <div id=practice><button id=repeatOne>循环本小节</button><select id=barFrom aria-label="起始小节"></select> 至 <select id=barTo aria-label="结束小节"></select><button id=repeatRange>循环选段</button><button id="learnToggle" aria-pressed="false" title="MIDI 学习模式：按对琴键才进入下一步">学习模式</button><b id=rangeText aria-live=polite></b></div><div id=barTheory></div><div class=row><strong id=chord></strong><span id=source></span><span>青色为按弦点 · 钢琴橙左紫右 · 点击任一列跳转</span></div><div id="hotelTools" hidden>
+ <select id="hotelEdition" aria-label="加州旅馆版本"><option value="video">视频单吉他</option><option value="studio">旧版双声部</option></select>
  <div id="hotelSections" role="group" aria-label="尾奏分段">
   <button>起句 <small>01–08</small></button><button>回应 <small>09–16</small></button><button>对答 <small>17–24</small></button><button>双吉他 <small>25–33</small></button>
  </div>
  <div id="hotelActions"><button id="hotelHalf">0.5× 慢练</button><button id="hotelLoop">循环本小节</button></div>
+ <div id="bendGauge" hidden title="推弦幅度按全音标记，½ 是一个半音，Full 是两个半音。推弦、回落和揉弦跟随录音估计值。">
+  <span id="bendAction">推弦幅度</span>
+  <div id="bendTrack" role="meter" aria-label="推弦高度（半音）" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
+   <i></i><span>原音</span><span>½</span><span>Full</span><span>1½</span>
+  </div>
+ </div>
  <div id="hotelVoices" role="group" aria-label="第 25 小节起分声部练习">
   <button id="hotelBoth" data-voice="-1">双声部</button><button id="hotelHigh" data-voice="0">只听主奏</button><button id="hotelLow" data-voice="1">只听和声</button>
  </div>

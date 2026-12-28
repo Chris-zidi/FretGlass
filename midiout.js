@@ -34,7 +34,7 @@ function midiBend14(d){
 }
 let midiOutSent=0
 function midiNote(n,start,until,at=n.t){
- if(!midiActive())return
+ if(n.dead||!midiActive())return
  const m=Math.round(n.m)
  if(!Number.isFinite(m)||m<0||m>127)return
  const ch=hotel?(n.midiChannel??n.voice??0):0 // 弯音作用于整条通道，主奏与和声必须分开。
@@ -43,16 +43,21 @@ function midiNote(n,start,until,at=n.t){
  if(until<=first)return
  const stamp=t=>now+(t-clock)*1000
  const vel=Math.max(30,Math.min(120,Math.round((n.vel??80)*1.1)))
- const moving=n.bend?.length||n.slide?.length
- const wide=n.slide?.some(([,d])=>Math.abs(d)>2)
+ const knots=motionKnots(n),moving=knots.length>0
+ // Fit the complete gesture into the wheel's ±2 range when possible.
+ // A 3-semitone bend uses key m+1 and bends from −1 to +2 without re-picking.
+ const shifts=knots.map(u=>curveValue(n.bend,u)+curveValue(n.slide,u))
+ const lo=Math.ceil(Math.max(0,...shifts)-2),hi=Math.floor(Math.min(0,...shifts)+2)
+ const anchor=lo<=hi?Math.max(lo,Math.min(hi,0)):null
  let key=null
  function point(time,sec){
-  // 大滑音每隔三半音换一次基音，余下滑动和揉弦留给 ±2 半音的弯音轮。
-  const slide=wide?motionAt(n,n.slide,sec):0
-  const next=Math.max(0,Math.min(127,m+3*Math.round(slide/3)))
+  const d=pitchAt(n,sec)
+  // Wider glides need a new base key. Keep it until the wheel runs out of travel.
+  const shift=anchor??(key!==null&&Math.abs(m+d-key)<=2?key-m:3*Math.round(d/3))
+  const next=Math.max(0,Math.min(127,m+shift))
   const ts=stamp(time)
   if(key!==null&&key!==next)midiOutPort.send([0x80|ch,key,0],ts)
-  if(moving)midiOutPort.send([0xe0|ch,...midiBend14(pitchAt(n,sec)+m-next)],ts)
+  if(moving)midiOutPort.send([0xe0|ch,...midiBend14(d+m-next)],ts)
   if(key!==next)midiOutPort.send([0x90|ch,next,vel],ts)
   key=next
  }
@@ -62,7 +67,7 @@ function midiNote(n,start,until,at=n.t){
   let from=at+(first-start)*rate
   point(first,from)
   midiOutSent++
-  if(moving)for(const u of motionKnots(n)){
+  if(moving)for(const u of knots){
    const to=Math.min(n.t+(n.e-n.t)*u,at+(until-start)*rate)
    if(to<=from)continue
    // MIDI 不会自动做线性过渡。按四分之一半音插值，约每 10 ms 最多发一次。

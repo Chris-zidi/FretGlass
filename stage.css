@@ -343,7 +343,9 @@ body:not(.show){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 /* Guitar practice. The fretboard is the stage, except for user-supplied film. */
 body:not(.keys) #scene,body:not(.keys) #stage:has(#film[hidden]),body:not(.keys) #notes,.guitar #info{display:none!important}
 #hotelKey,body.show #hotelTools{display:none!important}
-body.hotel #hotelKey{display:inline!important}
+body.hotel #hotelKey:not([hidden]){display:inline!important}
+#hotelTools #hotelVoices[hidden]{display:none!important}
+#hotelEdition{background:#102327;color:#71edd8;border:1px solid #35746d;font-size:13px}
 #hotelKey b:first-child{color:#ecfaff}
 #hotelKey b:last-child{color:#60e5cf}
 body.hotel #hotelSolo{border-color:#35746d;background:#173936;color:#71edd8}
@@ -368,6 +370,22 @@ body.hotel #time{font-variant-numeric:tabular-nums}
 #hotelTools:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #294246}
 #hotelTools>div{display:flex;align-items:center;gap:4px}
 #hotelVoices{margin-left:auto}
+#hotelTools #bendGauge[hidden]{display:none}
+#bendGauge{margin-left:auto;flex:0 1 310px;min-width:235px;box-sizing:border-box;padding-right:12px;color:#9bb6bd}
+#bendAction{width:5.2em;font-size:13px}
+#bendGauge.live #bendAction{color:#ffd375}
+#bendTrack{--rise:0;position:relative;flex:1;height:32px;line-height:14px;font-size:11px;font-weight:600}
+#bendTrack span{position:absolute;bottom:0;transform:translateX(-50%)}
+#bendTrack span:nth-of-type(2){left:33.333%}
+#bendTrack span:nth-of-type(3){left:66.667%}
+#bendTrack span:last-child{left:100%}
+#bendTrack:before,#bendTrack i,#bendTrack:after{content:"";position:absolute;left:0;right:0;top:8px;height:3px;border-radius:3px}
+#bendTrack:before{background:linear-gradient(to right,#6c8c97 1px,transparent 1px) 0 0 / 33.333% 100%,#2b474c}
+#bendTrack i{transform-origin:left;transform:scaleX(var(--rise));background:#ffd375}
+#bendGauge.live #bendTrack:after{left:calc(var(--rise)*100% - 5px);top:4.5px;width:10px;height:10px;border-radius:50%;background:#ffda82;box-shadow:0 0 10px #e9ac49b3}
+@media(min-width:1100px) and (hover:hover){body.hotel #seekGroup{flex-basis:140px}}
+@media(max-width:1050px){#bendGauge{flex-grow:1;max-width:400px}}
+@media(max-width:590px){#bendGauge{flex-basis:100%;max-width:none}}
 #hotelTools button{font-size:13px;line-height:20px;white-space:nowrap;padding:5px 11px;color:#c0d6d5;background:#102327;border:1px solid transparent;border-radius:5px}
 #hotelTools button small{font:inherit;font-size:12px;opacity:.8;margin-left:3px}
 #hotelTools button:hover{border-color:#477371}

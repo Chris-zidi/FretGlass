@@ -4,7 +4,7 @@ const {createHash}=require('node:crypto')
 process.chdir(__dirname)
 const site='http://127.0.0.1:48631/'
 const log='.local-work/handoff-checks.json'
-const checks=['bandcheck','firstcheck','forestcheck','ipadcheck','guitarcheck','hotelcheck','midicheck','procheck']
+const checks=['bandcheck','firstcheck','forestcheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck']
 const git=(...args)=>spawnSync('git',args,{encoding:'utf8'}).stdout.trim()
 const bundles={'player.js':'player.portable.js','':'index.html','stage.css':'stage.css','touch.css':'touch.css'}
 const stems=['left','right','low','high'].flatMap(h=>['','-clean','-c','-clean-c'].map(s=>h+s+'.mp3'))
@@ -26,7 +26,7 @@ async function main(){
  console.log('入口与磁盘一致',site)
  const missing=[]
  let count=0
- const media=['hotel.mp3','hotel-lead.mp3','piano-pro-bank.json']
+ const media=['hotel.mp3','hotel-lead.mp3','.local-work/hotel/bv-solo.mp3','piano-pro-bank.json']
  for(const [song,files] of Object.entries(local)){
   media.push(...files.map(n=>'.local-work/'+song+'/'+n),...stems.map(n=>'.local-work/hands/'+song+'/'+n))
  }
