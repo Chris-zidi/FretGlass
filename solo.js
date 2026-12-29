@@ -58,7 +58,7 @@ const tracks=new Map()
 function routeHands(){
  handTrack=false
  const h=heardHand??(ui.solo.selectedIndex?ui.solo.selectedIndex-1:null)
- const supported=piano&&(recording||ensemble)
+ const supported=piano&&!rightHandDemo()&&(recording||ensemble)
  ui.splitBy.hidden=!supported||!!ui.solo.selectedIndex
  const pitch=!ui.splitBy.hidden&&ui.splitBy.value==='pitch'
  pitchMode=pitch

@@ -152,7 +152,7 @@ function articulate(k,want,targets,weights){
  }
 }
 function presentHands(){
- actors.forEach(({obj},k)=>obj.visible=handFade.value<1)
+ actors.forEach(({obj},k)=>obj.visible=handFade.value<1&&!(k===1&&rightHandDemo()))
  if(readyHands&&piano)pianoMotion()
 }
 

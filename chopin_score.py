@@ -191,8 +191,8 @@ def opening(bars):
 
 def variation(bars):
     v=PERF
-    # Use the recorded trill, including the short 45 ms pair. Snap only
-    # between hands for nearly simultaneous beats, never within one hand.
+    # M.7 contains RH anticipations of 27 and 31 ms. Preserve those and the
+    # short F–G pair. Only join attacks within 5 ms in this measure.
     grid=v['grid']+[[v['tail_left'][0]]]
     out=[]
     for m in v['pickup_left'][1]:
@@ -208,12 +208,16 @@ def variation(bars):
     right=[]
     for at,m in v['right']:
         near=min(anchors,key=lambda a:abs(at-a))
-        right.append((near if abs(near-at)<.040 else at,m))
+        tolerance=.005 if starts[2]<=at<starts[3] else .040
+        right.append((near if abs(near-at)<tolerance else at,m))
     for i,(at,m) in enumerate(right):
         end=right[i+1][0] if i+1<len(right) else 34.12
         bar=4+sum(s<=at for s in starts)
         beats=min((.125,.25,.5,1,1.5,2),key=lambda q:abs(q*1.24-(end-at)))
-        emit(out,bar,m,1,at,end,beats,**({'ornament': True} if end-at<.2 else {}))
+        note=emit(out,bar,m,1,at,end,beats)
+        if end-at<.2: note['ornament']=True
+        if bar==7:
+            note['suggested']=4 if at==19.251 else {76:1,77:2,79:3,74:1,75:2,72:1}[m]
     pedals=[[p['start'],round(p['start']+p['dur'],3)] for p in v['pedals'] if p['dur']>.18]
     chart=finish(out,starts,v['end'],pedals,5)
     for b,pulse in zip(chart['bars'],grid):
@@ -225,11 +229,17 @@ def audio(song,chart,start,seconds):
     dest=ROOT/'.local-work'/song
     dest.mkdir(exist_ok=True)
     raw=dest/'piano.wav'
-    fade=f'afade=t=in:d=0.06,afade=t=out:st={seconds-.6}:d=0.6'
+    tail=.075 if isinstance(chart,dict) else .6
+    fade=f'afade=t=in:d=0.06,afade=t=out:st={seconds-tail}:d={tail}'
     subprocess.run(['ffmpeg','-v','error','-y','-ss',str(start),'-t',str(seconds),'-i',
                     str(CACHE/'source.m4a'),'-af',fade,'-ar','44100','-ac','2',str(raw)],check=True)
     for suffix,steps in [('',0),('-c',-3)]:
         shift_c(raw,dest/('piano'+suffix+'.mp3'),steps)
+    if isinstance(chart,dict):
+        if not chart['twoHands']: return
+        path=dest/'practice.json'
+        path.write_text(json.dumps(chart),encoding='utf8')
+        chart=path
     for pitch in (False,True):
         for strict in (False,True):
             separate(raw,chart,ROOT/'.local-work/hands'/song,-3,pitch,strict)
@@ -237,7 +247,11 @@ def audio(song,chart,start,seconds):
 def write(name,data):
     dest=ROOT/(name+'.json')
     dest.write_bytes((json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n').encode())
-    print(name,len(data['notes']),len(data['starts']),data['duration'],flush=True)
+    if isinstance(data,list):
+        for clip in data:
+            print(clip['id'],len(clip['notes']),clip['duration'],flush=True)
+    else:
+        print(name,len(data['notes']),len(data['starts']),data['duration'],flush=True)
     return dest
 
 if __name__=='__main__':

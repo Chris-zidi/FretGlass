@@ -23,6 +23,10 @@
 - 本地已有同版缓存时在项目目录运行 `.\.local-work\audio\Scripts\python.exe -B -X utf8 hotel_video_audio.py`，再运行 `node build.cjs`、`node hotelvideocheck.cjs`。MIDI 大滑音在弯音轮范围不足时可能换基音，优先以主奏分轨验听。
 
 ## 2026-12-29 · 古典钢琴与多声部
-- [Orchestrion Rolls · 肖邦降 E 大调夜曲](https://rolls.orchestrion.app/s/chopin-nocturne-op9-2/) · Mutopia 1590，Renato Biolcati Rinaldi 据 G. Schirmer 1881 制谱。[MXL](https://rolls.orchestrion.app/scores/chopin-nocturne-op9-2.mxl) 存入 `.local-work/chopin/mutopia.mxl`，运行 `python -B -X utf8 chopin_score.py`。练习版改编时值、双手、力度与装饰音，沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。[教学视频](https://www.bilibili.com/video/BV1hF4m1A7Hi/) 的两段仅在本机使用，开头 0–33 秒，第 5–8 小节 1073.54–1108.30 秒。全曲 34 小节采样版另计。
+- [Orchestrion Rolls · 肖邦降 E 大调夜曲](https://rolls.orchestrion.app/s/chopin-nocturne-op9-2/) · Mutopia 1590，Renato Biolcati Rinaldi 据 G. Schirmer 1881 制谱。[MXL](https://rolls.orchestrion.app/scores/chopin-nocturne-op9-2.mxl) 存入 `.local-work/chopin/mutopia.mxl`，运行 `python -B -X utf8 chopin_score.py`。练习版改编时值、双手、力度与装饰音，沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。[教学视频](https://www.bilibili.com/video/BV1hF4m1A7Hi/) 的原声只在本机使用，开头 0–33 秒、第 5–8 小节 1073.54–1108.30 秒，另有后半段九段教学。全曲 34 小节采样版另计。
 - [Orchestrion Rolls · 月光奏鸣曲第一乐章](https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-1/) · Mutopia 276，Stewart Holmes 据 Berners 1908 版制谱，A. Winterberger 编订。[MXL](https://rolls.orchestrion.app/scores/beethoven-moonlight-sonata-1.mxl) 存入 `.local-work/moonlight/mutopia.mxl`，运行 `python -B -X utf8 moonlight_score.py`。练习版改编连音、声部、练习手别、力度与和声，沿用 [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/)。没有指定演奏录音。转换时按 voice 和 backup 处理复调，同键合并后保留每个原声部时值。
 - 复用时先核版本、弱起和拍号。教学视频的讲解与实奏分开，先定位纯示范，再用低音锚定每拍。源谱时值、手离键和踏板分开。重建后执行 `node build.cjs` 与 `node classicalcheck.cjs`。新曲独立核对拍点和授权，勿复用旧曲音频或时间点。
+
+### 肖邦 Op.9 No.2 · 同一乐句的两遍示范
+- [第 7 小节合手](https://www.bilibili.com/video/BV1hF4m1A7Hi/?t=1090) 和 [右手单练](https://www.bilibili.com/video/BV1hF4m1A7Hi/?t=1590) 各有 23 个右手音。先按音序检查漏音与重复音，再分别保留两次的录音时间。快速装饰音与左手有微小错位时，用慢放和谱峰复核，勿把邻近左右手一律对齐。报数里的语音不录成音符。
+- 同版音轨缓存约 2672.69 秒。在 FretGlass 目录运行 `.\.local-work\audio\Scripts\python.exe -B -X utf8 chopin_lessons.py --audio`、`node build.cjs` 和 `node classicalcheck.cjs`。九段索引见 CHOPIN-HANDOFF.md，换曲复用核对方法，重新测定时轴、指法及分段。

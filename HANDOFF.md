@@ -1,9 +1,14 @@
+## 2026-12-29 · 肖邦第 7 小节和后半段教学
+- 项目 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，从 aa66ada 接续。直接打开 [第 7 小节单练](http://127.0.0.1:48631/?song=chopin&edition=trill)，点「听第 7 小节合手」，再试 [第 32 小节报数](http://127.0.0.1:48631/?song=chopin&edition=run)。详见 [CHOPIN-HANDOFF.md](CHOPIN-HANDOFF.md) 的 23 音对照、九段索引和复现命令。
+- 先运行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`、`node handoff.cjs`、`node classicalcheck.cjs`。本机 197 个资源应可读，专项通过，`node handoff.cjs --test` 通过 10/10，Small Happiness 基准通过。手别分离有残响，指法是建议。不要把单手示范、原录音和 34 小节采样版拼在一起。
+- 同版音轨 `.local-work/chopin/source.m4a`。chopin_score.py 仅在变奏第 7 小节缩小跨手吸附范围，保留 45 ms 的两个音。chopin_lessons.py 生成 chopin-lessons.json。九段 24 步，4 段右手加 5 段合手。服务从清单初始化音频白名单，改段名需重启 FretGlass Service。页面读 player.portable.js，改完运行 `node build.cjs`。禁传录音、分轨及缓存。
+
 ## 2026-12-29 · 《夜曲》《月光》已接入，《加州旅馆》五处已校订
 - 目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，吉他基线 4de90fc。先看本节，再读 [CHOPIN-HANDOFF.md](CHOPIN-HANDOFF.md)。[肖邦原声](http://127.0.0.1:48631/?song=chopin) · [变奏](http://127.0.0.1:48631/?song=chopin&edition=variation) · [肖邦全曲](http://127.0.0.1:48631/?song=chopin&edition=score) · [月光第一乐章](http://127.0.0.1:48631/?song=moonlight) · [吉他第 7 小节](http://127.0.0.1:48631/?song=hotel&bar=7)。
-- 先执行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'` 和 `node handoff.cjs`。应显示入口与磁盘一致、99 个文件可读、10 组 OK。无监听时运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。有 404 先查 48631 的 node 进程和 server.cjs 音频白名单。服务实际读 player.portable.js。勿提交音频、缓存或内嵌本地音频的 player.js。
-- classical.js 负责谱源、分段、声部和节拍，piano.js 处理调号、三连符、附点和华彩分页。采样计时在 sampler.js。生成谱的命令和许可在 CHOPIN-HANDOFF.md。两个原声片段分别对应 1–4、5–8 小节，均含后接落点。全谱为钢琴采样。月光 24 个共享音在合奏只弹一次，单练时按声部时值。
+- 先执行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'` 和 `node handoff.cjs`。应显示入口与磁盘一致、197 个文件可读、10 组 OK。无监听时运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。有 404 先查 48631 的 node 进程和 server.cjs 音频白名单。服务实际读 player.portable.js。勿提交音频、缓存或内嵌本地音频的 player.js。
+- classical.js 负责谱源、分段、声部和节拍，piano.js 处理调号、三连符、附点和华彩分页。采样计时在 sampler.js。生成谱的命令和许可在 CHOPIN-HANDOFF.md。前两个原声片段分别对应 1–4、5–8 小节，均含后接落点。全谱为钢琴采样。月光 24 个共享音在合奏只弹一次，单练时按声部时值。
 - 现有验收包括 `node classicalcheck.cjs`、`node handoff.cjs --test` 10/10 与 `python -X utf8 skills/fretglass/scripts/run.py golden --brief`。改 JS 或谱先运行 `node build.cjs`。上次中断位置见 .local-work/handoff-checks.json 的 current。保留 Small Happiness 基准与吉他固定指板。
-- 后续可核《夜曲》变奏片内 17.783 秒快交替、补独立的尾段示范。吉他 22.4 秒 744 Hz 短余响仍不确定，不加一拨。半速网页复听在 .local-work/hotel/recheck-front/clip{1..4}-{0,1}.webm。仅剩 10 个闷音的参考弦品。未实测外部 MIDI 硬件或真机 iPad。
+- 吉他 22.4 秒 744 Hz 短余响仍不确定，不加一拨。半速网页复听在 .local-work/hotel/recheck-front/clip{1..4}-{0,1}.webm。仅剩 10 个闷音的参考弦品。未实测外部 MIDI 硬件或真机 iPad。
 
 ## 2026-12-29 · 《加州旅馆》视频单吉他版已上线
 

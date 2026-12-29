@@ -46,12 +46,12 @@ function setup(){
  ui.forestTools.hidden=!(piano&&isForest());forestShown=''
  ui.classicalTools.hidden=!classic()
  if(!piano||ui.solo.selectedIndex)setListening(null)
- ui.listenHands.hidden=!!ui.solo.selectedIndex||!piano
+ ui.listenHands.hidden=!!ui.solo.selectedIndex||!piano||rightHandDemo()
  if(piano){ui.keyTools.append(ui.cameras);keyUI()}
  else ui.stage.prepend(ui.cameras)
  if(recording)ui.mix.hidden=!piano||!!ui.solo.selectedIndex
  routeHands()
- ui.runLoop.hidden=!red;ui.solo.hidden=!piano;const part=parts[+track.value]||parts[0]
+ ui.runLoop.hidden=!red;ui.solo.hidden=!piano||rightHandDemo();const part=parts[+track.value]||parts[0]
  let ns=track.value==='all'?parts.flatMap((k,i)=>k.notes.map(n=>({...n,h:parts.length===2?1-i:n.h}))):part.notes.map(n=>({...n}))
  if(piano){
   for(const n of ns)n.h??=Number(n.m>=60)
@@ -143,9 +143,11 @@ function setup(){
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
  if(piano){ui.virtual.click();focus=-4;rightX=4}
  ui.cameras.hidden=!piano
+ ui.left.hidden=rightHandDemo()
+ ui.both.textContent=rightHandDemo()?'全键盘':'双手'
  ui.virtual.textContent=piano?'恢复钢琴':'仅看指板'
  if(!piano)planLeft();else analyzeBars()
- resetStudy();build();view=piano?0:1;camera();resetLoop();index=-1;jump(hotel?hotelCue():frames[0].at);renderAppreciation();learnOnSetup()
+ resetStudy();build();view=rightHandDemo()?2:piano?0:1;camera();resetLoop();index=-1;jump(hotel?hotelCue():classic()?.steps?0:frames[0].at);renderAppreciation();learnOnSetup()
 }
 function identifyChord(pcs){
  let found
@@ -199,7 +201,7 @@ function update(force=false){
  if(piano){pianoScore();if(isForest())forestSync(f.bar);if(classic())classicSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(soloOffset?Math.floor((soloOffset+t)/60)+':'+String(Math.floor((soloOffset+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute()
- t=Math.max(hotel?hotelPickup:frames[0].at,at)
+ t=Math.max(hotel?hotelPickup:classic()?.steps?0:frames[0].at,at)
  if(hotel&&hotelVoice>=0&&t<hotelStarts[24]){hotelVoice=-1;paintHotelVoice()}
  if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}

@@ -75,6 +75,23 @@ const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
   assert.equal((await state()).bar,5)
   await listen(/chopin-var\/piano.mp3$/)
   await pageCheck(require('./chopin-var.json'))
+  // The two performances share a melodic shape, not a clock. A fast
+  // F5/G5 pair and two RH pickups must survive hand synchronization.
+  const clips=require('./chopin-lessons.json')
+  const rh7=chart=>chart.notes.filter(n=>n.h===1&&n.bar===7)
+  const variation=rh7(require('./chopin-var.json'))
+  const melody=[76,...Array(7).fill([77,79]).flat(),77,76,77,79,79,74,75,72]
+  assert.deepEqual(variation.map(n=>n.m),melody)
+  assert.deepEqual(rh7(clips[0]).map(n=>n.m),melody)
+  assert.deepEqual([9,10,18,19].map(i=>variation[i].t),[17.783,17.828,18.658,19.251])
+  for(const n of variation){
+   await seek(n.t)
+   assert((await state()).hits.some(([m,h,f])=>m===n.m&&h===1&&f===n.suggested))
+  }
+  await p.click('#trillLink')
+  assert.equal(await p.inputValue('#chopinEdition'),'trill')
+  await p.click('#trillLink')
+  assert.equal((await state()).bar,7)
   await p.selectOption('#classicalPart','6')
   await p.click('#classicalLoop')
   const {A,B}=await state()
@@ -82,6 +99,57 @@ const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
   await seek(B-.13)
   await p.waitForFunction(()=>window.__fretClassical().t<11&&window.nonSilent())
   await p.click('#play')
+  await p.click('#trillLink')
+  await p.setViewportSize({width:820,height:1180})
+  for(const [i,c] of clips.entries()){
+   if(i)await p.click('#clipNext')
+   assert.equal(await p.inputValue('#chopinEdition'),c.id)
+   assert.equal(await p.isVisible('#listenHands'),c.twoHands)
+   assert.equal(await p.isVisible('#left'),c.twoHands)
+   assert.equal(await p.locator('#classicalPart option').count(),c.steps.length)
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   await listen(new RegExp('chopin-'+c.id+'/piano[.]mp3$'))
+   await pageCheck(c)
+   for(const [j,s] of c.steps.entries()){
+    await p.selectOption('#classicalPart',String(j))
+    assert.equal((await state()).t,j?s.at:0)
+    assert.equal(await p.textContent('#classicalHint'),s.hint)
+    if(!c.twoHands)assert(await p.locator('#staff .clipGap').count()>0)
+   }
+   if(c.id==='trill'){
+    await p.click('#classicalLoop')
+    assert.equal((await state()).A,c.steps[1].at)
+    await seek(c.duration-.12)
+    await p.waitForFunction(()=>window.__fretClassical().t<3&&window.nonSilent())
+    await p.click('#play')
+    await p.click('#clipLoop')
+    assert.equal((await state()).A,0);assert.equal((await state()).B,c.duration)
+    await p.click('#play')
+   }
+   if(c.twoHands){
+    for(const [h,side] of ['left','right'].entries()){
+     await seek(c.starts[0])
+     await p.click('#listenHands [data-hand="'+h+'"]')
+     await listen(new RegExp('/hands/chopin-'+c.id+'/'+side+'(-clean)?[.]mp3$'))
+    }
+    await p.click('#listenHands [data-hand="both"]')
+   }
+   if(c.id==='run'){
+    assert.equal(c.groups.length,12)
+    for(const [j,t] of c.groups.entries()){
+     await seek(t+.003)
+     assert.equal(await p.textContent('#classicPulse .on'),String(j+1))
+    }
+    await p.selectOption('#mix',{index:1})
+    await listen(/^sample$/)
+   }
+  }
+  await p.click('#cKey')
+  await p.selectOption('#mix',{index:3})
+  await seek(0)
+  await listen(/chopin-home\/piano-c.mp3$/)
+  console.log('Nocturne · 23 RH attacks, 9 source clips, step & clip loops, 10 hand stems and 12 counted groups OK')
+  await p.setViewportSize({width:1440,height:1000})
   await p.selectOption('#chopinEdition','score')
   await pageCheck(require('./chopin-score.json'))
   await p.selectOption('#classicalPart','32')

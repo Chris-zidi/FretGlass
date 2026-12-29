@@ -3,8 +3,14 @@ import chopinOpening from './chopin.json'
 import chopinVariation from './chopin-var.json'
 import chopinScore from './chopin-score.json'
 import moonlight from './moonlight.json'
+import practiceClips from './chopin-lessons.json'
 const chopinVersions={opening:chopinOpening,variation:chopinVariation,score:chopinScore}
+for(const [i,clip] of practiceClips.entries()){
+ chopinVersions[clip.id]=clip
+ ui.chopinClips.append(new Option((i+1)+'　'+clip.title,clip.id))
+}
 const classic=()=>piano?parts[0]?.classic:null
+const rightHandDemo=()=>classic()?.twoHands===false
 const isMoon=()=>classic()===moonlight
 const inMoonLayer=(n,layer)=>n.layer===layer||n.layers?.includes(layer)
 const classicBar=bar=>classic().bars[bar-(classic().first??1)]
@@ -29,7 +35,7 @@ const nocturneLessons=[
  [4,'第一句收尾','放轻内声，留出句尾的呼吸。旋律连到下一句的起音。'],
  [5,'主题变奏','和开头对听。保持左手落点，右手装饰音贴键弹，不要一颗颗加重。'],
  [6,'装饰音','把装饰音前后的骨干音先连好，再把小音符放回拍内。'],
- [7,'颤音与低音','右手小幅转动，先把左手每组三音的第一个音对齐。'],
+ [7,'颤音与低音','右手 2、3 指交替，最快两音约隔 45 毫秒。先听两个高音怎样略早于左手落下。'],
  [8,'变奏收尾','左手稳定，右手轻轻收尾。对照第 4 小节听旋律的变化。'],
  [9,'对比句','先听低音移动，再分辨大和弦和小和弦的色彩。'],
  [13,'主题回归','复用开头的左手，右手先去掉装饰音练骨架。'],
@@ -47,12 +53,14 @@ const pulseLights=Array.from({length:12},(_,i)=>{
 let classicLessons=[],classicStamp=''
 function classicPulseAt(row,time){
  if(isMoon())return Math.max(0,Math.min(11,Math.floor((time+.00051-row.at)*moonlight.bpm/20)))
- return row.pulse.findLastIndex(s=>s<=time+.0005)
+ const i=row.pulse.findLastIndex(s=>s<=time+.0005)
+ return i<0?-1:i+(row.firstPulse??0)
 }
 function classicChordAt(bar,time){
  const row=classicBar(bar)
+ const beat=row.chordTimes?row.chordTimes.findLastIndex(at=>at<=time+.0005):Math.floor(classicPulseAt(row,time)/3)
  const raw=isMoon()?(row.changes.findLast(c=>c.at<=time+.00051)??row.changes[0]).name:
-  row.chords[Math.max(0,Math.floor(classicPulseAt(row,time)/3))]
+  row.chords[Math.max(0,beat)]
  const p=parseChord(raw)
  const name=chordDisplay(p,shiftAt(time)).replaceAll('#','♯').replaceAll('b','♭')
  return {...p,name}
@@ -68,24 +76,37 @@ function classicHarmony(b){
 }
 function classicSync(bar){
  const data=classic(),row=classicBar(bar),pulse=classicPulseAt(row,t)
- const stamp=[data===chopinOpening,data===chopinVariation,isMoon(),inC,bar,pulse].join('/')
+ const step=data.steps?Math.max(0,data.steps.findLastIndex(s=>s.at<=t+.0005)):-1
+ const group=data.groups?.findLastIndex(at=>at<=t+.0005)
+ const chord=classicChordAt(bar,t).name
+ const stamp=[data.id,isMoon(),inC,bar,pulse,step,group,chord].join('/')
  if(stamp===classicStamp)return
  classicStamp=stamp
- const section=classicLessons.findLastIndex(s=>s[0]<=bar)
+ const section=step>=0?step:classicLessons.findLastIndex(s=>s[0]<=bar)
  ui.classicalPart.selectedIndex=section
- ui.classicalHint.textContent=bar>classicLessons.at(-1)[0]&&recording?'下一句的落点，听完余韵再松手。':classicLessons[section][2]
- ui.classicMeter.textContent=isMoon()?'2/2':bar===32?'华彩':pulse<0?'弱起':'12/8'
- pulseLights.forEach((el,i)=>el.classList.toggle('on',i===pulse))
- ui.classicChord.textContent=classicChordAt(bar,t).name
+ ui.classicalHint.textContent=data.steps?data.steps[step].hint:
+  bar>classicLessons.at(-1)[0]&&recording?'下一句的落点，听完余韵再松手。':classicLessons[section][2]
+ ui.classicMeter.textContent=isMoon()?'2/2':bar===32?'华彩':data.id==='trill'?'颤音':pulse<0?'弱起':'12/8'
+ ui.classicPulse.hidden=!row.pulse?.length&&!data.groups&&!isMoon()
+ pulseLights.forEach((el,i)=>el.classList.toggle('on',i===(group??pulse)))
+ ui.classicChord.textContent=chord
 }
 function openClassical(data){
  leaveCourse();stop();red=false;inC=analysisMode=false
- const moon=data===moonlight,source=data===chopinOpening||data===chopinVariation
+ const moon=data===moonlight,source=!!data.steps||data===chopinOpening||data===chopinVariation
+ const clipIndex=practiceClips.indexOf(data)
+ ui.clipNext.hidden=clipIndex<0||clipIndex===practiceClips.length-1
+ ui.clipLoop.hidden=clipIndex<0
+ ui.classicalLoop.textContent=data.steps?'循环这一步':'循环本段'
+ ui.trillLink.hidden=moon||clipIndex>=0&&data.id!=='trill'
+ ui.trillLink.textContent=data.id==='trill'?'听第 7 小节合手':'第 7 小节慢练'
+ ui.classicPulse.classList.toggle('counting',!!data.groups)
+ ui.classicPulse.setAttribute('aria-label',data.groups?'华彩报数进度':'每组三个音')
  ui.solo.selectedIndex=0;mode.selectedIndex=1
- pulseLights.forEach((el,i)=>{if(!(i%3))el.textContent=moon?['1','+','2','+'][i/3]:1+i/3})
+ pulseLights.forEach((el,i)=>{el.textContent=data.groups?i+1:i%3?'':moon?['1','+','2','+'][i/3]:1+i/3})
  ui.moonLayer.hidden=!moon;ui.moonLayer.value='all';ui.chopinEdition.hidden=moon
  if(!moon)ui.chopinEdition.value=Object.keys(chopinVersions).find(k=>chopinVersions[k]===data)
- if(source)selectAudio(true,data===chopinVariation?'chopin-var':'chopin')
+ if(source)selectAudio(true,data.steps?'chopin-'+data.id:data===chopinVariation?'chopin-var':'chopin')
  else{
   setListening(null);recording=false;recordingSong='';keyModules=[];shiftUpTritone=false
   ui.tonic.value=moon?'1':'3';ui.mix.hidden=true;ui.mix.selectedIndex=1
@@ -94,21 +115,44 @@ function openClassical(data){
  track.replaceChildren(new Option('钢琴双谱表','0'))
  ui.song.textContent=moon?'月光奏鸣曲 · 第一乐章':'降 E 大调夜曲 · Op. 9 No. 2'
  ui.status.textContent=moon?'贝多芬 · 升 C 小调 · 69 小节 · 钢琴采样 ♩=54 · 指法与和声为练习建议':
+  data.steps?'老师慢练 '+(clipIndex+1)+' / '+practiceClips.length+' · 视频 '+Math.floor(data.offset/60)+':'+String(Math.floor(data.offset%60)).padStart(2,'0')+' · '+(data.twoHands?'双手原声 · 分手与踏板为估算':data.counted?'右手原声含老师报数 · 切到谱音可去掉人声':'右手原声 · 和弦参考全谱 · 指法为建议'):
   source?'肖邦 · 教学视频示范原声 · 含弱起和下一句落点 · 分手音频与踏板为估算':'肖邦 · 34 小节全谱 · 钢琴采样 ♩=66 · 装饰音与华彩为练习弹法'
  ui.classicCredit.href=moon?'https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-1/':data.credit.source
  ui.classicCredit.textContent=moon?'Mutopia 276 · CC BY-SA 2.5 ↗':'Mutopia 1590 · CC BY-SA 3.0 ↗'
  ui.classicCredit.title=(moon?data.credit:data.credit.engraving)+' · FretGlass 练习改编'
  classicLessons=(moon?moonLessons:nocturneLessons).filter(([bar])=>!source||bar>=data.first&&bar<data.first+4)
- ui.classicalPart.replaceChildren(...classicLessons.map(([n,title])=>new Option('第 '+n+' 小节 · '+title,n)))
+ if(data.steps)ui.classicalPart.replaceChildren(...data.steps.map((step,i)=>new Option((i+1)+' · '+step.title,i)))
+ else ui.classicalPart.replaceChildren(...classicLessons.map(([n,title])=>new Option('第 '+n+' 小节 · '+title,n)))
  classicStamp=''
  setup()
 }
 ui.chopinSong.onclick=()=>openClassical(chopinOpening)
 ui.moonSong.onclick=()=>openClassical(moonlight)
 ui.chopinEdition.onchange=()=>openClassical(chopinVersions[ui.chopinEdition.value])
-ui.classicalPart.onchange=()=>{resetLoop();jump(barMap.get(+ui.classicalPart.value).at)}
+ui.classicalPart.onchange=()=>{
+ resetLoop()
+ const steps=classic().steps,i=ui.classicalPart.selectedIndex
+ jump(steps?(i===0?0:steps[i].at):barMap.get(+ui.classicalPart.value).at)
+}
+function repeatClip(i){
+ const clip=classic()
+ resetLoop()
+ A=i>0?clip.steps[i].at:0
+ B=i==null?end:clip.steps[i+1]?.at??end
+ ui.a.textContent='A '+A.toFixed(2);ui.b.textContent='B '+B.toFixed(2)
+ ui.rangeText.textContent=i==null?'循环整段示范':'循环 · '+clip.steps[i].title
+ jump(A)
+ if(!playing)play.click()
+}
+ui.clipLoop.onclick=()=>repeatClip()
+ui.clipNext.onclick=()=>openClassical(practiceClips[practiceClips.indexOf(classic())+1])
+ui.trillLink.onclick=()=>{
+ if(classic().id!=='trill')openClassical(chopinVersions.trill)
+ else{openClassical(chopinVariation);jump(barMap.get(7).at)}
+}
 ui.classicalLoop.onclick=()=>{
  const i=ui.classicalPart.selectedIndex
+ if(classic().steps)return repeatClip(i)
  repeatBars(classicLessons[i][0],(classicLessons[i+1]?.[0]??barOrder.at(-1).bar+1)-1)
 }
 ui.moonLayer.onchange=()=>{

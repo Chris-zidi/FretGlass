@@ -70,12 +70,14 @@ function pianoScore(){
   const text=(x,y,s,fs=15,col='#ecedf7',font='Microsoft YaHei,sans-serif')=>{svg+='<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+fs+'" font-family="'+font+'" text-anchor="middle">'+s+'</text>'}
   const line=(x,y,b,e,c='#787f96',w=1)=>{svg+='<path d="M'+x+' '+y+'L'+b+' '+e+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
   const headShift=46
-  text(39,19-headShift,'1 = '+pcLabel(pageTonic,frames[index].at),15);text(39,44-headShift,'右手音名',15,ink[1]);text(39,415,'左手音名',15,ink[0])
-  text(39,111,'右手首调',15,ink[1]);text(39,362,'左手首调',15,ink[0])
+  text(39,19-headShift,'1 = '+pcLabel(pageTonic,frames[index].at),15);text(39,44-headShift,'右手音名',15,ink[1])
+  if(!rightHandDemo())text(39,415,'左手音名',15,ink[0])
+  text(39,111,'右手首调',15,ink[1])
+  if(!rightHandDemo())text(39,362,'左手首调',15,ink[0])
   line(8,112-headShift,W-8,112-headShift,'#363d54')
   svg+='<defs><radialGradient id="chordGlowGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff0bd" stop-opacity=".85"/><stop offset="52%" stop-color="#ffcf79" stop-opacity=".3"/><stop offset="100%" stop-color="#ffcf79" stop-opacity="0"/></radialGradient></defs>'
   svg+='<g transform="translate(0 40)">'
-  for(let h of [0,1]){
+  for(let h of rightHandDemo()?[1]:[0,1]){
    const top=h?150:237
    for(let k=0;k<5;k++)line(25,top+k*10,85+page.length*barWidth,top+k*10,'#858ba0')
    if(pageTonic===10){
@@ -96,8 +98,8 @@ function pianoScore(){
    }
    text(count||threeFlats(pageTonic)||isForest()&&pageTonic===1?38:pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
   }
-  line(25,150,25,277,'white',2)
-  svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'
+  line(25,150,25,rightHandDemo()?190:277,'white',2)
+  if(!rightHandDemo())svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'
   const accidentals=new Map()
   // Auto layout: interval pills and chord names never overlap each other or the note text above/below the staff.
   const occupied=[],dyadJobs=[],boxList=[]
@@ -143,7 +145,7 @@ function pianoScore(){
    const gap=Math.min(j?Math.abs(x-locations[j-1]):Infinity,j+1<rows.length?Math.abs(locations[j+1]-x):Infinity)
    if(!j||rows[j-1].bar!==f.bar){
     accidentals.clear()
-    line(barLeft,-32-headShift,barLeft,99,'#333c54');line(barLeft,150,barLeft,277)
+    line(barLeft,-32-headShift,barLeft,99,'#333c54');line(barLeft,150,barLeft,rightHandDemo()?190:277)
     text(barLeft+9,-36-headShift,bar.frames.length<activeBar.frames.length&&capacity===1?f.bar+' · '+(1+skip/windowSize)+' / '+Math.ceil(activeBar.frames.length/windowSize):f.bar,11,'#9ba6c4')
    }
    if(!f.hit.length){
@@ -302,10 +304,26 @@ function pianoScore(){
     '<text class="chordName" x="'+pick.c.x.toFixed(1)+'" y="'+pick.c.y.toFixed(1)+'" font-size="11" font-weight="700" fill="'+col+'" stroke="#0b1016" stroke-width="2.8" paint-order="stroke" stroke-linejoin="round">'+label+'</text></g>'
   })
   svg+=boxSvg+dyadSvg
+  if(rightHandDemo()){
+   // The teacher's real attack intervals are more useful than an empty bass staff.
+   const ms=rows.map((f,j)=>Math.round(1000*((frames[firstFrame+j+1]?.at??f.at)-f.at)))
+   const longest=Math.max(1,...ms)
+   line(20,235,W-24,235,'#24394b')
+   text(58,264,'原速间隔',14,'#83e6d6')
+   text(198,264,'到下一个音的时间（毫秒）',12,'#a2b5cd')
+   line(85,352,W-21,352,'#405264')
+   rows.forEach((f,j)=>{
+    const height=ms[j]*62/longest,x=locations[j],w=Math.min(22,barWidth/page[0].frames.length*.4)
+    svg+='<g class="clipGap" data-frame="'+j+'">'
+    if(ms[j])svg+='<rect x="'+(x-w/2)+'" y="'+(352-height)+'" width="'+w+'" height="'+height+'" rx="2" fill="#3d7e85"/>'
+    text(x,375,ms[j]||'尾音',12,'#abc4d7')
+    svg+='</g>'
+   })
+  }
   drawPedals(page,W,barWidth)
   const right=85+page.length*barWidth
   scoreRight=right
-  line(right,-32-headShift,right,99,'#536379');line(right,150,right,277)
+  line(right,-32-headShift,right,99,'#536379');line(right,150,right,rightHandDemo()?190:277)
   ui.staff.innerHTML=svg+'<g class="touches" pointer-events="none"/><g class="chordFx" pointer-events="none"></g></g></svg>'
   litNotes='';fxStamp='';fxInfo=null;hotBoxIdx=-1
  }
@@ -325,6 +343,10 @@ function pianoScore(){
  const stamp=index+':'+held.map(n=>n.m).join(',')
  if(stamp!==litNotes){
   litNotes=stamp
+  if(rightHandDemo()){
+   ui.staff.querySelector('.clipGap.active')?.classList.remove('active')
+   if(held.length)ui.staff.querySelector('.clipGap[data-frame="'+(index-firstFrame)+'"]')?.classList.add('active')
+  }
   ui.staff.querySelector('.touches').innerHTML=held.map(n=>{
    if(!noteHeads.has(n))return ''
    const y=staffY(n),color=ink[n.h]

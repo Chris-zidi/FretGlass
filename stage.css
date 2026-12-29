@@ -195,6 +195,15 @@ nav .tempo #normalRate{width:4.2em}
 @media(max-width:540px){#bars .numericDegree{font-size:13px;padding:0 4px}#bars button{column-gap:5px}#bars button strong{font-size:21px}}
 #classicalTools:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;padding:8px 12px;background:#101b27;border-top:2px solid #62e3ce}
 #classicalTools select{max-width:100%}
+#chopinEdition{color:#a4eedf;background:#14292c;border-color:#30605d}
+#classicalTools #trillLink{color:#97f2dc;border-color:#30605d}
+#classicalTools #clipNext{color:#c5d0e1}
+#staff .clipGap.active :is(rect,text){fill:#80f4d9}
+#classicPulse.counting i{margin:0;width:18px;height:20px;background:#1b2d3e;color:#acc1d9;border-radius:5px;font:600 11px/20px system-ui;text-align:center}
+#classicPulse.counting i.on{background:#71e6d0;color:#071917}
+#classicPulse.counting{gap:2px}
+#classicalTools .classicBeat:has(.counting){flex-wrap:wrap}
+#classicalTools:has(#clipLoop:not([hidden])) #classicalHint{min-width:min(310px,100%);flex-basis:400px}
 #classicCredit{color:#96aec3;font-size:11px;text-decoration:none;white-space:nowrap}
 #classicCredit:hover{text-decoration:underline;color:#99f1df}
 #classicalHint{color:#c5d0e1;flex:1 1 320px;line-height:1.5;font-size:14px;min-height:3em;display:flex;align-items:center}

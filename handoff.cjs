@@ -28,6 +28,11 @@ async function main(){
  const missing=[]
  let count=0
  const media=['hotel.mp3','hotel-lead.mp3','.local-work/hotel/bv-solo.mp3','piano-pro-bank.json']
+ for(const {id,twoHands} of require('./chopin-lessons.json')){
+  const song='chopin-'+id
+  if(twoHands)local[song]=local.chopin
+  else media.push(...local.chopin.map(file=>'.local-work/'+song+'/'+file))
+ }
  for(const [song,files] of Object.entries(local)){
   media.push(...files.map(n=>'.local-work/'+song+'/'+n),...stems.map(n=>'.local-work/hands/'+song+'/'+n))
  }

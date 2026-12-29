@@ -54,6 +54,9 @@ function assignFingers(){
     if(cost<best){best=cost;choice=a}
    }
    choose([],0)
+   // Keep one stable pair for the two independently timed performances of m.7.
+   if(h&&group.length===1&&classic()&&group[0].bar===7&&group[0].suggested&&
+      (classic()===chopinVariation||classic().id==='trill'))choice=[group[0].suggested-1]
    group.forEach((n,i)=>n.finger=i<choice.length?choice[i]+1:null)
    for(const n of group)if(n.finger)recent.set(n.m,n)
    held=held.filter(n=>!group.some(k=>k.finger===n.finger||Math.abs(k.m-n.m)>13)).concat(group.filter(n=>n.finger))
@@ -277,13 +280,13 @@ function pianoMotion(){
  const now=performance.now()/1000,dt=Math.min(.1,now-lastBreath)
  lastBreath=now
  const wrists=[wristPath(0),wristPath(1)]
- const separation=Math.max(0,(5.58-(wrists[1].x-wrists[0].x))/2)
+ const separation=rightHandDemo()?0:Math.max(0,(5.58-(wrists[1].x-wrists[0].x))/2)
  wrists[0].x-=separation;wrists[1].x+=separation
  const poses=wrists.map((w,h)=>handPose(h,w,restingMotion(h,now,dt)))
  spreadTips(poses)
  for(const [h,{wrist,weights,targets}] of poses.entries()){
   articulate(h+1,wrist,targets,weights.map(x=>+(x>=.99999)))
-  targets.forEach((p,i)=>tips[h*5+i].copy(p))
+  targets.forEach((p,i)=>h===0&&rightHandDemo()?tips[i].set(100,100,0):tips[h*5+i].copy(p))
  }
 
 }
