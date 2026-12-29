@@ -44,6 +44,7 @@ function setup(){
  hotelControls()
  if(!piano)leaveCourse()
  ui.forestTools.hidden=!(piano&&isForest());forestShown=''
+ ui.classicalTools.hidden=!classic()
  if(!piano||ui.solo.selectedIndex)setListening(null)
  ui.listenHands.hidden=!!ui.solo.selectedIndex||!piano
  if(piano){ui.keyTools.append(ui.cameras);keyUI()}
@@ -58,6 +59,11 @@ function setup(){
    inC=false;keyUI();ui.status.textContent='移调后超出 88 键范围，保留原调'
   }
   for(const n of ns)n.m+=shiftAt(n.t)
+ }
+ if(isMoon()&&ui.moonLayer.value!=='all'){
+  ui.listenHands.hidden=ui.solo.hidden=true
+  ns=ns.filter(n=>inMoonLayer(n,ui.moonLayer.value))
+  if(ui.moonLayer.value==='arp')for(const n of ns)if(n.arp)Object.assign(n,n.arp,{suggested:null})
  }
  if(piano&&ui.solo.selectedIndex)ns=ns.filter(n=>(n.h??Number(n.m>=60))===ui.solo.selectedIndex-1)
  strings=part.tuning?.length||6
@@ -93,6 +99,15 @@ function setup(){
  n.finger=step>4?null:h?step+1:5-step})
  }
  }
+ if(classic()){
+  // A finger can leave before the written voice ends. A re-strike damps the previous voice.
+  const next=new Map()
+  for(let i=ns.length-1;i>=0;i--){
+   const n=ns[i]
+   n.soundEnd=Math.min(n.e,next.get(n.m)??Infinity)
+   next.set(n.m,n.t)
+  }
+ }
  let active=[]
  frames=Array.from(map,([at,hit])=>{
  active=active.filter(n=>n.e>at+.005&&!hit.some(k=>piano?k.m===n.m||k.h===n.h&&(k.finger===n.finger||Math.abs(k.m-n.m)>13):k.s===n.s)).concat(hit)
@@ -110,17 +125,17 @@ function setup(){
   return [...empty,f]
  })
  if(piano&&trackGrid()){
-  for(const [i,at] of trackGrid().entries()){
-   const f=frames.find(f=>f.bar===i+1)
-   if(!f)frames.push({at,hit:[],ns:[],bar:i+1})
+  for(const [i,start] of trackGrid().entries()){
+   const bar=i+(classic()?.first??1),at=classic()?Math.round(start*1000)/1000:start
+   const f=frames.find(f=>f.bar===bar)
+   if(!f||f.at>at+.001&&f.hit.length)frames.push({at,hit:[],ns:[],bar})
    else if(!f.hit.length)f.at=at
-   else if(f&&f.at>at+.001)frames.push({at,hit:[],ns:[],bar:i+1})
-
   }
   frames.sort((a,b)=>a.at-b.at)
  }
  end=red?(ui.version.selectedIndex?29:lead.duration):hotel?hotelDuration():ensemble?ensemble.duration:ns.reduce((a,n)=>Math.max(a,n.e),0);
  if(isForest())end=forestEnd
+ if(classic())end=classic().duration
  if(recording&&recordingSong==='first')end=Math.max(end,FIRST_DURATION)
  seek.max=end
  configurePedals(track.value==='all'?parts:[part])
@@ -181,7 +196,7 @@ function update(force=false){
  
  }
  if(current!==key||force){if(piano)pose(ns);lesson({...f,ns});current=key}
- if(piano){pianoScore();if(isForest())forestSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(soloOffset?Math.floor((soloOffset+t)/60)+':'+String(Math.floor((soloOffset+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ if(piano){pianoScore();if(isForest())forestSync(f.bar);if(classic())classicSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(soloOffset?Math.floor((soloOffset+t)/60)+':'+String(Math.floor((soloOffset+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute()
  t=Math.max(hotel?hotelPickup:frames[0].at,at)
@@ -359,6 +374,12 @@ else if(entrySong==='hotel'){
  openHotel(params.get('version')!=='studio')
  const bar=Number(params.get('bar'))
  if(Number.isInteger(bar)&&bar>=1&&bar<=hotelStarts.length)jump(hotelStarts[bar-1])
+}
+else if(entrySong==='moonlight'||entrySong==='chopin'){
+ const q=new URLSearchParams(location.search)
+ openClassical(entrySong==='moonlight'?moonlight:Object.hasOwn(chopinVersions,q.get('edition'))?chopinVersions[q.get('edition')]:chopinOpening)
+ const bar=barMap.get(Number(q.get('bar')))
+ if(bar)jump(bar.at)
 }
 else if(entrySong==='forest')ui.forestSong.click()
 else if(entrySong==='first')ui.firstSong.click()

@@ -17,7 +17,7 @@ function midiPedals(track){
 }
 function configurePedals(selected){
  const inferred=recording||ensemble
- const raw=recording?(pedalData[recordingSong]||[]):ensemble?pedalData.lilac:selected.flatMap(k=>k?.pedals||[])
+ const raw=classic()?classic().pedals:recording?(pedalData[recordingSong]||[]):ensemble?pedalData.lilac:selected.flatMap(k=>k?.pedals||[])
  spans=[]
  for(const [a,stop] of [...raw].sort((x,y)=>x[0]-y[0])){
   const b=Math.min(stop,end)
@@ -27,7 +27,7 @@ function configurePedals(selected){
   else spans.push([a,b])
  }
  pedalPanel.hidden=pedalLane.hidden=!piano||!spans.length
- document.getElementById('pedalSource').textContent=inferred?'踏板推测':'MIDI 踏板'
+ document.getElementById('pedalSource').textContent=inferred?'踏板推测':classic()?'谱面踏板':'MIDI 踏板'
  cues=[]
  spans.forEach(([a,b],i)=>{
   if(i&&a-spans[i-1][1]<.23){cues.pop();cues.push([spans[i-1][1],'换踏板'])}
@@ -89,7 +89,7 @@ function drawPedals(page,W,width){
  if(pedalLane.hidden)return
  let svg='<svg width="100%" height="23" viewBox="0 0 '+W+' 23" preserveAspectRatio="none"><text x="12" y="16" fill="#86e9da" font-size="13">Ped.</text>'
  page.forEach((bar,i)=>{
-  const l=85+i*width,r=l+width,a=bar.at,b=barOrder[bar.order+1]?.at??end
+  const l=85+i*width,r=l+width,a=bar.at,b=bar.until??barOrder[bar.order+1]?.at??end
   const pos=s=>{
    if(s<=a)return l
    if(s>=b)return r

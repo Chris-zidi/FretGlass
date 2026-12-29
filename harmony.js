@@ -56,6 +56,7 @@ function audioVotes(start,stop){
  return votes
 }
 function estimateBar(b,stop){
+ if(classic())return classicHarmony(b)
  if(isForest())return forestHarmony(b)
  if(!b.notes.length){
   b.name='休止';b.text='本小节无按键';b.source='谱面';return

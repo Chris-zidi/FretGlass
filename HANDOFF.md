@@ -1,15 +1,14 @@
-## 夜曲和月光接入中 · 吉他复听完成
-- 目录 D:\项目库\1. Tool\FretGlass，分支 wip/red-swan-movable-do。五处吉他按慢放核过并改谱，`node hotelvideocheck.cjs` 通过，4 对网页半速录音在 .local-work/hotel/recheck-front/clip{1..4}-{0,1}.webm。22.4 秒 744 Hz 余响不能断言来源，不额外拨弦。
-- 新增计划 `?song=moonlight` 按 Mutopia 276 第一乐章 69 小节。另有肖邦视频开头、1073.54 秒起的变奏与全谱三个入口。生成中 `.\.local-work\audio\Scripts\python.exe -B -X utf8 chopin_score.py --audio`，本地音频不上传。需要完成 UI、重启 48631、验收。
-
-## 2026-12-29 · 夜曲和吉他五处复听进行中
-- D:\项目库\1. Tool\FretGlass，wip/red-swan-movable-do，接手 9f57f3c。先看 CHOPIN-HANDOFF.md。已确认 .local-work/chopin/source.m4a 是 44 分钟教程，开头至 33 秒示范。缓存 mutopia.mxl / mutopia.xml 为 Rolls 转换的 Mutopia 1590 双手谱，参考版须保留 CC BY-SA 3.0 署名并分开视频和谱音。
-- 计划视频原声校对开头弱起、4 小节和第 5 小节初，另接全曲谱音练习。先查 `node handoff.cjs` 核验真实入口。吉他 5 处原始视频音轨及逐帧复听缓存 .local-work/hotel/recheck-{front,back}，暂未合并。
+## 2026-12-29 · 《夜曲》《月光》已接入，《加州旅馆》五处已校订
+- 目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，吉他基线 4de90fc。先看本节，再读 [CHOPIN-HANDOFF.md](CHOPIN-HANDOFF.md)。[肖邦原声](http://127.0.0.1:48631/?song=chopin) · [变奏](http://127.0.0.1:48631/?song=chopin&edition=variation) · [肖邦全曲](http://127.0.0.1:48631/?song=chopin&edition=score) · [月光第一乐章](http://127.0.0.1:48631/?song=moonlight) · [吉他第 7 小节](http://127.0.0.1:48631/?song=hotel&bar=7)。
+- 先执行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'` 和 `node handoff.cjs`。应显示入口与磁盘一致、99 个文件可读、10 组 OK。无监听时运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。有 404 先查 48631 的 node 进程和 server.cjs 音频白名单。服务实际读 player.portable.js。勿提交音频、缓存或内嵌本地音频的 player.js。
+- classical.js 负责谱源、分段、声部和节拍，piano.js 处理调号、三连符、附点和华彩分页。采样计时在 sampler.js。生成谱的命令和许可在 CHOPIN-HANDOFF.md。两个原声片段分别对应 1–4、5–8 小节，均含后接落点。全谱为钢琴采样。月光 24 个共享音在合奏只弹一次，单练时按声部时值。
+- 现有验收包括 `node classicalcheck.cjs`、`node handoff.cjs --test` 10/10 与 `python -X utf8 skills/fretglass/scripts/run.py golden --brief`。改 JS 或谱先运行 `node build.cjs`。上次中断位置见 .local-work/handoff-checks.json 的 current。保留 Small Happiness 基准与吉他固定指板。
+- 后续可核《夜曲》变奏片内 17.783 秒快交替、补独立的尾段示范。吉他 22.4 秒 744 Hz 短余响仍不确定，不加一拨。半速网页复听在 .local-work/hotel/recheck-front/clip{1..4}-{0,1}.webm。仅剩 10 个闷音的参考弦品。未实测外部 MIDI 硬件或真机 iPad。
 
 ## 2026-12-29 · 《加州旅馆》视频单吉他版已上线
 
 - 真实目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，首版视频谱 c5468ba，之后的时间、曲线细调以当前 `hotel-video.json` 为准。默认入口 [主奏](http://127.0.0.1:48631/?song=hotel)，直达 [第 11 小节](http://127.0.0.1:48631/?song=hotel&bar=11)。点击曲名固定进入视频版，[旧版](http://127.0.0.1:48631/?song=hotel&version=studio) 单独回归。以下 12 月 27 日旧版双吉他和弱起推断不适用于视频版。
-- 首先执行以下命令。入口与磁盘一致、63 个本地资源可读及 hotelvideocheck OK 为成功。已实际跑过全套 9/9。改代码后先 `node build.cjs` 再 `node handoff.cjs --test`。服务读 `player.portable.js`，打包文件要一起提交。
+- 首先执行以下命令。入口与磁盘一致、99 个本地资源可读及 hotelvideocheck OK 为成功。已实际跑过全套 10/10。改代码后先 `node build.cjs` 再 `node handoff.cjs --test`。服务读 `player.portable.js`，打包文件要一起提交。
 
 ```powershell
 Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
@@ -86,7 +85,7 @@ node handoff.cjs --test
    - 25 小节：slot2 `56.62/65.68.77`→`56.62.65.68/77`（dual 证据 65/68 左手）；slot3 `46/74`→`46.58/74`（钢琴干声 58=0.61，backing 低音 46=1.0 保留）；slot5 `…/70.74.80`→`…/70.82`（干声 82=1.0 vel91，74=0.18/80 不可证删除）；新增装饰 53.745:'71.74'（dual + 起音检测双证）。
    - 47 小节：**不改**。借用低音 44@99.227（backing 1.0）、60@99.587（backing 0.92）核验成立；75@99.587 钢琴干声 0.96 实为真实音（transcription 漏检）；高音 91/93/102 为弱闪音，超出双手 ≤12 半音编配约束，不做，证据已存 CSV。
    - 62 小节：roll 主干全对；补两处 dual 实证的小重触 132.156:'70'、132.865:'73'（132.383 双重复触太密，按演奏减化略去）。
-2. **[进行中]　肖邦 Op.9 No.2 起步**（BV1hF4m1A7Hi，44.5 分钟教学视频）：版本/时长/开头静音/第一组起音已核，双模型互校通过（bp 旋律线 46/48 命中）。详细结论与下一步在 `CHOPIN-HANDOFF.md`。素材 `.local-work/chopin/`。
+2. **[已完成]　肖邦 Op.9 No.2** 参考首页及 CHOPIN-HANDOFF.md。
 3. 每阶段更新本节与 PROGRESS.md。不要上传原音频、视频、日志、模型。
 
 ## 历史接力 · 2026-12-27 14:55 · 从 16d2c79 继续（已被 15:20 节覆盖，留档）

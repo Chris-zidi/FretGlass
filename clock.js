@@ -62,7 +62,7 @@ function sound(ns,at){
  const start=origin+(at-offset)/rate
  for(const n of ns){
   if(!hotelAudible(n)||piano&&heardHand!==null&&n.h!==heardHand)continue
-  const until=origin+(Math.min(n.up??n.e,B||end)-offset)/rate
+  const until=origin+(Math.min(n.soundEnd??n.up??n.e,B||end)-offset)/rate
   if(until<=start||until<=ctx.currentTime)continue
   if(n.dead){
    if(at===n.t)soundMute(start,until)

@@ -41,6 +41,7 @@ function assignFingers(){
     a.forEach((i,j)=>{
      if(keys[group[j].m].userData.black&&(i===0||i===4))cost+=.52
      if(hi-lo>=10&&hi-lo<=13)cost+=1.8*(i-4*((group[j].m*sign-lo)/(hi-lo))**(teaching?1.32:1))**2
+     if(classic()&&group[j].suggested)cost+=1.5*Math.abs(i+1-group[j].suggested)
      cost+=.05*Math.abs(i-2)
      if(nearby&&group.length===1&&Math.abs(nearby.m-group[j].m)>=8){
       cost+=3.2*Math.abs(i-((nearby.m-group[j].m)*sign>0?0:4))

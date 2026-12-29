@@ -4,13 +4,14 @@ const {createHash}=require('node:crypto')
 process.chdir(__dirname)
 const site='http://127.0.0.1:48631/'
 const log='.local-work/handoff-checks.json'
-const checks=['bandcheck','firstcheck','forestcheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck']
+const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck']
 const git=(...args)=>spawnSync('git',args,{encoding:'utf8'}).stdout.trim()
 const bundles={'player.js':'player.portable.js','':'index.html','stage.css':'stage.css','touch.css':'touch.css'}
 const stems=['left','right','low','high'].flatMap(h=>['','-clean','-c','-clean-c'].map(s=>h+s+'.mp3'))
 const local={
  lilac:['analysis.json','mix.mp3','piano.mp3','guitar.mp3','other.mp3'],
  first:['piano.mp3','piano-c.mp3'],
+ chopin:['piano.mp3','piano-c.mp3'],'chopin-var':['piano.mp3','piano-c.mp3'],
  forest:['piano.mp3','piano-c.mp3','backing.mp3','backing-c.mp3']
 }
 const run=process.argv.includes('--test')

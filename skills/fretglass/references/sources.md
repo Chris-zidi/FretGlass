@@ -21,3 +21,8 @@
 - [BV1Bw4m1k7N5 单吉他示范与同步 TAB](https://www.bilibili.com/video/BV1Bw4m1k7N5/)。谱面 1 = D、4/4、74 BPM，按视频绝对时间，音轨约 137.485 秒。以示范的一把主奏和同琴双音为目标。背景有伴奏，左右声道接近一致，无法仅据此判断录音中全部乐手或叠录数。
 - 复核先按视频核弦品、读推弦标记，再在混音和未经过谱面筛选的吉他分轨看基频、谐波和瞬态。谱面引导的成品分轨只作练习，不能用它独立证明扒谱正确。第 2 小节 2 弦 12 品上推三个半音，第 11 小节推揉回落转滑，第 19 小节滑到 15 品再揉。其他版本不要套用本曲时间或指法。
 - 本地已有同版缓存时在项目目录运行 `.\.local-work\audio\Scripts\python.exe -B -X utf8 hotel_video_audio.py`，再运行 `node build.cjs`、`node hotelvideocheck.cjs`。MIDI 大滑音在弯音轮范围不足时可能换基音，优先以主奏分轨验听。
+
+## 2026-12-29 · 古典钢琴与多声部
+- [Orchestrion Rolls · 肖邦降 E 大调夜曲](https://rolls.orchestrion.app/s/chopin-nocturne-op9-2/) · Mutopia 1590，Renato Biolcati Rinaldi 据 G. Schirmer 1881 制谱。[MXL](https://rolls.orchestrion.app/scores/chopin-nocturne-op9-2.mxl) 存入 `.local-work/chopin/mutopia.mxl`，运行 `python -B -X utf8 chopin_score.py`。练习版改编时值、双手、力度与装饰音，沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。[教学视频](https://www.bilibili.com/video/BV1hF4m1A7Hi/) 的两段仅在本机使用，开头 0–33 秒，第 5–8 小节 1073.54–1108.30 秒。全曲 34 小节采样版另计。
+- [Orchestrion Rolls · 月光奏鸣曲第一乐章](https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-1/) · Mutopia 276，Stewart Holmes 据 Berners 1908 版制谱，A. Winterberger 编订。[MXL](https://rolls.orchestrion.app/scores/beethoven-moonlight-sonata-1.mxl) 存入 `.local-work/moonlight/mutopia.mxl`，运行 `python -B -X utf8 moonlight_score.py`。练习版改编连音、声部、练习手别、力度与和声，沿用 [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/)。没有指定演奏录音。转换时按 voice 和 backup 处理复调，同键合并后保留每个原声部时值。
+- 复用时先核版本、弱起和拍号。教学视频的讲解与实奏分开，先定位纯示范，再用低音锚定每拍。源谱时值、手离键和踏板分开。重建后执行 `node build.cjs` 与 `node classicalcheck.cjs`。新曲独立核对拍点和授权，勿复用旧曲音频或时间点。

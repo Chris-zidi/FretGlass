@@ -1,5 +1,5 @@
 let keyModules=[],shiftUpTritone=false   // recording songs with a modulation: [[seconds, original key pc], ...]
-const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:recordingSong==='forest'?1:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
+const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:recordingSong==='forest'?1:recordingSong.startsWith('chopin')?3:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
 const originalKey=()=>originalKeyAt(0)
 const baseKeyAt=t=>recording?originalKeyAt(t):Number(ui.tonic.value)
 let inC=false,analysisMode=false
@@ -29,8 +29,8 @@ function functionHint(b){
 function keyUI(){
  if(analysisMode)ui.keyTools.after(ui.barTheory)
  else ui.practice.after(ui.barTheory)
- ui.tonic.hidden=recording
- ui.homeKey.textContent='原调 · '+(recording&&recordingSong==='first'&&keyModules.length?'F♯ → G':flat[originalKey()])
+ ui.tonic.hidden=recording||!!classic()
+ ui.homeKey.textContent='原调 · '+(isMoon()?'C♯ 小调':recording&&recordingSong==='first'&&keyModules.length?'F♯ → G':flat[originalKey()])
  ui.keyName.textContent='1 = '+pcLabel(tonic())+(shift()?'　'+(shift()>0?'升':'降')+Math.abs(shift())+' 个半音':'')
  ui.homeKey.setAttribute('aria-pressed',!inC)
  ui.cKey.setAttribute('aria-pressed',inC)
@@ -66,6 +66,7 @@ function switchKey(next){
  if(state.running)play.click()
 }
 function pianoRecording(){
+ if(recordingSong.startsWith('chopin'))return musicAudio('.local-work/'+recordingSong+'/piano'+(inC?'-c':'')+'.mp3')
  if(isForest())return musicAudio('.local-work/forest/'+(ui.mix.selectedIndex===2?'backing':'piano')+(inC?'-c':'')+'.mp3')
  const first=recordingSong==='first',base=first?'.local-work/first/':'.local-work/'
  const src=first?(inC?base+'piano-c.mp3':base+'piano.mp3'):(inC?(window.localPianoC||base+'piano-c.mp3'):(window.localPiano||base+'piano.mp3'))

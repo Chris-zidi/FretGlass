@@ -8,8 +8,8 @@ const forestTimes=forestMap.bars.map(b=>b.at)
 const forestAdapted=new Set(forestNotes.filter(n=>n.adapted).map(n=>n.bar))
 const forestBeats=[...ui.forestBeat.children]
 const forestSectionAt=bar=>forestSections.findLastIndex(s=>s.bar<=bar)
-const trackGrid=()=>ensemble?lilacGrid:isForest()?forestTimes:null
-const nextGridTime=bar=>trackGrid()?.[bar]??(isForest()?149.8:end)
+const trackGrid=()=>ensemble?lilacGrid:isForest()?forestTimes:classic()?.starts??null
+const nextGridTime=bar=>trackGrid()?.[bar-(classic()?.first??1)+1]??(isForest()?149.8:end)
 let forestShown=''
 function forestHarmony(b){
  const p=parseChord(forestMap.bars[b.bar-1].name)

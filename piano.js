@@ -16,12 +16,22 @@ function chordMomentInfo(f){
 // Spell each pitch once for the staff, the fixed-pitch row and the playing ring.
 // First Love's leading tone in F♯ major is E♯ (white key F), not a natural F.
 const sharpOrder=[3,0,4,1,5,2] // F C G D A E, counted from C=0
+const threeFlats=key=>classic()&&(isMoon()?key===0:key===3)
 function firstSignature(key){
+ if(isMoon()&&key===1)return 4
  return recording&&recordingSong==='first'?(key===6?6:key===7?1:0):0
 }
 function staffPitch(n){
  const pc=n.m%12,key=tonicAt(n.t),count=firstSignature(key)
  const sharpNames=ensemble||usesSharps(key)
+ if(classic()){
+  const pitch=(!inC&&n.spell)||(sharpNames?names:flat)[pc]
+  const step='CDEFGAB'.indexOf(pitch[0])
+  const raised=({'♯':1,'♭':-1,'𝄪':2,'♭♭':-2})[pitch.slice(1)]??0
+  const altered=count?Number(sharpOrder.slice(0,count).includes(step)):threeFlats(key)&&[6,2,5].includes(step)?-1:0
+  const octave=Math.floor((n.m-raised)/12)-1
+  return {step,raised,altered,sharpNames:raised>0,pitch,octave}
+ }
  const leading=count===6&&pc===5
  const step=leading?2:(sharpNames?[0,0,1,1,2,3,3,4,4,5,5,6]:[0,1,1,2,2,3,4,4,5,5,6,6])[pc]
  const raised=leading||[1,3,6,8,10].includes(pc)
@@ -29,19 +39,28 @@ function staffPitch(n){
  return {step,raised,altered,sharpNames,pitch:leading?'E♯':(sharpNames?names:flat)[pc]}
 }
 function staffY(n){
- const {step}=staffPitch(n)
- return (n.h?190:277)-5*(7*(Math.floor(n.m/12)-1)+step-(n.h?30:18))
+ const {step,octave}=staffPitch(n)
+ return (n.h?190:277)-5*(7*(octave??Math.floor(n.m/12)-1)+step-(n.h?30:18))
 }
 function pianoScore(){
  if(!piano||index<0)return
  keyReadout()
  const width=ui.paper.clientWidth
- const capacity=width<760?1:2
+ const capacity=width<760||classic()&&(!isMoon()||width<1060)?1:2
  const currentBar=frames[index].bar,pageTonic=tonicAt(frames[index].at)
  const start=Math.floor(barMap.get(currentBar).order/capacity)*capacity
- const key=[width,start,capacity,pageTonic].join('-')
+ // The free cadenza contains 73 onsets in one measure. Turn pages by
+ // phrase inside the measure, without creating artificial bar numbers.
+ const windowSize=classic()&&capacity===1?Math.max(16,Math.floor((width-106)/30)):Infinity
+ const activeBar=barMap.get(currentBar)
+ const skip=activeBar.frames.length>windowSize?Math.floor((index-activeBar.first)/windowSize)*windowSize:0
+ const key=[width,start,capacity,pageTonic,skip].join('-')
  if(pageKey!==key){
   const page=barOrder.slice(start,start+capacity)
+  if(activeBar.frames.length>windowSize){
+   const chunk=activeBar.frames.slice(skip,skip+windowSize)
+   page[0]={...activeBar,at:chunk[0].at,until:activeBar.frames[skip+windowSize]?.at,first:activeBar.first+skip,frames:chunk}
+  }
   const W=Math.max(capacity===1?490:840,width)
   const barWidth=(W-106)/capacity
   const rows=page.flatMap(b=>b.frames)
@@ -63,9 +82,9 @@ function pianoScore(){
     text(61,h?170:267,'\ue260',28,'white','Bravura')
     text(71,h?155:252,'\ue260',28,'white','Bravura')
    }
-   if(isForest()&&pageTonic===1){
+   if(isForest()&&pageTonic===1||threeFlats(pageTonic)){
     const steps=h?[4,1,5,2,6]:[6,3,7,4,8]
-    steps.forEach((step,k)=>text(54+k*6,top+step*5,'\ue260',26,'white','Bravura'))
+    steps.slice(0,threeFlats(pageTonic)?3:5).forEach((step,k)=>text(54+k*6,top+step*5,'\ue260',26,'white','Bravura'))
    }
    const count=firstSignature(pageTonic)
    if(count){
@@ -75,7 +94,7 @@ function pianoScore(){
     for(let k=0;k<count;k++)text(54+k*5.45,top+steps[k]*5,'\ue262',24,'white','Bravura')
     svg+='</g>'
    }
-   text(count||isForest()&&pageTonic===1?38:pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
+   text(count||threeFlats(pageTonic)||isForest()&&pageTonic===1?38:pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
   }
   line(25,150,25,277,'white',2)
   svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'
@@ -95,17 +114,37 @@ function pianoScore(){
    }
    return pick
   }
-  locations=rows.map((f,j)=>{const bar=barMap.get(f.bar),barLeft=85+(bar.order-start)*barWidth,span=trackGrid()?nextGridTime(f.bar)-bar.at:1;return barLeft+(trackGrid()?22+(barWidth-44)*(f.at-bar.at)/span:(firstFrame+j-bar.first+.5)*(barWidth/bar.frames.length))})
+  locations=rows.map((f,j)=>{
+   const bar=page[barMap.get(f.bar).order-start],barLeft=85+(bar.order-start)*barWidth
+   if(trackGrid()&&!classic())return barLeft+22+(barWidth-44)*(f.at-bar.at)/(nextGridTime(f.bar)-bar.at)
+   return barLeft+(firstFrame+j-bar.first+.5)*(barWidth/bar.frames.length)
+  })
+  if(isMoon()){
+   // The same triplet can cross staves. Mark its three attack columns once.
+   for(const bar of page){
+    for(let beat=0;beat<4;beat++){
+     const xs=bar.frames.filter(f=>f.hit.some(n=>inMoonLayer(n,'arp'))&&
+      Math.floor((f.at-classicBar(bar.bar).at+.001)*moonlight.bpm/60)===beat)
+      .map(f=>locations[rows.indexOf(f)])
+     if(xs.length!==3)continue
+     const [l,c,r]=xs
+     svg+='<g class="triplet">'
+     line(l,109,l,105);line(l,105,c-8,105);line(c+8,105,r,105);line(r,105,r,109)
+     text(c,109,'3',11,'#93b0cd')
+     svg+='</g>'
+    }
+   }
+  }
   const halfF=rows.map(f=>[0,1].map(h=>{const ns=f.hit.filter(n=>n.h===h);return ns.length?Math.max(...ns.map(n=>textW(degrees[(n.m-tonicAt(f.at)+12)%12],1)/2)):0}))
   rows.forEach((f,j)=>{
-   const bar=barMap.get(f.bar),dx=barWidth/bar.frames.length
+   const bar=page[barMap.get(f.bar).order-start],dx=barWidth/bar.frames.length
    const barLeft=85+(bar.order-start)*barWidth
    const x=locations[j]
    const gap=Math.min(j?Math.abs(x-locations[j-1]):Infinity,j+1<rows.length?Math.abs(locations[j+1]-x):Infinity)
    if(!j||rows[j-1].bar!==f.bar){
     accidentals.clear()
     line(barLeft,-32-headShift,barLeft,99,'#333c54');line(barLeft,150,barLeft,277)
-    text(barLeft+9,-36-headShift,f.bar,11,'#9ba6c4')
+    text(barLeft+9,-36-headShift,bar.frames.length<activeBar.frames.length&&capacity===1?f.bar+' · '+(1+skip/windowSize)+' / '+Math.ceil(activeBar.frames.length/windowSize):f.bar,11,'#9ba6c4')
    }
    if(!f.hit.length){
     for(const h of [1,0])text(x,h?170:257,f.ns.some(n=>n.h===h)?'保持':'休止',15,ink[h])
@@ -114,9 +153,10 @@ function pianoScore(){
     const notes=f.hit.filter(n=>n.h===h).sort((a,b)=>a.m-b.m)
     const ys=[]
     for(const [k,n] of notes.entries()){
-     const oct=Math.floor(n.m/12)-1,{step,raised,altered,sharpNames,pitch}=staffPitch(n)
+     const {step,raised,altered,sharpNames,pitch,octave}=staffPitch(n),oct=octave??Math.floor(n.m/12)-1
      const y=staffY(n)
-     const numY=(h?42:461)-40-headShift+(notes.length-1-2*k)*Math.min(13,Math.max(6.5,28/notes.length))
+     const numY=classic()&&!h?381+(notes.length-1-2*k)*Math.min(10,17/Math.max(1,notes.length-1)):
+      (h?42:461)-40-headShift+(notes.length-1-2*k)*Math.min(13,Math.max(6.5,28/notes.length))
      const size=Math.min(notes.length>3?10.5:notes.length>2?12.5:18,Math.max(10.5,(dx-2)/1.75),Number.isFinite(gap)?Math.max(10,(gap-2.2)/.98):99)
      const pwNum=textW(pitch,size)
      occupied.push({x0:x-pwNum/2-1.5,x1:x+pwNum/2+1.5,y0:numY-size*1.02,y1:numY+size*.3})
@@ -128,19 +168,37 @@ function pianoScore(){
      for(let z=top+50;z<=y;z+=10)line(x-10,z,x+10,z,'white')
      const accidentalKey=h+'-'+oct+'-'+step
      const previous=accidentals.get(accidentalKey)??altered
-     if(raised!==previous)text(x-13,y,raised?(sharpNames?'\ue262':'\ue260'):'\ue261',31,'white','Bravura')
+     if(raised!==previous)text(x-13,y,raised===2?'\ue263':raised===-2?'\ue264':raised?(sharpNames?'\ue262':'\ue260'):'\ue261',31,'white','Bravura')
      accidentals.set(accidentalKey,raised)
      const q=n.beats??1
      const xx=ys.some(z=>Math.abs(z-y)===5)?x+10:x
      noteHeads.set(n,xx)
      text(xx,y,q>=3.8?'\ue0a2':q>=1.9?'\ue0a3':'\ue0a4',40,'white','Bravura')
+     if(classic()&&[.1875,.375,.75,1.5,3].includes(q)){
+      const dotY=y-((y-top)%10===0?5:0)
+      svg+='<circle class="durationDot" cx="'+(xx+10)+'" cy="'+dotY+'" r="1.65" fill="white"/>'
+     }
      ys.push(y)
     }
     if(ys.length){
-     const hi=Math.min(...ys),lo=Math.max(...ys),q=notes[0].beats??1
-     const down=(hi+lo)/2<(h?170:257),sx=x+(down?-5.5:5.5),sy=down?lo+29:hi-29
-     if(q<3.8)line(sx,down?hi:lo,sx,sy,'white',1.4)
-     if(q<.8)text(sx+5,sy,q<.42?(down?'\ue243':'\ue242'):(down?'\ue241':'\ue240'),36,'white','Bravura')
+     const hi=Math.min(...ys),lo=Math.max(...ys)
+     const drawStem=(ns,down)=>{
+      const q=ns[0].beats??1
+      if(q>=3.8)return
+      const top=Math.min(...ns.map(staffY)),bottom=Math.max(...ns.map(staffY))
+      const sx=x+(down?-5.5:5.5),sy=down?bottom+29:top-29
+      line(sx,down?top:bottom,sx,sy,'white',1.4)
+      const triplet=isMoon()&&inMoonLayer(ns[0],'arp')
+      const flags=triplet?(q<.5?1:0):q<.21&&classic()?3:q<.42?2:q<.8?1:0
+      if(flags)text(sx+5,sy,String.fromCodePoint(0xe240+2*(flags-1)+Number(down)),36,'white','Bravura')
+     }
+     if(isMoon()&&ui.moonLayer.value==='all'&&notes.some(n=>n.arp)){
+      drawStem(notes,false)
+      for(const n of notes)if(n.arp)drawStem([{...n,...n.arp,h:n.h}],true)
+     }else if(classic()&&notes.some(n=>n.beats!==notes[0].beats)){
+      const lower=notes.filter(n=>n.beats===notes[0].beats)
+      drawStem(lower,true);drawStem(notes.filter(n=>!lower.includes(n)),false)
+     }else drawStem(notes,(hi+lo)/2<(h?170:257))
     // Reserve separate rows above and below the ledger lines.
     const stacked=notes.length>1,colW=dx-2
     // Ascending pitch order: simultaneous notes share the onset x and stack vertically (higher note above) — both hands.
@@ -151,8 +209,9 @@ function pianoScore(){
     notes.forEach((n,i)=>{
      const tk=tonicAt(n.t),deg=degrees[(n.m-tk+12)%12]
      const register=Math.floor((n.m-60+(tk>6?12-tk:-tk))/12)
-     const cx=x,cy=(h?71:322)+(stacked?((notes.length-1)/2-i)*stepY:0)
-     const size=Math.min(stacked?stepY*.76:18,18,colW/(deg.length===2?1.32:.85),Math.max(9.5,dGapCap))
+     const lowOctave=classic()&&!h&&lo>=292
+     const cx=x,cy=(h?71:lowOctave?338:322)+(stacked?((notes.length-1)/2-i)*(lowOctave?14:stepY):0)
+     const size=Math.min(lowOctave&&stacked?11:stacked?stepY*.76:18,18,colW/(deg.length===2?1.32:.85),Math.max(9.5,dGapCap))
      svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
      text(cx,cy,deg,size,ink[h])
      const dots=Math.min(3,Math.abs(register))
@@ -196,7 +255,7 @@ function pianoScore(){
    const b=barMap.get(f.bar)
    const x=locations[j],ys=f.hit.map(staffY)
    const top=Math.min(...ys)-20,bot=Math.max(...ys)+18,h=Math.max(40,bot-top)
-   const label=b&&b.degree?b.name:(m.notes>=3?'和弦':'双音')
+   const label=classic()?classicChordAt(f.bar,f.at).name:b&&b.degree?b.name:(m.notes>=3?'和弦':'双音')
    const col=m.both?'#ffd479':(m.hands[0]?'#c599ff':'#ffae68')
    const lw=[...label].reduce((a,c)=>a+(c.charCodeAt(0)>255?11:8),0),bw=Math.max(38,lw+16)
    boxList.push({j,frame:f,x,top,bot,h,label,col,lw,bw})
@@ -252,7 +311,12 @@ function pianoScore(){
  }
  highlightBar(frames[index].bar)
  let left=locations[index-firstFrame]
- if(trackGrid()){
+ if(classic()){
+  const next=frames[index+1],x=locations[index-firstFrame+1]
+  const limit=next?.bar===currentBar&&x!==undefined?x:85+(activeBar.order-start+1)*(scoreWidth-106)/capacity
+  const fraction=(t-frames[index].at)/Math.max(.001,(next?.at??end)-frames[index].at)
+  left+=(limit-left)*Math.max(0,Math.min(1,fraction))
+ }else if(trackGrid()){
   const bar=barMap.get(currentBar),w=(scoreWidth-106)/capacity
   const fraction=(t-bar.at)/(nextGridTime(currentBar)-bar.at)
   left=85+(bar.order-start)*w+22+(w-44)*Math.max(0,Math.min(1,fraction))
@@ -288,14 +352,14 @@ function pianoScore(){
     const x=locations[index-firstFrame]??0
     const chord=barMap.get(curFrame.bar)
     const color=moment.both?'#ffd479':(moment.hands[0]?'#c599ff':'#ffae68')
-    const title=chord&&chord.degree?chord.name+' 和弦':'同时发声'
+    const title=chord&&chord.degree?(classic()?classicChordAt(curFrame.bar,curFrame.at).name:chord.name)+' 和弦':'同时发声'
     const label=title+' · '+moment.handTxt
     const tw=[...label].reduce((a,c)=>a+(c.charCodeAt(0)>255?11.2:6.4),0),bw=Math.max(70,tw+22)
     const bx=Math.max(bw/2+6,Math.min(scoreWidth-bw/2-6,x))
     layer.innerHTML='<circle class="chordGlow" cx="'+x.toFixed(1)+'" cy="213" r="78" fill="url(#chordGlowGrad)"/>'+
      '<ellipse class="chordRing" cx="'+x.toFixed(1)+'" cy="213" rx="20" ry="62" fill="none" stroke="'+color+'" stroke-width="2.4"/>'+
      '<ellipse class="chordRing chordRing2" cx="'+x.toFixed(1)+'" cy="213" rx="20" ry="62" fill="none" stroke="'+color+'" stroke-width="1.4"/>'+
-     '<g class="chordBadge"><rect x="'+(bx-bw/2).toFixed(1)+'" y="100" width="'+bw.toFixed(1)+'" height="21" rx="10.5" fill="#14130c" stroke="'+color+'" stroke-width="1.1"/><text x="'+bx.toFixed(1)+'" y="114.5" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+label+'</text></g>'
+     '<g class="chordBadge" transform="translate(0 '+(isMoon()?-81:0)+')"><rect x="'+(bx-bw/2).toFixed(1)+'" y="100" width="'+bw.toFixed(1)+'" height="21" rx="10.5" fill="#14130c" stroke="'+color+'" stroke-width="1.1"/><text x="'+bx.toFixed(1)+'" y="114.5" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+label+'</text></g>'
     fxInfo={index,bar:curFrame.bar,label,color,notes:moment.notes,both:moment.both,hands:moment.hands}
    }
   }

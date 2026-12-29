@@ -45,7 +45,7 @@ function sampledPiano(n,start,until){
  o.playbackRate.value=2**((n.m-zone.root)/12)
  const gain=.42*Math.min(1.35,(n.vel??75)/68)
  const tail=.18
- const stopAt=Math.min(until+tail,zone.buffer.duration*o.playbackRate.value)
+ const stopAt=Math.min(until+tail,start+zone.buffer.duration/o.playbackRate.value)
  g.gain.setValueAtTime(gain,start)
  g.gain.setValueAtTime(gain,Math.max(start,stopAt-.12))
  g.gain.linearRampToValueAtTime(.0001,stopAt)
