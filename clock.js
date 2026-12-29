@@ -97,7 +97,17 @@ function sound(ns,at){
    g.gain.setValueAtTime(vol,Math.max(start+.003,until-Math.min(.09,(until-start)*.3)))
    g.gain.linearRampToValueAtTime(.0001,until)
   }
-  o.connect(g)
+  if(n.gainCurve){
+   // A held string can recede under a newly picked string and reappear
+   // without a second pick. Resuming mid-gesture preserves that balance.
+   const level=ctx.createGain()
+   level.gain.setValueAtTime(motionAt(n,n.gainCurve,at),start)
+   for(const [u,value] of n.gainCurve){
+    const when=origin+(n.t+(n.e-n.t)*u-offset)/rate
+    if(when>start)level.gain.linearRampToValueAtTime(value,when)
+   }
+   o.connect(level).connect(g)
+  }else o.connect(g)
   if(hotel&&hotelVoice<0&&n.voice!=null&&ctx.createStereoPanner){
    const pan=ctx.createStereoPanner();pan.pan.value=n.voice ? .45 : -.45
    g.connect(pan).connect(levelNode)

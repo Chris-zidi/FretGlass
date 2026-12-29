@@ -329,8 +329,9 @@ function study(){
  ui.boardCounter.textContent=ui.pos.textContent
  ui.chordSource.textContent='首调 1 = '+flat[guitarKey]+(estimatedKey?'（推测）':'')+' · '+(red?'伴奏推测':c.type)
  ui.harmony.textContent=c.tones.map(boardDegree).join(' · ')
- const n=f.hit.find(hotelAudible)||f.hit[0]
  const video=hotel&&videoSolo
+ // On a ringing double stop the most recent attack can end before its partner.
+ const n=(video&&active.length?active.find(k=>k.t===f.at)||active[0]:f.hit.find(hotelAudible))||f.hit[0]
  ui.passage.textContent=(hotel&&!video&&j>=24?['主奏 · 和声','主奏 · 谱音','和声 · 谱音'][hotelVoice+1]:'当前演奏')+(n.review?' · 听辨候选':!video&&parts[+track.value]?.guitar?' · 弦品建议':'')
  const place=n.s+' 弦 '+tabFret(n)+' 品'
  const effect=n.kind||(n.bend?.length?'推弦':'')
@@ -338,7 +339,7 @@ function study(){
  ui.detail.textContent=muted?active.map(k=>k.s+' 弦 X').join(' / ')+' · 闷音':!notes.length?'休止 · 等待下一音':effect?place+(dest!==null?' → '+dest+' 品':'')+' · '+effect:notes.map(k=>k.s+' 弦 '+k.f+' 品').join(' / ')
  if(hotel&&notes.length>1)ui.detail.textContent=notes.map(k=>k.s+' 弦 '+k.f+(k.slide?'→'+(k.f+k.slide.at(-1)[1]):'')+' 品').join(' / ')
  ui.detail.title=ui.detail.textContent
- ui.onset.textContent=f.at.toFixed(3)+' s'+(red&&n.review?' · 待复核':'')
+ ui.onset.textContent=(video?n.t:f.at).toFixed(3)+' s'+(red&&n.review?' · 待复核':'')
  const tip=n.harmonic?(c.root===5?'同一个 7，换到 F 和弦成了九音。若改唱 1 = F，它就是 2。':'7 是 E♭ 的大三音。可按 1 弦 15 品，在弦长中点轻触并拨弦，发出高八度泛音。'):
   n.kind==='推后上滑'?'2 推到 3 后上滑，下一声落在高音 7。过渡奏法待复核。':
   red&&n.t===15.471?'从 ♭7 滑过 7，落在 1。这里换回 I 级和弦，听主音落稳。':

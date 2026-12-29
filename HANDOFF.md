@@ -1,3 +1,11 @@
+## 夜曲和月光接入中 · 吉他复听完成
+- 目录 D:\项目库\1. Tool\FretGlass，分支 wip/red-swan-movable-do。五处吉他按慢放核过并改谱，`node hotelvideocheck.cjs` 通过，4 对网页半速录音在 .local-work/hotel/recheck-front/clip{1..4}-{0,1}.webm。22.4 秒 744 Hz 余响不能断言来源，不额外拨弦。
+- 新增计划 `?song=moonlight` 按 Mutopia 276 第一乐章 69 小节。另有肖邦视频开头、1073.54 秒起的变奏与全谱三个入口。生成中 `.\.local-work\audio\Scripts\python.exe -B -X utf8 chopin_score.py --audio`，本地音频不上传。需要完成 UI、重启 48631、验收。
+
+## 2026-12-29 · 夜曲和吉他五处复听进行中
+- D:\项目库\1. Tool\FretGlass，wip/red-swan-movable-do，接手 9f57f3c。先看 CHOPIN-HANDOFF.md。已确认 .local-work/chopin/source.m4a 是 44 分钟教程，开头至 33 秒示范。缓存 mutopia.mxl / mutopia.xml 为 Rolls 转换的 Mutopia 1590 双手谱，参考版须保留 CC BY-SA 3.0 署名并分开视频和谱音。
+- 计划视频原声校对开头弱起、4 小节和第 5 小节初，另接全曲谱音练习。先查 `node handoff.cjs` 核验真实入口。吉他 5 处原始视频音轨及逐帧复听缓存 .local-work/hotel/recheck-{front,back}，暂未合并。
+
 ## 2026-12-29 · 《加州旅馆》视频单吉他版已上线
 
 - 真实目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，首版视频谱 c5468ba，之后的时间、曲线细调以当前 `hotel-video.json` 为准。默认入口 [主奏](http://127.0.0.1:48631/?song=hotel)，直达 [第 11 小节](http://127.0.0.1:48631/?song=hotel&bar=11)。点击曲名固定进入视频版，[旧版](http://127.0.0.1:48631/?song=hotel&version=studio) 单独回归。以下 12 月 27 日旧版双吉他和弱起推断不适用于视频版。
