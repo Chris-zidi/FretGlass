@@ -78,12 +78,12 @@ function routeHands(){
   if('webkitPreservesPitch' in backing)backing.webkitPreservesPitch=true
   handTrack=true
   ui.handSource.textContent=(inC?'移调 · ':'')+(ensemble?'钢琴分轨再分离':isForest()?'去人声伴奏估算':'原录音分离')+' · '+(pitch?(h?'高音':'低音'):(h?'右手':'左手'))
-  if(recording)ui.mix.options[0].text='原声分离'
+  if(recording)ui.mix.options[0].text=isDateSong()?'钢琴分手 · 估算':'原声分离'
  }else if(recording)backing=pianoRecording()
  else if(ensemble&&ui.layer.value!=='score')backing=musicAudio(bandFile(ui.layer.value+'.mp3'))
  else if(h!==null)ui.handSource.textContent='无原录音 · 钢琴采样'
 }
-const original=()=>handTrack|| (ensemble?ensembleAudio():(red||hotel)?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&((ui.mix.selectedIndex===0&&(!inC||!!classic()?.recording))||ui.mix.selectedIndex===3||isForest()&&ui.mix.selectedIndex===2))
+const original=()=>handTrack|| (ensemble?ensembleAudio():(red||hotel)?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&((ui.mix.selectedIndex===0&&(!inC||!!classic()?.recording))||ui.mix.selectedIndex===3||(isForest()||isDateSong())&&ui.mix.selectedIndex===2))
 function selectAudio(isPiano,song='small'){
  setListening(null)
  recording=isPiano;recordingSong=song;keyModules=[];shiftUpTritone=isPiano&&song==='first'
@@ -92,8 +92,8 @@ function selectAudio(isPiano,song='small'){
  backing.pause()
  ui.mix.selectedIndex=0
  ui.mix.options[3].hidden=true
- ui.mix.options[2].hidden=single||isPiano&&!isForest()
- ui.mix.options[2].text=isForest()?'去人声伴奏':'吉他分轨'
+ ui.mix.options[2].hidden=single||isPiano&&!isForest()&&song!=='date'
+ ui.mix.options[2].text=song==='date'?'钢琴分离 · 估算':isForest()?'去人声伴奏':'吉他分轨'
  backing=isPiano?pianoRecording():musicAudio(hotel?hotelAudioFile():'red-swan.mp3')
 }
 // Seconds in the supplied mix. Pitches approximate bends by their target.

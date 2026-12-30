@@ -34,3 +34,11 @@
 ### Op.9 No.2 · 手型、亮键与音轨
 - 同版 [颤音说明](https://www.bilibili.com/video/BV1hF4m1A7Hi/?t=1526) 与 [华彩转腕示范](https://www.bilibili.com/video/BV1hF4m1A7Hi/?t=2527)。在 FretGlass 目录复用 1080p、30 fps 缓存，运行 `.\.local-work\audio\Scripts\python.exe -B -X utf8 chopin_frames.py --preview`。详见 CHOPIN-HANDOFF.md。重建后跑 node gesturecheck.cjs。缺原片时保留仓库帧表，不用另一版本覆盖。
 - 本版上方亮键比声音约早 0.23 秒。新素材先核同一键的多次起音与消灯，分别估计片段偏移，按同音高、手别和时序配对，再核对真实手部。音频起点、手指离键、余响、踏板分开。被遮挡的指号写参考，没拍脚时只标录音推测。不要照搬本版像素坐标、时间差、曲调和换指。
+
+### 钢琴演奏与混音 · 五个核对样本
+- [《约会》BV1JW411D7rX](https://www.bilibili.com/video/BV1JW411D7rX/) 是 RADWIMPS 约 245 秒的配器版，画面无按键。以此混音和独立钢琴估计为主。检索候选有[极琴 BiBiPiano 版](https://piano.cmdragon.cn/en/library/yzyeb8nv)、[Onakaru 58 小节钢琴版](https://musescore.com/user/24865396/scores/6451016)、[90 小节五重奏版](https://musescore.com/user/28892667/scores/6520310)。只核到检索页版本信息，没拿这三份谱作逐音验证。本次按录音分成 77 个练习小节。教学拍号与手别有估算。
+- [《原神主题曲》BV1Mh411t7nY](https://www.bilibili.com/video/BV1Mh411t7nY/) 只取 7.700 到 138.500 秒双手常速。25 fps，蓝左粉右。用亮键定手别和指号，音轨定起音，视频熄灯定放手。首个 5 指在淡入，人工复核。284 个键灯均有同音高支持，多出的 23 个模型候选不单独加入。复用 genshin_score.py 时重测视频布局、字模、帧率和片段边界。
+- [巴赫钢琴版 BV1GA411i7Uu](https://www.bilibili.com/video/BV1GA411i7Uu/) 有键灯及谱面。反复段各自定时，第 24、36 小节颤音按录音展开。末和弦约 306.22 秒，视频切在 306.99 秒。
+- [完整夜曲演奏 BV1EQUUzkEVd](https://www.bilibili.com/video/BV1EQUUzkEVd/) 配 [Mutopia 1590 谱](https://rolls.orchestrion.app/s/chopin-nocturne-op9-2/)。与 BV1hF4m1A7Hi 的教学片段分开，不移用教师指法或速度。
+- [Paul Pitman 为 Musopen 录制的月光第一乐章](https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27%2C_op._27_no._2_-_i._adagio_sostenuto.ogg) 配 [Mutopia 276 谱](https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-1/)。只裁开头 4.2 秒静音，声部音轨是从同一原声估计得到。
+- 操作命令与核对边界在项目 CHOPIN-HANDOFF.md 首节，验收用 `node livecheck.cjs` 或 `node livecheck.cjs date`。

@@ -5,12 +5,12 @@ from split_hands import separate
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / '.local-work'
-TRANSPOSE = {'moonlight':-1, 'chopin-full':-3, 'bach':-2, 'genshin':-2}
+TRANSPOSE = {'moonlight':-1, 'chopin-full':-3, 'bach':-2, 'genshin':-2, 'date':0}
 
 
 def render(song, force=False):
-    src = WORK / song / 'piano.wav'
-    path = ROOT / (song+'.json' if song in ('bach','genshin') else song+'-live.json')
+    src = WORK / song / ('isolated.wav' if song=='date' else 'piano.wav')
+    path = ROOT / (song+'.json' if song in ('bach','genshin','date') else song+'-live.json')
     dest = WORK / 'hands' / song
     for pitch in (False, True):
         for strict in (False, True):

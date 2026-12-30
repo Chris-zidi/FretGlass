@@ -202,6 +202,7 @@ nav .tempo #normalRate{width:4.2em}
 #classicPulse.counting i{margin:0;width:18px;height:20px;background:#1b2d3e;color:#acc1d9;border-radius:5px;font:600 11px/20px system-ui;text-align:center}
 #classicPulse.counting i.on{background:#71e6d0;color:#071917}
 #classicPulse.counting{gap:2px}
+#classicPulse.variable{min-width:195px}
 #classicalTools .classicBeat:has(.counting){flex-wrap:wrap}
 #classicalTools:has(#clipLoop:not([hidden])) #classicalHint{min-width:min(310px,100%);flex-basis:400px}
 #liveCredit,#classicCredit{color:#96aec3;font-size:11px;text-decoration:none;white-space:nowrap}

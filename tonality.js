@@ -1,5 +1,11 @@
 let keyModules=[],shiftUpTritone=false   // recording songs with a modulation: [[seconds, original key pc], ...]
-const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:recordingSong==='forest'||recordingSong==='moonlight'?1:recordingSong==='bach'?2:recordingSong==='genshin'?genshinLive.tonic:recordingSong.startsWith('chopin')?3:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
+function originalKeyAt(t){
+ if(!recording)return Number(ui.tonic.value)
+ const key={first:6,forest:1,moonlight:1,bach:bachLive.tonic,genshin:genshinLive.tonic,date:dateLive.tonic}
+ let k=key[recordingSong]??(recordingSong.startsWith('chopin')?3:10)
+ for(const [at,v] of keyModules)if(t>=at)k=v
+ return k
+}
 const originalKey=()=>originalKeyAt(0)
 const baseKeyAt=t=>recording?originalKeyAt(t):Number(ui.tonic.value)
 let inC=false,analysisMode=false
@@ -27,6 +33,7 @@ function functionHint(b){
  return '根音是 '+degrees[d]+' 级，先弹低音，再叠加其余和弦音。'
 }
 function recordingLabel(){
+ if(isDateSong())return '原曲合奏'
  if(classic()?.recording)return moonPart()?'声部分离 · 估算':inC?'移调原声':isGenshin()?'双手常速原声':'全曲原声'
  return recording&&inC?'数字音 · C 调':'原声'
 }
@@ -70,7 +77,8 @@ function switchKey(next){
  if(state.running)play.click()
 }
 function pianoRecording(){
- if(recordingSong.startsWith('chopin')||['moonlight','bach','genshin'].includes(recordingSong)){
+ if(recordingSong==='date'&&ui.mix.selectedIndex===2)return musicAudio('.local-work/date/isolated.mp3')
+ if(recordingSong.startsWith('chopin')||['moonlight','bach','genshin','date'].includes(recordingSong)){
   const part=recordingSong==='moonlight'&&ui.moonLayer.value!=='all'?ui.moonLayer.value:'piano'
   return musicAudio('.local-work/'+recordingSong+'/'+part+(inC?'-c':'')+'.mp3')
  }

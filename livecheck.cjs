@@ -1,4 +1,4 @@
-// node livecheck.cjs [moonlight chopin bach genshin] — use the running practice page.
+// node livecheck.cjs [moonlight chopin bach genshin date] — use the running practice page.
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
@@ -6,7 +6,8 @@ const songs={
  moonlight:['moonlight-live','#moonSong'],
  chopin:['chopin-full-live','#chopinSong'],
  bach:['bach','#bachSong'],
- genshin:['genshin','#genshinSong']
+ genshin:['genshin','#genshinSong'],
+ date:['date','#dateSong']
 }
 const requested=process.argv.slice(2)
 const selected=requested.length?requested:Object.keys(songs)
@@ -62,16 +63,21 @@ async function verify(page,id){
  await listen(piano)
  await listen(piano,notes.find(n=>n.t>=chart.duration/2).t)
  await listen(piano,notes.at(-1).t)
+ await seek(chart.duration-.22)
+ await page.click('#play')
+ await page.waitForFunction(()=>{const s=window.__fretClassical();return !s.playing&&s.t===s.end})
  const bad=await page.evaluate(bars=>{
   const seek=document.getElementById('seek')
-  for(const [bar,at] of bars){
+  for(const [bar,at,meter,count] of bars){
    seek.value=at+.014
    seek.dispatchEvent(new Event('input'))
+   if(meter&&(document.querySelector('#classicMeter').textContent!==meter||
+      document.querySelectorAll('#classicPulse i:not([hidden])').length!==count))return bar
    if(+document.querySelector('#bars .now')?.dataset.bar!==bar||window.__fretClassical().bar!==bar||
       !document.querySelector('#classicChord').textContent||
       /NaN|undefined|Infinity/.test(document.querySelector('#staff').innerHTML+document.querySelector('#pedalLane').innerHTML))return bar
   }
- },chart.bars.map(b=>[b.bar,b.at]))
+ },chart.bars.map(b=>[b.bar,b.at,b.meter,b.pulse.length]))
  assert.equal(bad,undefined,id+' notation out of sync at measure '+bad)
  for(const [h,hand] of ['left','right'].entries()){
   await page.click('#listenHands [data-hand="'+h+'"]')
@@ -85,6 +91,41 @@ async function verify(page,id){
  assert((await state()).inC)
  await listen(folder+'/piano-c.mp3',notes[0].t)
  await page.click('#homeKey')
+ if(id==='genshin'){
+  const checked=await page.evaluate(notes=>{
+   const seek=document.getElementById('seek')
+   for(const n of notes){
+    seek.value=n.t+.004
+    seek.dispatchEvent(new Event('input'))
+    if(!window.__fretClassical().hits.some(([m,h,f])=>m===n.m&&h===n.h&&f===n.demoFinger))return n
+   }
+  },notes)
+  assert.equal(checked,undefined,'keyboard digit differs from video')
+ }
+ if(id==='date'){
+  await seek(231.11)
+  assert.match(await page.textContent('#classicalHint'),/泛音/)
+  await page.selectOption('#classicalPart','25')
+  assert.equal((await state()).bar,25)
+  await page.click('#classicalLoop')
+  const range=await state()
+  assert(Math.abs(range.A-chart.bars[24].at)<.02&&Math.abs(range.B-chart.bars[38].at)<.02)
+  if(range.playing)await page.click('#play')
+  await page.selectOption('#mix',{index:2})
+  await page.locator('#speed').evaluate(el=>{
+   el.value='0.5'
+   el.dispatchEvent(new Event('input'))
+   el.dispatchEvent(new Event('change'))
+  })
+  await listen('date/isolated.mp3',212)
+  assert.equal(await page.evaluate(()=>window.__fretAudio().rate),.5)
+  await page.click('#normalRate')
+  await page.click('#listenHands [data-hand="1"]')
+  await page.click('#listenHands [data-hand="both"]')
+  checkSource(await state(),'date/isolated.mp3')
+  await page.selectOption('#mix',{index:0})
+  checkSource(await state(),piano)
+ }
  if(id==='moonlight'){
   for(const [part,count] of [['melody',150],['arp',800],['bass',218]]){
    await page.selectOption('#moonLayer',part)

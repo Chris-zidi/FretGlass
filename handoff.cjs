@@ -28,7 +28,8 @@ async function main(){
  const missing=[]
  let count=0
  const media=['hotel.mp3','hotel-lead.mp3','.local-work/hotel/bv-solo.mp3','piano-pro-bank.json']
- for(const song of ['moonlight','chopin-full','bach','genshin'])local[song]=local.chopin
+ for(const song of ['moonlight','chopin-full','bach','genshin','date'])local[song]=local.chopin
+ media.push('.local-work/date/isolated.mp3')
  for(const voice of ['melody','arp','bass'])for(const key of ['','-c'])media.push('.local-work/moonlight/'+voice+key+'.mp3')
  for(const {camera:c} of [require('./chopin-var.json'),...require('./chopin-lessons.json')]){
   if(c)for(let i=0;i<Math.ceil(c.count/120);i++)media.push('.local-work/chopin/frames-'+c.id+'-'+i+'.jpg')

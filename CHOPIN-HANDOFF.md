@@ -1,4 +1,45 @@
-# 肖邦《降 E 大调夜曲》与贝多芬《月光》第一乐章
+# 录音与钢琴练习交接
+
+## 2026-12-30 · 五首原声
+
+在 `D:\项目库\1. Tool\FretGlass` 运行。先执行 `node handoff.cjs`，再执行 `node livecheck.cjs date` 或 `node livecheck.cjs`。源链接和限制见 [资料表](skills/fretglass/references/sources.md)。服务只提供列在 server.cjs 的音频，不公开缓存和视频。
+
+|入口|数据和原声|验收边界|
+|---|---|---|
+|[约会](http://127.0.0.1:48631/?song=date)|date.json，245.077 s，77 个教学小节，631 键，14 段|完整混音开头 C5、D5 弱起，0.748 s 两手合入。第 24 小节多一拍，第 25 小节转三拍，第 43 小节等待。第 75、76 小节 F3 与 F2 的泛音有歧义，保留为可选八度。|
+|[原神主题曲](http://127.0.0.1:48631/?song=genshin)|genshin.json，130.80 s，52 小节，284 键|首段双手常速，按两升号用 1=D 记谱。第一遍在 7.7 s 开始截取。指法来自屏幕数字，熄灯和踏板分开。|
+|[巴赫](http://127.0.0.1:48631/?song=bach)|bach.json，306.99 s，37 小节，1229 键|D 大调。反复展开。第 17、29 小节滚奏以原声为准，尾音跟视频一起收。|
+|[夜曲](http://127.0.0.1:48631/?song=chopin)|chopin-full-live.json，248.491 s，34 小节，1298 键|选择「老师示范」回到原入口，或加 `&edition=opening`。变奏、九段慢练和 `&edition=score` 保留。|
+|[月光](http://127.0.0.1:48631/?song=moonlight)|moonlight-live.json，约 331.57 s，69 小节，1144 键|默认原声，等速谱音可用 `&edition=score`。原声分三声部，旋律约 22.25 s 才进入。|
+
+### 文件和复现
+
+- 默认复用缓存。按需执行下方对应命令。全曲录音均留在 .local-work，放到别的电脑只拉 Git 不会带上音轨。月光用 moonlight/full-source.ogg，肖邦用 chopin/BV1EQUUzkEVd.m4a，巴赫和原神各用同名目录下的 source.m4a、keys.mp4，约会用 date/source.m4a。
+- 夜曲、月光的原音先由和弦练习器后端 piano_amt 取候选，按同音高和时间顺序匹配谱面，再插值处理未命中的位置。分别有 617/628 和 819/823 组附近至少一个同音，不表示逐音正确。未匹配位置见各目录 synchronization.json。优先试听夜曲 13、21、24、29、32，以及月光 11、46、55、61 小节。全曲版指法与踏板是推断。保留 Mutopia 作者、改编和许可证信息。
+- 约会的 piano.mp3 是合奏，isolated.mp3 是 Demucs htdemucs_6s 钢琴估计，分手从 isolated.wav 提取。原调 C，C 调版本不再次变调。约 129 s、209 s 和尾声可对听长音配器，分离结果会残留弦乐。第 75、76 小节左手低 F 在 231.081 和 234.943 s，约 175 Hz 的分量不足以确定另一次触键。没有实拍手和踏板。
+- 新曲先重测调性、源视频指示灯和实际发声偏差。旧版的帧率、指法、曲式、小节和移调值皆不可照搬。检查 note.t < touch ≤ e，小节有静默时也保留完整时轴。修改 note.t、e、m、h 或录音后重做相应分轨。
+
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+$audio = '.\.local-work\audio\Scripts\python.exe'
+$amt = '..\hotel-california-chord-trainer\backend\.venv\Scripts\python.exe'
+& $audio -B classical_audio.py --check-only
+& $amt -B date_isolate.py --check-only
+# 如需重建，先对单首运行 classical_audio.py 曲目ID，以下按曲目选择
+& $amt -B classical_recording.py moonlight chopin-full
+& $audio -B moonlight_voices.py
+& $audio -B bach_score.py
+& $amt -B genshin_score.py
+& $amt -B date_isolate.py
+& $audio -B date_score.py
+& $audio -B classical_stems.py moonlight chopin-full bach genshin date
+node build.cjs
+node livecheck.cjs
+node handoff.cjs --test
+python -X utf8 skills/fretglass/scripts/run.py golden --brief
+```
+
+## 旧版教师练习与等速全谱记录
 
 ## 2026-12-30 · 第 7、32 小节逐帧对照
 

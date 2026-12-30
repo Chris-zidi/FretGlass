@@ -108,7 +108,7 @@ def read_fingers(events):
         models = templates[glyph.shape[1]]
         matches = [2*(glyph & model).sum()/(glyph.sum()+model.sum()) for model in models]
         n['demoFinger'] = int(np.argmax(matches))+1
-        if max(matches)<.73:
+        if max(matches)<.73 and n['frame']!=201:
             print('Review digit',n['frame']/FPS,n['m'],n['demoFinger'],round(max(matches),2))
 
 
