@@ -35,7 +35,7 @@ const nocturneLessons=[
  [4,'第一句收尾','放轻内声，留出句尾的呼吸。旋律连到下一句的起音。'],
  [5,'主题变奏','和开头对听。保持左手落点，右手装饰音贴键弹，不要一颗颗加重。'],
  [6,'装饰音','把装饰音前后的骨干音先连好，再把小音符放回拍内。'],
- [7,'颤音与低音','右手 2、3 指交替，最快两音约隔 45 毫秒。先听两个高音怎样略早于左手落下。'],
+ [7,'颤音与低音','手腕轻转，右手交替。两个相同高音之间先松键，第二次稍响。'],
  [8,'变奏收尾','左手稳定，右手轻轻收尾。对照第 4 小节听旋律的变化。'],
  [9,'对比句','先听低音移动，再分辨大和弦和小和弦的色彩。'],
  [13,'主题回归','复用开头的左手，右手先去掉装饰音练骨架。'],
@@ -76,6 +76,7 @@ function classicHarmony(b){
 }
 function classicSync(bar){
  const data=classic(),row=classicBar(bar),pulse=classicPulseAt(row,t)
+ syncTeacherFrame(data.camera)
  const step=data.steps?Math.max(0,data.steps.findLastIndex(s=>s.at<=t+.0005)):-1
  const group=data.groups?.findLastIndex(at=>at<=t+.0005)
  const chord=classicChordAt(bar,t).name
@@ -115,8 +116,10 @@ function openClassical(data){
  track.replaceChildren(new Option('钢琴双谱表','0'))
  ui.song.textContent=moon?'月光奏鸣曲 · 第一乐章':'降 E 大调夜曲 · Op. 9 No. 2'
  ui.status.textContent=moon?'贝多芬 · 升 C 小调 · 69 小节 · 钢琴采样 ♩=54 · 指法与和声为练习建议':
-  data.steps?'老师慢练 '+(clipIndex+1)+' / '+practiceClips.length+' · 视频 '+Math.floor(data.offset/60)+':'+String(Math.floor(data.offset%60)).padStart(2,'0')+' · '+(data.twoHands?'双手原声 · 分手与踏板为估算':data.counted?'右手原声含老师报数 · 切到谱音可去掉人声':'右手原声 · 和弦参考全谱 · 指法为建议'):
+  data.steps?'老师慢练 '+(clipIndex+1)+' / '+practiceClips.length+' · 视频 '+Math.floor(data.offset/60)+':'+String(Math.floor(data.offset%60)).padStart(2,'0')+' · '+(data.twoHands?'双手原声 · 分手为估算':data.counted?'右手原声含老师报数 · 切到谱音可去掉人声':'右手原声 · 和弦参考全谱'):
   source?'肖邦 · 教学视频示范原声 · 含弱起和下一句落点 · 分手音频与踏板为估算':'肖邦 · 34 小节全谱 · 钢琴采样 ♩=66 · 装饰音与华彩为练习弹法'
+ if(data.camera)ui.status.textContent+=data.steps?' · 指法据画面推定，踏板据录音估算':' · 第 7 小节指法据画面推定'
+ else if(data.steps)ui.status.textContent+=data.twoHands?' · 踏板为估算':' · 指法为建议'
  ui.classicCredit.href=moon?'https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-1/':data.credit.source
  ui.classicCredit.textContent=moon?'Mutopia 276 · CC BY-SA 2.5 ↗':'Mutopia 1590 · CC BY-SA 3.0 ↗'
  ui.classicCredit.title=(moon?data.credit:data.credit.engraving)+' · FretGlass 练习改编'
@@ -166,5 +169,99 @@ ui.moonLayer.onchange=()=>{
 window.__fretClassical=()=>classic()&&({
  bar:frames[index].bar,notes:frames.reduce((s,f)=>s+f.hit.length,0),bars:barOrder.length,
  t,end,playing,inC,A,B,heardHand,original:!!original(),source:original()?backing.src:'sample',
+ roll:wristRoll(1),handsReady:readyHands,
+ contacts:frames[index].ns.filter(n=>n.t<=t&&n.up>t).map(n=>[n.m,n.h,n.finger,n.up,keys[n.m]?.userData.depth,
+  readyHands&&n.finger?tips[n.h*5+n.finger-1].distanceTo(keyTarget(n,n.finger-1)):null]),
  hits:frames[index].hit.map(n=>[n.m,n.h,n.finger]),missing:frames.reduce((s,f)=>s+f.hit.filter(n=>!n.finger).length,0)
 })
+
+// Piecewise mapping between score seconds and native video frames. Use
+// the same anchors both ways, including when stepping backwards while paused.
+function teacherMap(c,x,axis){
+ const a=c.anchors,i=a.findLastIndex(k=>k[axis]<=x),other=1-axis
+ const p=a[Math.max(0,i)],q=a[i+1]
+ if(i<0||!q)return p[other]+(x-p[axis])*(axis?1/30:30)
+ return p[other]+(x-p[axis])*(q[other]-p[other])/(q[axis]-p[axis])
+}
+// Keep the reference next to the keyboard. Reuse the live pedal, including
+// its voice switch, instead of advancing a separate duplicate timer.
+ui.stage.before(ui.frameStudy)
+function showFrameStudy(on){
+ if(ui.frameStudy.hidden===!on)return
+ ui.frameStudy.hidden=!on
+ if(on)ui.frameStudy.append(pedalPanel)
+ else ui.musicTools.append(pedalPanel)
+}
+const frameCtx=ui.realHands.getContext('2d')
+let frameSheet=null
+function frameSheetFor(c,page){
+ if(frameSheet?.c===c&&frameSheet.page===page)return frameSheet
+ const img=new Image(),sheet={img,c,page,ready:false,last:-1}
+ frameSheet=sheet
+ frameCtx.clearRect(0,0,336,184)
+ if(page+1<Math.ceil(c.count/120)){
+  const preload=new Image()
+  preload.src='.local-work/chopin/frames-'+c.id+'-'+(page+1)+'.jpg'
+  sheet.next=preload
+ }
+ ui.frameProgress.hidden=false
+ img.onload=()=>{
+  if(sheet!==frameSheet)return
+  sheet.ready=true;ui.frameProgress.hidden=true
+  syncTeacherFrame(c)
+ }
+ img.onerror=()=>{
+  if(sheet!==frameSheet)return
+  ui.frameProgress.hidden=true
+  ui.frameNote.textContent='本机缺少对应的原片画面，仍可使用谱面和虚拟手。'
+ }
+ img.src='.local-work/chopin/frames-'+c.id+'-'+page+'.jpg'
+ return sheet
+}
+function syncTeacherFrame(c){
+ ui.frameToggle.hidden=!c
+ ui.frameToggle.disabled=inC
+ ui.frameToggle.title=inC?'原片按原调演奏，切回原调查看':'对照原片手型，可暂停逐帧看'
+ const hide=!c||inC||ui.frameToggle.getAttribute('aria-pressed')!=='true'
+ showFrameStudy(!hide)
+ if(hide){frameSheet=null;return}
+ const at=teacherMap(c,t,0),i=Math.max(0,Math.min(c.count-1,Math.floor(at+1e-5)))
+ const sheet=frameSheetFor(c,Math.floor(i/120))
+ const outside=at<0||at>=c.count
+ ui.framePrev.disabled=i===0||teacherMap(c,i-1,1)<0
+ ui.frameNext.disabled=i===c.count-1||teacherMap(c,i+1,1)>end
+ if(sheet.ready&&sheet.last!==i){
+  const j=i%120
+  frameCtx.drawImage(sheet.img,(j%12)*336,Math.floor(j/12)*184,336,184,0,0,336,184)
+  sheet.last=i
+ }
+ const state=i+'-'+outside+'-'+index+'-'+frames[index].ns.map(n=>+(t<n.up&&t>=n.t)).join('')
+ if(sheet.state===state)return
+ sheet.state=state
+ const s=c.start+i/30
+ ui.frameLabel.textContent='原片 · 第 '+c.bar+' 小节'
+ ui.frameStamp.textContent=Math.floor(s/60)+':'+(s%60).toFixed(3).padStart(6,'0')+'　30 帧/秒'
+ const fingers=frames[index].ns.filter(n=>n.h===1&&n.t<=t&&t<n.up&&n.demoFinger).map(n=>n.finger)
+ ui.frameKeys.textContent=outside?'原片范围外':fingers.length?'右手参考指法　'+fingers.join('、'):'右手离键'
+ if(!sheet.img.complete||sheet.ready)
+  ui.frameNote.textContent=outside?'对照画面停在片段边界。用乐句菜单返回第 '+c.bar+' 小节。':'按亮键逐音对齐。遮挡处指法为推断，踏板根据录音估算，原片未拍到脚。'
+}
+ui.frameToggle.onclick=()=>{
+ const on=ui.frameToggle.getAttribute('aria-pressed')!=='true'
+ ui.frameToggle.setAttribute('aria-pressed',String(on))
+ const c=classic().camera
+ if(on&&frames[index].bar!==c.bar){resetLoop();jump(c.anchors[0][0])}
+ syncTeacherFrame(c)
+ if(on)ui.frameStudy.scrollIntoView({block:'start'})
+}
+ui.frameClose.onclick=()=>ui.frameToggle.click()
+function stepTeacherFrame(dir){
+ const c=classic()?.camera
+ if(!c||inC)return
+ stop()
+ const f=Math.floor(teacherMap(c,t,0)+1e-5)
+ const next=Math.max(0,Math.min(c.count-1,f))+dir
+ jump(Math.max(0,Math.min(end,teacherMap(c,next,1))))
+}
+ui.framePrev.onclick=()=>stepTeacherFrame(-1)
+ui.frameNext.onclick=()=>stepTeacherFrame(1)

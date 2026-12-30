@@ -32,9 +32,19 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
  <button id="clipLoop" hidden>循环整段</button>
  <button id="trillLink" hidden>第 7 小节慢练</button>
  <button id="clipNext" hidden>下一段 →</button>
+ <button id="frameToggle" hidden aria-pressed="false" aria-controls="frameStudy">原片对照</button>
  <div class="classicBeat"><b id="classicMeter"></b><div id="classicPulse" aria-label="每组三个音"></div><strong id="classicChord"></strong></div>
  <span id="classicalHint"></span>
  <a id="classicCredit" target="_blank" rel="noopener"></a>
+ <div id="frameStudy" hidden>
+  <canvas id="realHands" width="336" height="184" aria-label="原视频键盘和手部特写"></canvas>
+  <div>
+   <div class="frameRow"><strong id="frameLabel"></strong><span id="frameStamp"></span><button id="frameClose">收起对照</button></div>
+   <div class="frameRow"><button id="framePrev">‹ 上一帧</button><button id="frameNext">下一帧 ›</button><span id="frameKeys"></span></div>
+   <small id="frameNote"></small>
+   <progress id="frameProgress" hidden aria-label="读取手部画面"></progress>
+  </div>
+ </div>
 </section>
 <section id="forestTools" hidden aria-label="森林小屋分段练习">
  <select id="forestPart" aria-label="森林小屋练习段落"></select>

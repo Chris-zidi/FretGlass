@@ -111,7 +111,7 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
     .map(suffix=>obj.getObjectByName(prefix+'-'+suffix)).filter(Boolean)
    return list.map(b=>({b,pos:b.getWorldPosition(v()),rest:b.quaternion.clone()}))
   })
-  actors[k]={obj,wrist,chains,origin:wrist.getWorldPosition(v()),prev:null}
+  actors[k]={obj,wrist,chains,baseRotation:obj.quaternion.clone(),origin:wrist.getWorldPosition(v()),prev:null}
   fitFingers(actors[k])
  }
  if(piano)for(const key of Object.values(keys))key.material.color.copy(key.userData.rest)
@@ -119,7 +119,7 @@ new GLTFLoader().parse(handBinary.buffer.slice(handBinary.byteOffset,handBinary.
  if(piano&&index>=0)update(true)
 },e=>{handsLoading=false;ui.status.textContent='手部模型加载失败 '+e.message})
 }
-function articulate(k,want,targets,weights){
+function articulate(k,want,targets,weights,roll=0){
  const actor=actors[k]
  if(!actor)return
  const {obj,wrist,chains,origin}=actor
@@ -127,10 +127,15 @@ function articulate(k,want,targets,weights){
  
  if(!weights)weights=targets.map((p,i)=>+(i!==0&&p.z<1))
  placeWrist(actor,want,targets,weights)
- obj.position.copy(want).sub(origin);obj.position.x*=mirror
+ // Rotate about the wrist in world space. The right rig is mirrored, and
+ // contact targets stay in keyboard coordinates as the palm rotates.
+ const axis=v(0,1,0)
+ obj.quaternion.copy(actor.baseRotation)
+ if(roll)obj.rotateOnWorldAxis(axis,mirror*roll)
+ obj.position.copy(want).sub(roll?origin.clone().applyAxisAngle(axis,roll):origin);obj.position.x*=mirror
  obj.updateWorldMatrix(true,true)
  const paths=actor.measure.map((measure,i)=>{
-  const root=want.clone().add(measure.offset)
+  const root=want.clone().add(roll?measure.offset.clone().applyAxisAngle(axis,roll):measure.offset)
   return jointPath(k,i,root,targets[i],measure)
  })
  clearKnuckles(paths)

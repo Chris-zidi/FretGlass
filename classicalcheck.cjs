@@ -86,7 +86,7 @@ const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
   assert.deepEqual([9,10,18,19].map(i=>variation[i].t),[17.783,17.828,18.658,19.251])
   for(const n of variation){
    await seek(n.t)
-   assert((await state()).hits.some(([m,h,f])=>m===n.m&&h===1&&f===n.suggested))
+   assert((await state()).hits.some(([m,h,f])=>m===n.m&&h===1&&f===n.demoFinger))
   }
   await p.click('#trillLink')
   assert.equal(await p.inputValue('#chopinEdition'),'trill')

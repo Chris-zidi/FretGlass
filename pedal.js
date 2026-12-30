@@ -27,12 +27,14 @@ function configurePedals(selected){
   else spans.push([a,b])
  }
  pedalPanel.hidden=pedalLane.hidden=!piano||!spans.length
- document.getElementById('pedalSource').textContent=inferred?'踏板推测':classic()?'谱面踏板':'MIDI 踏板'
+ const source=document.getElementById('pedalSource')
+ source.title=classic()?.camera?'原片未拍到脚。根据录音估算，不能确认实际踩放。':''
+ source.textContent=classic()?.camera?'录音推测':inferred?'踏板推测':classic()?'谱面踏板':'MIDI 踏板'
  cues=[]
  spans.forEach(([a,b],i)=>{
   if(i&&a-spans[i-1][1]<.23){cues.pop();cues.push([spans[i-1][1],'换踏板'])}
   else cues.push([a,'踩下'])
-  cues.push([b,'松开'])
+  if(b<end||!classic()?.camera)cues.push([b,'松开'])
  })
 }
 function resetPedalVoice(){
@@ -77,9 +79,10 @@ function syncPedal(){
  pedalLever.setAttribute('transform','rotate('+(-depth*14)+' 145 55)')
  pedalPanel.classList.toggle('pressed',down)
  pedalArc.setAttribute('stroke-dasharray',100*ratio+' 100')
- const value=until==null?'—':seconds.toFixed(1)+'s'
+ const cut=classic()?.camera&&down&&until>=end
+ const value=cut?'片尾':until==null?'—':seconds.toFixed(1)+'s'
  if(pedalTimer.textContent!==value)pedalTimer.textContent=value
- pedalArt.setAttribute('aria-label',label+' · '+value+(down?' 后松开':' 后踩下'))
+ pedalArt.setAttribute('aria-label',cut?'估算延续到片尾，释放时间不明':until==null?label:label+' · '+value+(down?' 后松开':' 后踩下'))
  if(playing&&speechOn){
   if(lastCue!==i&&current)speakPedal(t-current[0]<.25?current[1]:label)
   lastCue=i

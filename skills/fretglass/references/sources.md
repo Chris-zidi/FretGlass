@@ -30,3 +30,7 @@
 ### 肖邦 Op.9 No.2 · 同一乐句的两遍示范
 - [第 7 小节合手](https://www.bilibili.com/video/BV1hF4m1A7Hi/?t=1090) 和 [右手单练](https://www.bilibili.com/video/BV1hF4m1A7Hi/?t=1590) 各有 23 个右手音。先按音序检查漏音与重复音，再分别保留两次的录音时间。快速装饰音与左手有微小错位时，用慢放和谱峰复核，勿把邻近左右手一律对齐。报数里的语音不录成音符。
 - 同版音轨缓存约 2672.69 秒。在 FretGlass 目录运行 `.\.local-work\audio\Scripts\python.exe -B -X utf8 chopin_lessons.py --audio`、`node build.cjs` 和 `node classicalcheck.cjs`。九段索引见 CHOPIN-HANDOFF.md，换曲复用核对方法，重新测定时轴、指法及分段。
+
+### Op.9 No.2 · 手型、亮键与音轨
+- 同版 [颤音说明](https://www.bilibili.com/video/BV1hF4m1A7Hi/?t=1526) 与 [华彩转腕示范](https://www.bilibili.com/video/BV1hF4m1A7Hi/?t=2527)。在 FretGlass 目录复用 1080p、30 fps 缓存，运行 `.\.local-work\audio\Scripts\python.exe -B -X utf8 chopin_frames.py --preview`。详见 CHOPIN-HANDOFF.md。重建后跑 node gesturecheck.cjs。缺原片时保留仓库帧表，不用另一版本覆盖。
+- 本版上方亮键比声音约早 0.23 秒。新素材先核同一键的多次起音与消灯，分别估计片段偏移，按同音高、手别和时序配对，再核对真实手部。音频起点、手指离键、余响、踏板分开。被遮挡的指号写参考，没拍脚时只标录音推测。不要照搬本版像素坐标、时间差、曲调和换指。

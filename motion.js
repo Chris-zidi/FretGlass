@@ -54,9 +54,8 @@ function assignFingers(){
     if(cost<best){best=cost;choice=a}
    }
    choose([],0)
-   // Keep one stable pair for the two independently timed performances of m.7.
-   if(h&&group.length===1&&classic()&&group[0].bar===7&&group[0].suggested&&
-      (classic()===chopinVariation||classic().id==='trill'))choice=[group[0].suggested-1]
+   // Only the reviewed teacher excerpts override the generic fingering solver.
+   if(classic()?.camera&&group.every(n=>n.demoFinger))choice=group.map(n=>n.demoFinger-1)
    group.forEach((n,i)=>n.finger=i<choice.length?choice[i]+1:null)
    for(const n of group)if(n.finger)recent.set(n.m,n)
    held=held.filter(n=>!group.some(k=>k.finger===n.finger||Math.abs(k.m-n.m)>13)).concat(group.filter(n=>n.finger))
@@ -116,10 +115,19 @@ function planMotion(){
    const last=events.at(-1)
    const distance=last?Math.abs(plans[i][h]-last.x):0
    const strength=Math.min(1,Math.max(...hit.map(n=>n.vel??65))/100)
-   events.push({frame:f,t:f.at,x:plans[i][h],release:Math.max(...hit.map(n=>n.touch??n.e)),
+   events.push({frame:f,t:f.at,roll:hit[0].roll||0,x:plans[i][h],release:Math.max(...hit.map(n=>n.touch??n.e)),
     press:.095+.15*strength+.025*Math.min(3,hit.length-1),
     lift:(.14+Math.min(.39,distance*.088))*smooth((f.at-(last?.t??0))/.35)})
   })
+  // Keep the forearm centred over a repeating figure. Individual fingers
+  // and the rocking palm reach neighbouring keys without lateral jumps.
+  for(let i=0;i<events.length;){
+   if(!events[i].roll){i++;continue}
+   let j=i,total=0
+   while(events[j]?.roll)total+=events[j++].x
+   const middle=total/(j-i)
+   for(;i<j;i++)events[i].x=middle+.12*(events[i].x-middle)
+  }
   return events
  })
  // Use one range per view for the entire score, independent of wrist animation.
@@ -194,9 +202,19 @@ function hoveringTarget(h,i,root,measure,breath){
  target.z=.77+.53*aboveBlack+.25*breath.lift+.035*breath.weight*Math.sin(breath.phase+i*.45)
  return target
 }
+// Alternating forearm rotation in the teacher's trill and cadenza.
+// Interpolate on score time, so pausing, seeking and half speed agree.
+function wristRoll(h){
+ const [a,b]=pairAt(wristEvents[h])
+ if(!a?.roll&&!b?.roll)return 0
+ const out=a?.roll||0,into=b?.roll||0
+ const window=Math.min(.18,(b?.t??Infinity)-(a?.t??-Infinity))
+ const phase=out?smooth((t-a.t)/window):smooth(1-(b.t-t)/window)
+ return .105*(out+(into-out)*phase)
+}
 function handPose(h,wrist,breath){
  const actor=actors[h+1]
- const weights=[],targets=[],pre=[]
+ const weights=[],targets=[],pre=[],roll=wristRoll(h)
  wrist.x+=breath.drift;wrist.y+=.72*breath.lift
  wrist.z+=breath.lift+wristHeight(h)
  for(let i=0;i<5;i++){
@@ -228,6 +246,7 @@ function handPose(h,wrist,breath){
    rest.z=Math.max(rest.z,root.z-.78)
    rest.y=root.y+measure.reach*[0,.685,.71,.665][i]
   }else rest.y=Math.min(rest.y,(i===0?-2.15:-1.6)+smooth((wrist.y+7.6)/1.8)*1.35)
+  if(roll)rest.z-=roll*measure.offset.x
   const amount=weights[i]
   if(amount===0)targets[i]=rest
   else if(amount<1){
@@ -235,7 +254,7 @@ function handPose(h,wrist,breath){
    targets[i].z+=.29*Math.sin(Math.PI*amount)
   }
  }
- return {wrist,targets,weights}
+ return {wrist,targets,weights,roll}
 }
 // Wall time keeps the resting gesture alive while the transport is paused.
 const quietHands=[0,0]
@@ -283,9 +302,9 @@ function pianoMotion(){
  const separation=rightHandDemo()?0:Math.max(0,(5.58-(wrists[1].x-wrists[0].x))/2)
  wrists[0].x-=separation;wrists[1].x+=separation
  const poses=wrists.map((w,h)=>handPose(h,w,restingMotion(h,now,dt)))
- spreadTips(poses)
- for(const [h,{wrist,weights,targets}] of poses.entries()){
-  articulate(h+1,wrist,targets,weights.map(x=>+(x>=.99999)))
+ spreadTips(rightHandDemo()?[{...poses[1],side:1}]:poses)
+ for(const [h,{wrist,weights,targets,roll}] of poses.entries()){
+  articulate(h+1,wrist,targets,weights.map(x=>+(x>=.99999)),roll)
   targets.forEach((p,i)=>h===0&&rightHandDemo()?tips[i].set(100,100,0):tips[h*5+i].copy(p))
  }
 

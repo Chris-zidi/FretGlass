@@ -45,6 +45,7 @@ function setup(){
  if(!piano)leaveCourse()
  ui.forestTools.hidden=!(piano&&isForest());forestShown=''
  ui.classicalTools.hidden=!classic()
+ if(!classic()?.camera){showFrameStudy(false);ui.frameToggle.setAttribute('aria-pressed','false')}
  if(!piano||ui.solo.selectedIndex)setListening(null)
  ui.listenHands.hidden=!!ui.solo.selectedIndex||!piano||rightHandDemo()
  if(piano){ui.keyTools.append(ui.cameras);keyUI()}

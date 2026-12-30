@@ -500,3 +500,20 @@ body.show:not(.keys) #stage:has(#film:not([hidden])){flex:none;height:30vh}
  #study #neckKey{font-size:11px}
  body.show .guitar #grip{padding:44px 0 4px}
 }
+
+#frameToggle[aria-pressed=true]{color:#9df9e9;background:#183934;border-color:#50cbb5}
+#frameStudy:not([hidden]){display:flex;align-items:center;gap:16px;background:#101b27;border-top:1px solid #2d3c50;padding:8px 12px;min-width:0;position:relative;scroll-margin-top:8px}
+#frameStudy>div:nth-child(2){flex:1;min-width:0}
+#frameStudy #pedalPanel{flex-shrink:0;padding:0}
+#frameStudy progress{position:absolute;bottom:0;left:0;height:3px}
+#frameStudy #frameLabel{font-size:16px}
+#frameStudy #frameNote{min-height:3.1em}
+.show #frameStudy{display:none!important}
+#frameStudy #frameKeys{white-space:nowrap}
+#frameStudy canvas{background:#070b10;max-width:100%;width:336px;height:auto;border-radius:6px;object-fit:contain}
+#frameStudy .frameRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0;font-variant-numeric:tabular-nums}
+#frameStudy strong{color:#84e7d6}#frameKeys{color:#d4c1ff;min-width:128px}
+#frameStudy small{display:block;line-height:1.55;color:#abc0d2}
+#frameStudy progress{width:100%;accent-color:#7be3d5}
+@media(max-width:1050px){#frameStudy #pedalPanel{flex-direction:column}#frameStudy #pedalArt{width:144px}#frameStudy canvas{width:30%}}
+@media(max-width:710px){#frameStudy #pedalPanel{flex-direction:row}#frameStudy canvas{width:270px}#frameStudy:not([hidden]){flex-direction:column;gap:3px;text-align:center}#frameStudy .frameRow{justify-content:center}}

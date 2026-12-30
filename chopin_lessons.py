@@ -5,6 +5,7 @@ The local teacher performances are separate from the Mutopia practice score.
 """
 import argparse
 from chopin_score import audio, emit, finish, write
+from chopin_gestures import apply_gestures
 
 # Each row is (video seconds, left, right). Shared columns represent a
 # simultaneous attack. The two hands have independent releases.
@@ -27,12 +28,6 @@ def lesson(name, title, start, stop, sections, steps, pedals=(), counted=False):
         q = min((.125, .25, .5, 1, 1.5), key=lambda q: abs(q - length*.74))
         for m in keys:
             n = emit(notes, bar, m, hand, at-start, at-start+length, q)
-            if name == 'trill':
-                n['suggested'] = {76:1, 77:2, 79:3, 74:1, 75:2, 72:1}[m]
-                if at == 1592.667:
-                    n['suggested'] = 4
-            if name == 'run' and at < 2649.34:
-                n['suggested'] = {95:3, 94:2, 96:4, 93:1}[m]
             if length < .21:
                 n['ornament'] = True
     spans = [[round(a-start, 3), round(min(a+d, stop)-start, 3)] for a,d in pedals]
@@ -47,7 +42,7 @@ def lesson(name, title, start, stop, sections, steps, pedals=(), counted=False):
     times = [s['at'] for s in data['steps']]
     assert times == sorted(set(times)) and times[0] == starts[0]
     assert all(t in {n['t'] for n in notes} for t in times)
-    return data
+    return apply_gestures(data,name,start)
 
 
 def right(times, pitches):
@@ -64,8 +59,8 @@ def trill():
     pitches = [76]+[77,79]*7+[77,76,77,79,79,74,75,72]
     data = lesson('trill','第 7 小节 · 右手颤音',1590.02,1595.495,
         [(7,0,[],right(times,pitches))],[
-        (1590.137,'引入与交替','先轻弹引入音。用 2、3 指交替，手腕小幅转动，起步慢，随后逐渐加密。'),
-        (1591.856,'收尾与换指','三音上行后，同一个高音要再弹一次。试着把第二次弹得稍突出，再向下走。')])
+        (1590.137,'引入与交替','轻弹引入音，手腕小幅转动。中间指尖有遮挡，可试用 1、3 指交替，先慢后快。'),
+        (1591.856,'收尾与换指','三音上行后，松开约 0.2 秒，再把同一个高音弹得稍响。')])
     # Harmonic guide from the full score, not a backing track in this clip.
     data['bars'][0]['chordTimes'] = [round(t-data['offset'],3) for t in (times[0],times[18],times[21],times[22])]
     return data
@@ -170,8 +165,8 @@ def fall():
              2556.176,2556.659]
     return lesson('fall','第 32 小节 · 华彩收尾',2551.34,2557.68,[
         (32,0,[],right(times,DESCENT)+[(2557.149,None,75)])],[
-        (times[0],'转向下行','先看最高音，练准转向的前三个音，再按半音和全音的位置向下移动。'),
-        (times[8],'放宽节奏','最后几音逐渐拉开。先把落点弹准，最后一个音带到下一句。')])
+        (times[0],'转向下行','先练 3、2 指起步，转到最高音再下行。转向时指尖有遮挡，4 指是建议。'),
+        (times[8],'放宽节奏','最后几音逐渐拉开。移腕到低处，再用 1、2、3 指带到下一句。')])
 
 
 def run():
@@ -190,7 +185,7 @@ def run():
     # The teacher speaks over the next D. Leave the very end to the clean fall clip.
     data = lesson('run','第 32 小节 · 老师报数加速',2641.855,2653.88,
         [(32,0,[],events+right(tail,DESCENT[:-1]))],[
-        (groups[0][0],'第 1–4 组','四个音数一次，先听老师的报数。手腕轻轻转动，别把每个音都弹重。'),
+        (groups[0][0],'第 1–4 组','每组试用 3、2、4、1 指。手腕向右、左、右、左轻转，四个音数一次。'),
         (groups[4][0],'第 5–8 组','每组只轻点第一个音，其余三个音贴键弹。加速时缩小动作。'),
         (groups[8][0],'第 9–11 组','准备换方向。心里数到第十一组，最后一次完整弹完四个音。'),
         (tail[0],'第 12 组转向','第十二组弹两个音后就上行转弯，收尾逐渐放慢。完整末句另见「华彩收尾」。')],

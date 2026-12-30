@@ -1,6 +1,12 @@
+## 2026-12-30 · 肖邦第 7、32 小节手型与踏板
+
+- 目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，基线 f9c4b82。刷新 [第 7 小节](http://127.0.0.1:48631/?song=chopin&edition=trill) 或 [第 32 小节](http://127.0.0.1:48631/?song=chopin&edition=run)，点「原片对照」。先执行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`、`node handoff.cjs`、`node gesturecheck.cjs`。应见 210 个资源、Gesture OK。`node handoff.cjs --test` 通过 11/11，Small Happiness 基准通过。重复生成的谱面与帧表逐字节一致。
+- 详见 [CHOPIN-HANDOFF.md](CHOPIN-HANDOFF.md) 顶部。BV1hF4m1A7Hi 五段、159 次亮键。用 chopin_frames.py 读帧生成 chopin-frames.json 和 13 个本机帧表图片，chopin_gestures.py 区分原片起止、参考指法和录音踏板。保留原声时钟、两次 G5 间的离键、转腕以及全谱版独立时值。上方指示灯比声音早约 0.23 秒，只适用此版。未拍到脚，禁止把推断当成实拍。
+- 48631 由计划任务 FretGlass Service 启动 server.cjs，页面加载 player.portable.js。没有响应时运行 `Start-ScheduledTask -TaskName 'FretGlass Service'`。帧图 404 先核对监听进程、目录及白名单。修改前端后运行 `node build.cjs`。勿提交 .local-work、媒体、日志、player.js。下一步如有同版脚部视频或 MIDI CC64，才可把估算升级为实测。
+
 ## 2026-12-29 · 肖邦第 7 小节和后半段教学
 - 项目 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，从 aa66ada 接续。直接打开 [第 7 小节单练](http://127.0.0.1:48631/?song=chopin&edition=trill)，点「听第 7 小节合手」，再试 [第 32 小节报数](http://127.0.0.1:48631/?song=chopin&edition=run)。详见 [CHOPIN-HANDOFF.md](CHOPIN-HANDOFF.md) 的 23 音对照、九段索引和复现命令。
-- 先运行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`、`node handoff.cjs`、`node classicalcheck.cjs`。本机 197 个资源应可读，专项通过，`node handoff.cjs --test` 通过 10/10，Small Happiness 基准通过。手别分离有残响，指法是建议。不要把单手示范、原录音和 34 小节采样版拼在一起。
+- 先运行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`、`node handoff.cjs`、`node classicalcheck.cjs`。九段教学初次验收 10/10。本轮新增手型专项，当前以顶部为准。手别分离有残响，指法是建议。不要把单手示范、原录音和 34 小节采样版拼在一起。
 - 同版音轨 `.local-work/chopin/source.m4a`。chopin_score.py 仅在变奏第 7 小节缩小跨手吸附范围，保留 45 ms 的两个音。chopin_lessons.py 生成 chopin-lessons.json。九段 24 步，4 段右手加 5 段合手。服务从清单初始化音频白名单，改段名需重启 FretGlass Service。页面读 player.portable.js，改完运行 `node build.cjs`。禁传录音、分轨及缓存。
 
 ## 2026-12-29 · 《夜曲》《月光》已接入，《加州旅馆》五处已校订

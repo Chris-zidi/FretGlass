@@ -10,6 +10,7 @@ from collections import defaultdict
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
+from chopin_gestures import apply_gestures
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / '.local-work' / 'chopin'
@@ -216,13 +217,11 @@ def variation(bars):
         beats=min((.125,.25,.5,1,1.5,2),key=lambda q:abs(q*1.24-(end-at)))
         note=emit(out,bar,m,1,at,end,beats)
         if end-at<.2: note['ornament']=True
-        if bar==7:
-            note['suggested']=4 if at==19.251 else {76:1,77:2,79:3,74:1,75:2,72:1}[m]
     pedals=[[p['start'],round(p['start']+p['dur'],3)] for p in v['pedals'] if p['dur']>.18]
     chart=finish(out,starts,v['end'],pedals,5)
     for b,pulse in zip(chart['bars'],grid):
         b['pulse']=pulse
-    return chart
+    return apply_gestures(chart,'variation',v['offset'])
 
 def audio(song,chart,start,seconds):
     from split_hands import separate,shift_c
