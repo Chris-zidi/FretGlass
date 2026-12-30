@@ -54,8 +54,8 @@ function assignFingers(){
     if(cost<best){best=cost;choice=a}
    }
    choose([],0)
-   // Only the reviewed teacher excerpts override the generic fingering solver.
-   if(classic()?.camera&&group.every(n=>n.demoFinger))choice=group.map(n=>n.demoFinger-1)
+   // Only use explicit finger numbers from the selected performance.
+   if((classic()?.camera||isGenshin())&&group.every(n=>n.demoFinger))choice=group.map(n=>n.demoFinger-1)
    group.forEach((n,i)=>n.finger=i<choice.length?choice[i]+1:null)
    for(const n of group)if(n.finger)recent.set(n.m,n)
    held=held.filter(n=>!group.some(k=>k.finger===n.finger||Math.abs(k.m-n.m)>13)).concat(group.filter(n=>n.finger))

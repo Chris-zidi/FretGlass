@@ -55,7 +55,7 @@ const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
    },chart.bars.map(b=>[b.bar,b.at]))
    assert.equal(bad,undefined,'invalid notation at measure '+bad)
   }
-  await p.goto(site+'?song=chopin')
+  await p.goto(site+'?song=chopin&edition=opening')
   await p.waitForSelector('#classicalTools')
   await p.reload()
   await p.waitForSelector('#classicalTools')
@@ -159,6 +159,7 @@ const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
   assert(!/NaN|undefined/.test(await p.innerHTML('#pedalLane')))
   console.log('Nocturne · source, both stems, C, variation loop, 34 bars & cadenza OK')
   await p.click('#moonSong')
+  await p.selectOption('#moonEdition','score')
   await pageCheck(require('./moonlight.json'))
   await p.selectOption('#classicalPart','5')
   assert.equal(await p.locator('#staff .firstSignature text').count(),8)

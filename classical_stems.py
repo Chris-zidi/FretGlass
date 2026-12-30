@@ -1,0 +1,32 @@
+"""Render local practice tracks for the full performances, using their own timelines."""
+import argparse
+from pathlib import Path
+from split_hands import separate
+
+ROOT = Path(__file__).resolve().parent
+WORK = ROOT / '.local-work'
+TRANSPOSE = {'moonlight':-1, 'chopin-full':-3, 'bach':-2, 'genshin':-2}
+
+
+def render(song, force=False):
+    src = WORK / song / 'piano.wav'
+    path = ROOT / (song+'.json' if song in ('bach','genshin') else song+'-live.json')
+    dest = WORK / 'hands' / song
+    for pitch in (False, True):
+        for strict in (False, True):
+            sides = ('low','high') if pitch else ('left','right')
+            suffix = '-clean' if strict else ''
+            files = [dest/(side+suffix+key+'.mp3') for key in ('','-c') for side in sides]
+            if not force and all(f.exists() and f.stat().st_mtime>max(src.stat().st_mtime,path.stat().st_mtime)
+                                 for f in files):
+                continue
+            separate(src,path,dest,TRANSPOSE[song],pitch,strict)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('songs',nargs='*',default=list(TRANSPOSE))
+    parser.add_argument('--force',action='store_true')
+    args=parser.parse_args()
+    for item in args.songs:
+        render(item,args.force)

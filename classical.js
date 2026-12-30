@@ -4,14 +4,36 @@ import chopinVariation from './chopin-var.json'
 import chopinScore from './chopin-score.json'
 import moonlight from './moonlight.json'
 import practiceClips from './chopin-lessons.json'
-const chopinVersions={opening:chopinOpening,variation:chopinVariation,score:chopinScore}
+import moonLive from './moonlight-live.json'
+import chopinFull from './chopin-full-live.json'
+import bachLive from './bach.json'
+import genshinLive from './genshin.json'
+const chopinVersions={full:chopinFull,opening:chopinOpening,variation:chopinVariation,score:chopinScore}
 for(const [i,clip] of practiceClips.entries()){
  chopinVersions[clip.id]=clip
  ui.chopinClips.append(new Option((i+1)+'　'+clip.title,clip.id))
 }
 const classic=()=>piano?parts[0]?.classic:null
 const rightHandDemo=()=>classic()?.twoHands===false
-const isMoon=()=>classic()===moonlight
+const isMoon=()=>classic()===moonlight||classic()===moonLive
+const moonPart=()=>isMoon()&&ui.moonLayer.value!=='all'
+const isGenshin=()=>classic()===genshinLive
+const bachLessons=[
+ [1,'听低音下行','先弹左手低音，唱出 D、C♯、B、A。右手长音保持轻柔，听和声在它下面移动。'],
+ [7,'再唱第一句','对照开头。先把上声部一口气唱完，再把低音和中间的回应放回去。'],
+ [13,'停顿与换气','延长处别抢拍。等低音重新走起来，再找下一句的落点。'],
+ [14,'旋律加花','先留下每拍的主音，左手分清低音和内声。慢速加回装饰音，手腕跟着音型走。'],
+ [18,'声部接力','单听左手，找出低音上方的短句。合手时让它回应右手，别盖过旋律。'],
+ [24,'终止颤音','右手两个音交替，左手按拍走。先听清颤音结束落在哪个音，再接下一小节。'],
+ [26,'后段再现','与第 14 小节比较。留意第二遍的呼吸，重复的音型也要跟着这次演奏的速度。'],
+ [36,'回到 D','慢练最后的颤音，听低音落回 D。末和弦按视频收尾。']
+]
+const recordingSources={
+ 'chopin-full':['夜曲演奏','https://www.bilibili.com/video/BV1EQUUzkEVd/'],
+ moonlight:['Paul Pitman · Musopen','https://musopen.org/music/278/ludwig-van-beethoven/sonata-no-14-in-c-sharp-minor-moonlight-op-27-no-2/'],
+ bach:['巴赫钢琴版','https://www.bilibili.com/video/BV1GA411i7Uu/'],
+ genshin:['Easy Piano By Rachel','https://www.bilibili.com/video/BV1Mh411t7nY/']
+}
 const inMoonLayer=(n,layer)=>n.layer===layer||n.layers?.includes(layer)
 const classicBar=bar=>classic().bars[bar-(classic().first??1)]
 const moonLessons=[
@@ -52,7 +74,7 @@ const pulseLights=Array.from({length:12},(_,i)=>{
 })
 let classicLessons=[],classicStamp=''
 function classicPulseAt(row,time){
- if(isMoon())return Math.max(0,Math.min(11,Math.floor((time+.00051-row.at)*moonlight.bpm/20)))
+ if(classic()===moonlight)return Math.max(0,Math.min(11,Math.floor((time+.00051-row.at)*moonlight.bpm/20)))
  const i=row.pulse.findLastIndex(s=>s<=time+.0005)
  return i<0?-1:i+(row.firstPulse??0)
 }
@@ -86,51 +108,75 @@ function classicSync(bar){
  const section=step>=0?step:classicLessons.findLastIndex(s=>s[0]<=bar)
  ui.classicalPart.selectedIndex=section
  ui.classicalHint.textContent=data.steps?data.steps[step].hint:
-  bar>classicLessons.at(-1)[0]&&recording?'下一句的落点，听完余韵再松手。':classicLessons[section][2]
- ui.classicMeter.textContent=isMoon()?'2/2':bar===32?'华彩':data.id==='trill'?'颤音':pulse<0?'弱起':'12/8'
+  bar>classicLessons.at(-1)[0]&&recording&&!data.recording?'下一句的落点，听完余韵再松手。':classicLessons[section][2]
+ ui.classicMeter.textContent=isMoon()?'2/2':data===bachLive?'4/4':isGenshin()?'3/4':bar===32?'华彩':data.id==='trill'?'颤音':pulse<0?'弱起':'12/8'
  ui.classicPulse.hidden=!row.pulse?.length&&!data.groups&&!isMoon()
  pulseLights.forEach((el,i)=>el.classList.toggle('on',i===(group??pulse)))
  ui.classicChord.textContent=chord
 }
 function openClassical(data){
  leaveCourse();stop();red=false;inC=analysisMode=false
- const moon=data===moonlight,source=!!data.steps||data===chopinOpening||data===chopinVariation
+ const moon=data===moonlight||data===moonLive,bach=data===bachLive,genshin=data===genshinLive
+ const videoScore=bach||genshin
+ const source=!!data.recording||!!data.steps||data===chopinOpening||data===chopinVariation
  const clipIndex=practiceClips.indexOf(data)
  ui.clipNext.hidden=clipIndex<0||clipIndex===practiceClips.length-1
  ui.clipLoop.hidden=clipIndex<0
  ui.classicalLoop.textContent=data.steps?'循环这一步':'循环本段'
- ui.trillLink.hidden=moon||clipIndex>=0&&data.id!=='trill'
+ ui.trillLink.hidden=moon||videoScore||clipIndex>=0&&data.id!=='trill'
  ui.trillLink.textContent=data.id==='trill'?'听第 7 小节合手':'第 7 小节慢练'
  ui.classicPulse.classList.toggle('counting',!!data.groups)
- ui.classicPulse.setAttribute('aria-label',data.groups?'华彩报数进度':'每组三个音')
+ ui.classicPulse.setAttribute('aria-label',data.groups?'华彩报数进度':videoScore?'每拍两个八分音':'每组三个音')
  ui.solo.selectedIndex=0;mode.selectedIndex=1
- pulseLights.forEach((el,i)=>{el.textContent=data.groups?i+1:i%3?'':moon?['1','+','2','+'][i/3]:1+i/3})
- ui.moonLayer.hidden=!moon;ui.moonLayer.value='all';ui.chopinEdition.hidden=moon
- if(!moon)ui.chopinEdition.value=Object.keys(chopinVersions).find(k=>chopinVersions[k]===data)
- if(source)selectAudio(true,data.steps?'chopin-'+data.id:data===chopinVariation?'chopin-var':'chopin')
+ const groupSize=videoScore?2:3
+ pulseLights.forEach((el,i)=>{
+  el.hidden=videoScore&&i>=(bach?8:6)
+  el.classList.toggle('beat',!data.groups&&i%groupSize===0)
+  el.textContent=data.groups?i+1:i%groupSize?'':moon?['1','+','2','+'][i/3]:1+i/groupSize
+ })
+ ui.moonLayer.hidden=ui.moonEdition.hidden=!moon;ui.moonLayer.value='all'
+ ui.moonEdition.value=data===moonlight?'score':'full'
+ ui.chopinEdition.hidden=moon||videoScore
+ if(!ui.chopinEdition.hidden)ui.chopinEdition.value=Object.keys(chopinVersions).find(k=>chopinVersions[k]===data)
+ if(source)selectAudio(true,data.recording||(data.steps?'chopin-'+data.id:data===chopinVariation?'chopin-var':'chopin'))
  else{
   setListening(null);recording=false;recordingSong='';keyModules=[];shiftUpTritone=false
   ui.tonic.value=moon?'1':'3';ui.mix.hidden=true;ui.mix.selectedIndex=1
  }
  parts=[{notes:data.notes,classic:data,name:'钢琴双谱表',pedals:data.pedals}]
  track.replaceChildren(new Option('钢琴双谱表','0'))
- ui.song.textContent=moon?'月光奏鸣曲 · 第一乐章':'降 E 大调夜曲 · Op. 9 No. 2'
- ui.status.textContent=moon?'贝多芬 · 升 C 小调 · 69 小节 · 钢琴采样 ♩=54 · 指法与和声为练习建议':
+ ui.song.textContent=videoScore?data.title:moon?'月光奏鸣曲 · 第一乐章':'降 E 大调夜曲 · Op. 9 No. 2'
+ ui.status.textContent=data.recording?
+  (genshin?'双手常速 · 指号按画面读取':bach?'全曲原声 · 反复已展开 · 指法为建议':'全曲原声 · 参考谱随录音变速 · 指法为建议')+
+  ' · '+data.bars.length+' 小节 · 和声与踏板为估算':
+  moon?'贝多芬 · 升 C 小调 · 69 小节 · 钢琴采样 ♩=54 · 指法与和声为练习建议':
   data.steps?'老师慢练 '+(clipIndex+1)+' / '+practiceClips.length+' · 视频 '+Math.floor(data.offset/60)+':'+String(Math.floor(data.offset%60)).padStart(2,'0')+' · '+(data.twoHands?'双手原声 · 分手为估算':data.counted?'右手原声含老师报数 · 切到谱音可去掉人声':'右手原声 · 和弦参考全谱'):
   source?'肖邦 · 教学视频示范原声 · 含弱起和下一句落点 · 分手音频与踏板为估算':'肖邦 · 34 小节全谱 · 钢琴采样 ♩=66 · 装饰音与华彩为练习弹法'
  if(data.camera)ui.status.textContent+=data.steps?' · 指法据画面推定，踏板据录音估算':' · 第 7 小节指法据画面推定'
  else if(data.steps)ui.status.textContent+=data.twoHands?' · 踏板为估算':' · 指法为建议'
- ui.classicCredit.href=moon?'https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-1/':data.credit.source
- ui.classicCredit.textContent=moon?'Mutopia 276 · CC BY-SA 2.5 ↗':'Mutopia 1590 · CC BY-SA 3.0 ↗'
- ui.classicCredit.title=(moon?data.credit:data.credit.engraving)+' · FretGlass 练习改编'
- classicLessons=(moon?moonLessons:nocturneLessons).filter(([bar])=>!source||bar>=data.first&&bar<data.first+4)
+ ui.liveCredit.hidden=!data.recording
+ if(data.recording){
+  const [title,url]=recordingSources[data.recording]
+  ui.liveCredit.href=url;ui.liveCredit.textContent=title+' ↗'
+ }
+ ui.classicCredit.hidden=videoScore
+ if(!videoScore){
+  ui.classicCredit.href=moon?'https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-1/':data.credit.source
+  ui.classicCredit.textContent=moon?'Mutopia 276 · CC BY-SA 2.5 ↗':'Mutopia 1590 · CC BY-SA 3.0 ↗'
+  ui.classicCredit.title=(moon?data.credit:data.credit.engraving)+' · FretGlass 练习改编'
+ }
+ const lessons=bach?bachLessons:genshin?data.lessons:moon?moonLessons:nocturneLessons
+ classicLessons=lessons.filter(([bar])=>!source||data.recording||bar>=data.first&&bar<data.first+4)
  if(data.steps)ui.classicalPart.replaceChildren(...data.steps.map((step,i)=>new Option((i+1)+' · '+step.title,i)))
  else ui.classicalPart.replaceChildren(...classicLessons.map(([n,title])=>new Option('第 '+n+' 小节 · '+title,n)))
  classicStamp=''
  setup()
 }
-ui.chopinSong.onclick=()=>openClassical(chopinOpening)
-ui.moonSong.onclick=()=>openClassical(moonlight)
+ui.chopinSong.onclick=()=>openClassical(chopinFull)
+ui.moonSong.onclick=()=>openClassical(moonLive)
+ui.bachSong.onclick=()=>openClassical(bachLive)
+ui.genshinSong.onclick=()=>openClassical(genshinLive)
+ui.moonEdition.onchange=()=>openClassical(ui.moonEdition.value==='score'?moonlight:moonLive)
 ui.chopinEdition.onchange=()=>openClassical(chopinVersions[ui.chopinEdition.value])
 ui.classicalPart.onchange=()=>{
  resetLoop()
@@ -163,7 +209,8 @@ ui.moonLayer.onchange=()=>{
  setListening(null);ui.solo.selectedIndex=0
  setup()
  const first=frames.find(f=>f.hit.length)
- jump(Math.max(at,first.at))
+ const last=frames.findLast(f=>f.hit.length)
+ jump(at>=last.at?first.at:Math.max(at,first.at))
  if(run)play.click()
 }
 window.__fretClassical=()=>classic()&&({

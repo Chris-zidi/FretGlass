@@ -11,8 +11,10 @@ const nocturneClips=require('./chopin-lessons.json')
 for(const {camera:c} of [require('./chopin-var.json'),...nocturneClips]){
  if(c)for(let i=0;i<Math.ceil(c.count/120);i++)types[`.local-work/chopin/frames-${c.id}-${i}.jpg`]='image/jpeg'
 }
-for(const song of ['chopin','chopin-var',...nocturneClips.map(c=>'chopin-'+c.id)])for(const file of ['piano.mp3','piano-c.mp3'])types['.local-work/'+song+'/'+file]='audio/mpeg'
-for(const song of ['small','lilac','first','forest','chopin','chopin-var',...nocturneClips.filter(c=>c.twoHands).map(c=>'chopin-'+c.id)])for(const hand of ['left','right','low','high'])for(const key of ['','-c','-clean','-clean-c']){
+const recordings=['chopin','chopin-var','chopin-full','moonlight','bach','genshin','date']
+for(const part of ['melody','arp','bass'])for(const key of ['','-c'])types['.local-work/moonlight/'+part+key+'.mp3']='audio/mpeg'
+for(const song of [...recordings,...nocturneClips.map(c=>'chopin-'+c.id)])for(const file of ['piano.mp3','piano-c.mp3'])types['.local-work/'+song+'/'+file]='audio/mpeg'
+for(const song of ['small','lilac','first','forest',...recordings,...nocturneClips.filter(c=>c.twoHands).map(c=>'chopin-'+c.id)])for(const hand of ['left','right','low','high'])for(const key of ['','-c','-clean','-clean-c']){
  types[`.local-work/hands/${song}/${hand}${key}.mp3`]='audio/mpeg'
 }
 const port=Number(process.env.PORT)||48631

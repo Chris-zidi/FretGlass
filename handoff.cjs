@@ -4,7 +4,7 @@ const {createHash}=require('node:crypto')
 process.chdir(__dirname)
 const site='http://127.0.0.1:48631/'
 const log='.local-work/handoff-checks.json'
-const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','gesturecheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck']
+const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','livecheck','gesturecheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck']
 const git=(...args)=>spawnSync('git',args,{encoding:'utf8'}).stdout.trim()
 const bundles={'player.js':'player.portable.js','':'index.html','stage.css':'stage.css','touch.css':'touch.css'}
 const stems=['left','right','low','high'].flatMap(h=>['','-clean','-c','-clean-c'].map(s=>h+s+'.mp3'))
@@ -28,6 +28,8 @@ async function main(){
  const missing=[]
  let count=0
  const media=['hotel.mp3','hotel-lead.mp3','.local-work/hotel/bv-solo.mp3','piano-pro-bank.json']
+ for(const song of ['moonlight','chopin-full','bach','genshin'])local[song]=local.chopin
+ for(const voice of ['melody','arp','bass'])for(const key of ['','-c'])media.push('.local-work/moonlight/'+voice+key+'.mp3')
  for(const {camera:c} of [require('./chopin-var.json'),...require('./chopin-lessons.json')]){
   if(c)for(let i=0;i<Math.ceil(c.count/120);i++)media.push('.local-work/chopin/frames-'+c.id+'-'+i+'.jpg')
  }

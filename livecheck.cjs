@@ -1,0 +1,128 @@
+// node livecheck.cjs [moonlight chopin bach genshin] — use the running practice page.
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
+const songs={
+ moonlight:['moonlight-live','#moonSong'],
+ chopin:['chopin-full-live','#chopinSong'],
+ bach:['bach','#bachSong'],
+ genshin:['genshin','#genshinSong']
+}
+const requested=process.argv.slice(2)
+const selected=requested.length?requested:Object.keys(songs)
+for(const id of selected)assert(Object.hasOwn(songs,id),'Unknown song '+id)
+
+async function verify(page,id){
+ const [file,button]=songs[id],chart=require('./'+file+'.json')
+ const folder=id==='chopin'?'chopin-full':id
+ const piano=folder+'/piano.mp3'
+ const notes=[...chart.notes].sort((a,b)=>a.t-b.t)
+ const state=()=>page.evaluate(()=>window.__fretClassical())
+ const seek=at=>page.locator('#seek').evaluate((el,t)=>{
+  el.value=t
+  el.dispatchEvent(new Event('input'))
+ },at)
+ function checkSource(s,path){
+  assert(s.original&&s.source.endsWith('/.local-work/'+path),id+' expected '+path+', got '+s.source)
+  assert(Math.abs(s.end-chart.duration)<.002,'wrong performance length')
+ }
+ // A time counter alone cannot establish that a real recording reached the output.
+ // Trigger near a played note, not the middle of the final chord's decay.
+ async function listen(path,at){
+  if(at!==undefined)await seek(Math.max(0,at-.12))
+  const before=await state()
+  checkSource(before,path)
+  await page.click('#play')
+  try{
+   await page.waitForFunction(start=>{
+    const s=window.__fretClassical()
+    if(!s.original||s.t<=start+.2||!window.liveOutput)return false
+    const a=new Float32Array(liveOutput.fftSize)
+    liveOutput.getFloatTimeDomainData(a)
+    return a.some(x=>Math.abs(x)>.0005)
+   },before.t)
+  }catch(e){
+   throw new Error('No output from '+path+' near '+before.t+' s',{cause:e})
+  }
+  const after=await state()
+  checkSource(after,path)
+  assert(after.t<(at??notes[0].t)+2,'unexpected playback jump or silence in '+path)
+  if(after.playing)await page.click('#play')
+ }
+ await page.goto(site+'?song='+id)
+ await page.waitForSelector('#classicalTools')
+ checkSource(await state(),piano)
+ await page.reload()
+ await page.waitForSelector('#classicalTools')
+ const initial=await state()
+ assert.equal(initial.notes,notes.length)
+ assert.equal(initial.bars,chart.bars.length)
+ assert.equal(initial.missing,0,'unassigned fingers')
+ assert(initial.t<=notes[0].t+.001,'first note skipped')
+ await listen(piano)
+ await listen(piano,notes.find(n=>n.t>=chart.duration/2).t)
+ await listen(piano,notes.at(-1).t)
+ const bad=await page.evaluate(bars=>{
+  const seek=document.getElementById('seek')
+  for(const [bar,at] of bars){
+   seek.value=at+.014
+   seek.dispatchEvent(new Event('input'))
+   if(+document.querySelector('#bars .now')?.dataset.bar!==bar||window.__fretClassical().bar!==bar||
+      !document.querySelector('#classicChord').textContent||
+      /NaN|undefined|Infinity/.test(document.querySelector('#staff').innerHTML+document.querySelector('#pedalLane').innerHTML))return bar
+  }
+ },chart.bars.map(b=>[b.bar,b.at]))
+ assert.equal(bad,undefined,id+' notation out of sync at measure '+bad)
+ for(const [h,hand] of ['left','right'].entries()){
+  await page.click('#listenHands [data-hand="'+h+'"]')
+  const suffix=await page.inputValue('#isolation')
+  assert.equal((await state()).heardHand,h)
+  await listen('hands/'+folder+'/'+hand+suffix+'.mp3',notes.find(n=>n.h===h).t)
+ }
+ await page.click('#listenHands [data-hand="both"]')
+ checkSource(await state(),piano)
+ await page.click('#cKey')
+ assert((await state()).inC)
+ await listen(folder+'/piano-c.mp3',notes[0].t)
+ await page.click('#homeKey')
+ if(id==='moonlight'){
+  for(const [part,count] of [['melody',150],['arp',800],['bass',218]]){
+   await page.selectOption('#moonLayer',part)
+   assert.equal((await state()).notes,count)
+   assert(!await page.isVisible('#listenHands'))
+   await listen(folder+'/'+part+'.mp3',notes.find(n=>n.layer===part||n.layers?.includes(part)).t)
+  }
+  await page.selectOption('#moonLayer','all')
+  assert(await page.isVisible('#listenHands'))
+  assert.equal((await state()).notes,notes.length)
+  await listen(piano,notes[0].t)
+ }
+ await page.click('#forestSong')
+ assert(!await page.isVisible('#classicalTools'))
+ await page.click(button)
+ await page.waitForSelector('#classicalTools')
+ checkSource(await state(),piano)
+ assert.equal((await state()).bar,chart.bars[0].bar)
+ console.log(id+' · '+chart.bars.length+' bars, '+notes.length+' notes, '+chart.duration+' s · recording, hands, C, reload & switch OK')
+}
+
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+  const p=await browser.newPage({viewport:{width:1440,height:1000}})
+  p.setDefaultTimeout(8500)
+  const errors=[]
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  await p.addInitScript(()=>{
+   const connect=AudioNode.prototype.connect
+   AudioNode.prototype.connect=function(dest,...args){
+    if(dest===this.context.destination&&this instanceof AnalyserNode)window.liveOutput=this
+    return connect.call(this,dest,...args)
+   }
+  })
+  for(const id of selected){
+   await verify(p,id)
+   assert.deepEqual(errors,[])
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,3 +1,15 @@
+## 2026-12-30 · 已验四首，追加《约会》
+- D:\项目库\1. Tool\FretGlass · wip/red-swan-movable-do · 基线 fbd78fe。新启动服务使用 48631，执行 `node handoff.cjs`。已验证 288 个资源、12/12 浏览器、Small Happiness golden。可单跑 `node livecheck.cjs`，检查月光、夜曲、巴赫、原神是否在原声上播放，分手和 C 调能否出声。全谱采样和慢练均保留。
+- 新增用户指定 RADWIMPS《约会》BV1JW411D7rX，完整混音 245.077 s，视频无键灯。原音在 .local-work/date/source.m4a。正在处理独立钢琴、拍号与教学，未验收。不要把配器当作钢琴触键。
+
+## 2026-12-30 · 增补原神双手常速，四首进行中
+- D:\项目库\1. Tool\FretGlass · wip/red-swan-movable-do · fbd78fe。先运行 `node handoff.cjs`。月光和夜曲已有校时谱 *-live.json、原调/C 调原声、各 16 个分轨，月光另有 6 个声部文件。校时命令 `..\hotel-california-chord-trainer\backend\.venv\Scripts\python.exe -B -X utf8 classical_recording.py`。音轨校验 `.\.local-work\audio\Scripts\python.exe -B -X utf8 classical_audio.py --check-only`。
+- 巴赫 BV1GA411i7Uu 视频见 .local-work/bach/keys.mp4。原神 BV1Mh411t7nY 只取最前面双手常速，亮键蓝左紫右，视频见 .local-work/genshin/keys.mp4。正在核对两份视频谱并接入网页，未验收。勿提交原音视频、player.js 或模型缓存。
+
+## 2026-12-30 · 全曲原声与巴赫接入中
+- D:\项目库\1. Tool\FretGlass，分支 wip/red-swan-movable-do，已验收基线 fbd78fe。先运行 `node handoff.cjs`。原月光 69 小节只有采样，原夜曲入口为 33 秒教师示范，保留教师片段与原版全谱。
+- 同版缓存 .local-work/chopin/BV1EQUUzkEVd.m4a（用户指定全曲）、.local-work/moonlight/full-source.ogg（Musopen · Paul Pitman，去前 4.2 s 静音）、.local-work/bach/source.m4a（BV1GA411i7Uu D 大调）。正在生成完整原音、模型与弹奏时间，未验收新入口。原始音视频、缓存、player.js 不入库。
+
 ## 2026-12-30 · 肖邦第 7、32 小节手型与踏板
 
 - 目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，基线 f9c4b82。刷新 [第 7 小节](http://127.0.0.1:48631/?song=chopin&edition=trill) 或 [第 32 小节](http://127.0.0.1:48631/?song=chopin&edition=run)，点「原片对照」。先执行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`、`node handoff.cjs`、`node gesturecheck.cjs`。应见 210 个资源、Gesture OK。`node handoff.cjs --test` 通过 11/11，Small Happiness 基准通过。重复生成的谱面与帧表逐字节一致。

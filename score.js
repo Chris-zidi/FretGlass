@@ -148,7 +148,7 @@ function setup(){
  ui.both.textContent=rightHandDemo()?'全键盘':'双手'
  ui.virtual.textContent=piano?'恢复钢琴':'仅看指板'
  if(!piano)planLeft();else analyzeBars()
- resetStudy();build();view=rightHandDemo()?2:piano?0:1;camera();resetLoop();index=-1;jump(hotel?hotelCue():classic()?.steps?0:frames[0].at);renderAppreciation();learnOnSetup()
+ resetStudy();build();view=rightHandDemo()?2:piano?0:1;camera();resetLoop();index=-1;jump(hotel?hotelCue():classic()?.recording?Math.max(0,frames[0].at-.35):classic()?.steps?0:frames[0].at);renderAppreciation();learnOnSetup()
 }
 function identifyChord(pcs){
  let found
@@ -202,7 +202,7 @@ function update(force=false){
  if(piano){pianoScore();if(isForest())forestSync(f.bar);if(classic())classicSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(soloOffset?Math.floor((soloOffset+t)/60)+':'+String(Math.floor((soloOffset+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute()
- t=Math.max(hotel?hotelPickup:classic()?.steps?0:frames[0].at,at)
+ t=Math.max(hotel?hotelPickup:classic()?.steps||classic()?.recording?0:frames[0].at,at)
  if(hotel&&hotelVoice>=0&&t<hotelStarts[24]){hotelVoice=-1;paintHotelVoice()}
  if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
@@ -219,7 +219,7 @@ seek.oninput=()=>jump(+seek.value)
 const SEEK_STEP=3
 function seekBy(delta){
  if(!frames.length)return
- jump(Math.max(hotel?hotelPickup:frames[0].at,Math.min(end,Math.max(0,t)+delta)))
+ jump(Math.min(end,Math.max(0,t)+delta))
 }
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
@@ -378,9 +378,12 @@ else if(entrySong==='hotel'){
  const bar=Number(params.get('bar'))
  if(Number.isInteger(bar)&&bar>=1&&bar<=hotelStarts.length)jump(hotelStarts[bar-1])
 }
-else if(entrySong==='moonlight'||entrySong==='chopin'){
+else if(['moonlight','chopin','bach','genshin'].includes(entrySong)){
  const q=new URLSearchParams(location.search)
- openClassical(entrySong==='moonlight'?moonlight:Object.hasOwn(chopinVersions,q.get('edition'))?chopinVersions[q.get('edition')]:chopinOpening)
+ const edition=q.get('edition')
+ const song={bach:bachLive,genshin:genshinLive,moonlight:edition==='score'?moonlight:moonLive,
+  chopin:Object.hasOwn(chopinVersions,edition)?chopinVersions[edition]:chopinFull}
+ openClassical(song[entrySong])
  const bar=barMap.get(Number(q.get('bar')))
  if(bar)jump(bar.at)
 }

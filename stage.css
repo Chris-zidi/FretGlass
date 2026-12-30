@@ -195,7 +195,7 @@ nav .tempo #normalRate{width:4.2em}
 @media(max-width:540px){#bars .numericDegree{font-size:13px;padding:0 4px}#bars button{column-gap:5px}#bars button strong{font-size:21px}}
 #classicalTools:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;padding:8px 12px;background:#101b27;border-top:2px solid #62e3ce}
 #classicalTools select{max-width:100%}
-#chopinEdition{color:#a4eedf;background:#14292c;border-color:#30605d}
+#chopinEdition,#moonEdition{color:#a4eedf;background:#14292c;border-color:#30605d}
 #classicalTools #trillLink{color:#97f2dc;border-color:#30605d}
 #classicalTools #clipNext{color:#c5d0e1}
 #staff .clipGap.active :is(rect,text){fill:#80f4d9}
@@ -204,14 +204,14 @@ nav .tempo #normalRate{width:4.2em}
 #classicPulse.counting{gap:2px}
 #classicalTools .classicBeat:has(.counting){flex-wrap:wrap}
 #classicalTools:has(#clipLoop:not([hidden])) #classicalHint{min-width:min(310px,100%);flex-basis:400px}
-#classicCredit{color:#96aec3;font-size:11px;text-decoration:none;white-space:nowrap}
-#classicCredit:hover{text-decoration:underline;color:#99f1df}
+#liveCredit,#classicCredit{color:#96aec3;font-size:11px;text-decoration:none;white-space:nowrap}
+#liveCredit:hover,#classicCredit:hover{text-decoration:underline;color:#99f1df}
 #classicalHint{color:#c5d0e1;flex:1 1 320px;line-height:1.5;font-size:14px;min-height:3em;display:flex;align-items:center}
 .classicBeat,#classicPulse{display:flex;align-items:center;gap:4px}
 #classicMeter,#classicChord{color:#99f1df;font-variant-numeric:tabular-nums}
 #classicMeter{width:40px}#classicChord{width:94px;margin-left:8px;font-size:16px;color:#ffda90}
 #classicPulse i{border-radius:50%;background:#435262;width:6px;height:6px}
-#classicPulse i:nth-child(3n+1){width:20px;height:20px;text-align:center;font:600 12px/20px system-ui;background:#202f3e;color:#9cdacf;margin-left:5px}
+#classicPulse i.beat{width:20px;height:20px;text-align:center;font:600 12px/20px system-ui;background:#202f3e;color:#9cdacf;margin-left:5px}
 #classicPulse i.on{background:#71e6d0;color:#071917;box-shadow:0 0 0 3px #71e6d030}
 #classicalTools .classicBeat{max-width:100%}
 .show #classicalTools:not([hidden]){display:none}

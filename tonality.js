@@ -1,5 +1,5 @@
 let keyModules=[],shiftUpTritone=false   // recording songs with a modulation: [[seconds, original key pc], ...]
-const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:recordingSong==='forest'?1:recordingSong.startsWith('chopin')?3:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
+const originalKeyAt=t=>{let k=recording?(recordingSong==='first'?6:recordingSong==='forest'||recordingSong==='moonlight'?1:recordingSong==='bach'?2:recordingSong==='genshin'?genshinLive.tonic:recordingSong.startsWith('chopin')?3:10):Number(ui.tonic.value);if(recording)for(const [at,v] of keyModules)if(t>=at)k=v;return k}
 const originalKey=()=>originalKeyAt(0)
 const baseKeyAt=t=>recording?originalKeyAt(t):Number(ui.tonic.value)
 let inC=false,analysisMode=false
@@ -26,6 +26,10 @@ function functionHint(b){
  if(d===5&&!b.suffix)return '下属和弦，听低音从主音移向 4。'
  return '根音是 '+degrees[d]+' 级，先弹低音，再叠加其余和弦音。'
 }
+function recordingLabel(){
+ if(classic()?.recording)return moonPart()?'声部分离 · 估算':inC?'移调原声':isGenshin()?'双手常速原声':'全曲原声'
+ return recording&&inC?'数字音 · C 调':'原声'
+}
 function keyUI(){
  if(analysisMode)ui.keyTools.after(ui.barTheory)
  else ui.practice.after(ui.barTheory)
@@ -35,8 +39,8 @@ function keyUI(){
  ui.homeKey.setAttribute('aria-pressed',!inC)
  ui.cKey.setAttribute('aria-pressed',inC)
  ui.analyzeKey.setAttribute('aria-pressed',analysisMode)
- ui.mix.options[0].text=recording&&inC?'数字音 · C 调':'原声'
- ui.mix.options[3].hidden=!(recording&&inC)
+ ui.mix.options[0].text=recordingLabel()
+ ui.mix.options[3].hidden=!(recording&&inC&&!classic()?.recording)
  if(ui.mix.selectedIndex===3&&(!recording||!inC))ui.mix.selectedIndex=0
 }
 // Keeps the key badge in step with a modulation while playing (F# -> G, or +6 -> +5 semitones in C practice).
@@ -66,7 +70,10 @@ function switchKey(next){
  if(state.running)play.click()
 }
 function pianoRecording(){
- if(recordingSong.startsWith('chopin'))return musicAudio('.local-work/'+recordingSong+'/piano'+(inC?'-c':'')+'.mp3')
+ if(recordingSong.startsWith('chopin')||['moonlight','bach','genshin'].includes(recordingSong)){
+  const part=recordingSong==='moonlight'&&ui.moonLayer.value!=='all'?ui.moonLayer.value:'piano'
+  return musicAudio('.local-work/'+recordingSong+'/'+part+(inC?'-c':'')+'.mp3')
+ }
  if(isForest())return musicAudio('.local-work/forest/'+(ui.mix.selectedIndex===2?'backing':'piano')+(inC?'-c':'')+'.mp3')
  const first=recordingSong==='first',base=first?'.local-work/first/':'.local-work/'
  const src=first?(inC?base+'piano-c.mp3':base+'piano.mp3'):(inC?(window.localPianoC||base+'piano-c.mp3'):(window.localPiano||base+'piano.mp3'))

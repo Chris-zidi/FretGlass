@@ -19,6 +19,7 @@ const sharpOrder=[3,0,4,1,5,2] // F C G D A E, counted from C=0
 const threeFlats=key=>classic()&&(isMoon()?key===0:key===3)
 function firstSignature(key){
  if(isMoon()&&key===1)return 4
+ if(!inC&&classic()?.recording&&classic().fifths>0)return classic().fifths
  return recording&&recordingSong==='first'?(key===6?6:key===7?1:0):0
 }
 function staffPitch(n){
@@ -126,7 +127,7 @@ function pianoScore(){
    for(const bar of page){
     for(let beat=0;beat<4;beat++){
      const xs=bar.frames.filter(f=>f.hit.some(n=>inMoonLayer(n,'arp'))&&
-      Math.floor((f.at-classicBar(bar.bar).at+.001)*moonlight.bpm/60)===beat)
+      Math.floor(classicPulseAt(classicBar(bar.bar),f.at)/3)===beat)
       .map(f=>locations[rows.indexOf(f)])
      if(xs.length!==3)continue
      const [l,c,r]=xs

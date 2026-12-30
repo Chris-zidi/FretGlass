@@ -58,7 +58,7 @@ const tracks=new Map()
 function routeHands(){
  handTrack=false
  const h=heardHand??(ui.solo.selectedIndex?ui.solo.selectedIndex-1:null)
- const supported=piano&&!rightHandDemo()&&(recording||ensemble)
+ const supported=piano&&!rightHandDemo()&&!moonPart()&&(recording||ensemble)
  ui.splitBy.hidden=!supported||!!ui.solo.selectedIndex
  const pitch=!ui.splitBy.hidden&&ui.splitBy.value==='pitch'
  pitchMode=pitch
@@ -70,7 +70,7 @@ function routeHands(){
  ui.layer.disabled=!!id
  ui.handSource.textContent=''
  if(!piano)return
- ui.mix.options[0].text=recording&&inC?'数字音 · C 调':'原声'
+ ui.mix.options[0].text=recordingLabel()
  if(id){
   backing.pause()
   backing=stemAudio(id)
@@ -83,7 +83,7 @@ function routeHands(){
  else if(ensemble&&ui.layer.value!=='score')backing=musicAudio(bandFile(ui.layer.value+'.mp3'))
  else if(h!==null)ui.handSource.textContent='无原录音 · 钢琴采样'
 }
-const original=()=>handTrack|| (ensemble?ensembleAudio():(red||hotel)?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&((ui.mix.selectedIndex===0&&!inC)||ui.mix.selectedIndex===3||isForest()&&ui.mix.selectedIndex===2))
+const original=()=>handTrack|| (ensemble?ensembleAudio():(red||hotel)?ui.mix.selectedIndex!==1:recording&&piano&&!ui.solo.selectedIndex&&((ui.mix.selectedIndex===0&&(!inC||!!classic()?.recording))||ui.mix.selectedIndex===3||isForest()&&ui.mix.selectedIndex===2))
 function selectAudio(isPiano,song='small'){
  setListening(null)
  recording=isPiano;recordingSong=song;keyModules=[];shiftUpTritone=isPiano&&song==='first'
