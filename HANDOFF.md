@@ -1,3 +1,12 @@
+## 2026-12-30 · 五首游标复测通过，海港分谱制作中
+
+- `D:\项目库\1. Tool\FretGlass`，`wip/red-swan-movable-do`，基线 cfa0043。`node cursorcheck.cjs` 已分批实跑，通过月光、夜曲、巴赫、原神、约会 21 小节 693 个时点及连续播放。`piano.js` 让游标与踏板共享每小节的时间比例，拥挤时只移动音符。音频速度未改。月光和夜曲的分手音源已重建。下一步仅使用 P1 做海港原声与练习分谱，构建和重启后跑 `node handoff.cjs --test`。
+
+## 2026-12-30 · 海港合奏和五首旧曲复核中
+
+- 目录 D:\项目库\1. Tool\FretGlass，wip/red-swan-movable-do，基线 cfa0043。先执行 `node handoff.cjs`。旧入口 http://127.0.0.1:48631/ 正常。新增 BV1cA4y1o7TW 第 1 段「鲁夫特悬空海港（旧）」102.8644 s，不用第 2 段，.local-work/luft 下已生成 mix/piano/guitar/drums/bass/other 同步音轨，尚未接入。预定入口 ?song=luft。
+- 正在以 YourMT3+、Beat This!、ADTOF 交叉验证，保留基准和同版原音。旧谱校准后重建受影响的音轨及便携包，勿提交原音频、外部模型、player.js。
+
 ## 2026-12-30 · 五首录音已接入，先看这里
 
 - 目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，本轮前四首 73cf0b3，随后加入《约会》。在 PowerShell 执行 `Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'`、`node handoff.cjs`、`node livecheck.cjs date`。应看到入口与磁盘一致、307 个资源、12 项 OK，约会 77 小节 631 音。打开 [约会](http://127.0.0.1:48631/?song=date)，按空格，底部音源选「钢琴分离 · 估算」，再试只听左手。上方练习段可循环。切到 [第 75 小节](http://127.0.0.1:48631/?song=date&bar=75) 有可省略八度的说明。

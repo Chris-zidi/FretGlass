@@ -153,7 +153,8 @@ function planMotion(){
   if(e&&e.frame.hit.some(q=>q.h===n.h&&q.finger!==n.finger)){
    const repeated=e.frame.hit.some(q=>q.h===n.h&&q.m===n.m)
    const limit=Math.min(.11,(e.t-n.t)*.37)
-   if(repeated||e.frame.hit.filter(q=>q.h===n.h).length>1)n.up=Math.min(n.up,e.t-limit)
+   const crosses=isGenshin()&&e.frame.hit.some(q=>q.h===n.h&&(q.finger-n.finger)*(q.m-n.m)*(n.h?1:-1)<0)
+   if(crosses||repeated||e.frame.hit.filter(q=>q.h===n.h).length>1)n.up=Math.min(n.up,e.t-limit)
   }
   n.up=Math.max(n.t+.008,n.up)
  }

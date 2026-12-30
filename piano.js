@@ -43,6 +43,38 @@ function staffY(n){
  const {step,octave}=staffPitch(n)
  return (n.h?190:277)-5*(7*(octave??Math.floor(n.m/12)-1)+step-(n.h?30:18))
 }
+// Playback is linear in recording seconds within each printed measure.
+// A grace note may need typesetting room. Moving a glyph must never change the clock.
+let scorePage=[]
+function staffTimeX(bar,time,width){
+ const stop=bar.until??barOrder[bar.order+1]?.at??end
+ const phase=Math.max(0,Math.min(1,(time-bar.at)/Math.max(.001,stop-bar.at)))
+ const start=85+bar.column*width+20
+ const span=width-(bar.column===scorePage.length-1?36:0)
+ return start+span*phase
+}
+function layoutMeasure(bar,width){
+ const xs=bar.frames.map(f=>staffTimeX(bar,f.at,width))
+ // Pool only colliding neighbours. In a rapid turn leave a minimum gap,
+ // centred on the actual attacks, without perturbing the rest of the bar.
+ const minX=85+bar.column*width+19,maxX=85+(bar.column+1)*width-14
+ const gap=Math.min(23,(maxX-minX)/Math.max(1,xs.length-1))
+ const sets=[]
+ xs.forEach((x,j)=>{
+  let sum=x-j*gap,n=1
+  while(sets.length&&sets.at(-1).mean>sum/n){
+   const prev=sets.pop()
+   sum+=prev.mean*prev.n;n+=prev.n
+  }
+  sets.push({mean:sum/n,n})
+ })
+ let j=0
+ for(const {mean,n} of sets){
+  const origin=Math.max(minX,Math.min(maxX-(xs.length-1)*gap,mean))
+  for(let k=0;k<n;k++,j++)xs[j]=origin+j*gap
+ }
+ return xs
+}
 function pianoScore(){
  if(!piano||index<0)return
  keyReadout()
@@ -62,6 +94,7 @@ function pianoScore(){
    const chunk=activeBar.frames.slice(skip,skip+windowSize)
    page[0]={...activeBar,at:chunk[0].at,until:activeBar.frames[skip+windowSize]?.at,first:activeBar.first+skip,frames:chunk}
   }
+  scorePage=page.map((b,column)=>({...b,column}))
   const W=Math.max(capacity===1?490:840,width)
   const barWidth=(W-106)/capacity
   const rows=page.flatMap(b=>b.frames)
@@ -117,7 +150,7 @@ function pianoScore(){
    }
    return pick
   }
-  locations=rows.map((f,j)=>{
+  locations=classic()?scorePage.flatMap(b=>layoutMeasure(b,barWidth)):rows.map((f,j)=>{
    const bar=page[barMap.get(f.bar).order-start],barLeft=85+(bar.order-start)*barWidth
    if(trackGrid()&&!classic())return barLeft+22+(barWidth-44)*(f.at-bar.at)/(nextGridTime(f.bar)-bar.at)
    return barLeft+(firstFrame+j-bar.first+.5)*(barWidth/bar.frames.length)
@@ -177,9 +210,9 @@ function pianoScore(){
      const xx=ys.some(z=>Math.abs(z-y)===5)?x+10:x
      noteHeads.set(n,xx)
      text(xx,y,q>=3.8?'\ue0a2':q>=1.9?'\ue0a3':'\ue0a4',40,'white','Bravura')
-     if(classic()&&[.1875,.375,.75,1.5,3].includes(q)){
+     if(classic()&&[.1875,.375,.75,1.5,3,3.5].includes(q)){
       const dotY=y-((y-top)%10===0?5:0)
-      svg+='<circle class="durationDot" cx="'+(xx+10)+'" cy="'+dotY+'" r="1.65" fill="white"/>'
+      for(let d=0;d<(q===3.5?2:1);d++)svg+='<circle class="durationDot" cx="'+(xx+10+5*d)+'" cy="'+dotY+'" r="1.65" fill="white"/>'
      }
      ys.push(y)
     }
@@ -331,10 +364,7 @@ function pianoScore(){
  highlightBar(frames[index].bar)
  let left=locations[index-firstFrame]
  if(classic()){
-  const next=frames[index+1],x=locations[index-firstFrame+1]
-  const limit=next?.bar===currentBar&&x!==undefined?x:85+(activeBar.order-start+1)*(scoreWidth-106)/capacity
-  const fraction=(t-frames[index].at)/Math.max(.001,(next?.at??end)-frames[index].at)
-  left+=(limit-left)*Math.max(0,Math.min(1,fraction))
+  left=staffTimeX(scorePage[activeBar.order-start],t,(scoreWidth-106)/capacity)
  }else if(trackGrid()){
   const bar=barMap.get(currentBar),w=(scoreWidth-106)/capacity
   const fraction=(t-bar.at)/(nextGridTime(currentBar)-bar.at)

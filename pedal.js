@@ -94,6 +94,7 @@ function drawPedals(page,W,width){
  page.forEach((bar,i)=>{
   const l=85+i*width,r=l+width,a=bar.at,b=bar.until??barOrder[bar.order+1]?.at??end
   const pos=s=>{
+   if(classic())return staffTimeX(scorePage[i],s,width)
    if(s<=a)return l
    if(s>=b)return r
    if(ensemble)return l+22+(width-44)*(s-a)/Math.max(.001,(lilacGrid[bar.bar]??108.19)-a)

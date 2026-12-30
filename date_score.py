@@ -157,6 +157,8 @@ def transcription():
             # The dance bass is staccato but still counts for a quarter note.
             q = min(2 if h else 1, (after_chord[h]-t)*bpm/60)
         n['beats'] = min([.25,.5,.75,1,1.5,2,3,meter(bar)], key=lambda x:abs(x-q))
+        if bar in (2,6,59) and h and n['m']==76 and n['beats']==4:
+            n['beats'] = 3.5  # dotted twice, leaving two sixteenths for the pickup
         if bar == 77 and not h:
             n['beats'] = 4
         # Let the pedal carry the decay while fingers clear the next key.
