@@ -4,7 +4,7 @@ const {createHash}=require('node:crypto')
 process.chdir(__dirname)
 const site='http://127.0.0.1:48631/'
 const log='.local-work/handoff-checks.json'
-const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','livecheck','gesturecheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck','cursorcheck','luftcheck']
+const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','livecheck','gesturecheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck','cursorcheck','luftcheck','takecheck']
 const git=(...args)=>spawnSync('git',args,{encoding:'utf8'}).stdout.trim()
 const bundles={'player.js':'player.portable.js','':'index.html','stage.css':'stage.css','touch.css':'touch.css','luft_views.css':'luft_views.css'}
 const stems=['left','right','low','high'].flatMap(h=>['','-clean','-c','-clean-c'].map(s=>h+s+'.mp3'))
@@ -26,6 +26,7 @@ async function main(){
   digest.update(bytes)
  }
  console.log('入口与磁盘一致',site)
+ for(const [id,item] of Object.entries(require('./take_catalog.cjs')))local[id]=[item.take.original||'piano.mp3','piano-c.mp3']
  const missing=[]
  let count=0
  const media=['hotel.mp3','hotel-lead.mp3','.local-work/hotel/bv-solo.mp3','piano-pro-bank.json']

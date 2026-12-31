@@ -6,8 +6,11 @@ root=Path(os.getenv('FRETGLASS_ROOT',r'D:\项目库\1. Tool\FretGlass'))
 trainer=root.parent/'hotel-california-chord-trainer'/'backend'
 py=trainer/'.venv/Scripts/python.exe'
 audio=root/'.local-work/audio/Scripts/python.exe'
+if sys.argv[1:2]==['take']:
+ cmd=[audio,'-B','-X','utf8',root/'practice_take.py',*sys.argv[2:]]
+ sys.exit(subprocess.call(cmd,cwd=root))
 parser=argparse.ArgumentParser()
-parser.add_argument('task',choices=['preflight','golden','dual','compare','layers','board','redcheck','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
+parser.add_argument('task',choices=['take','preflight','golden','dual','compare','layers','board','redcheck','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
 parser.add_argument('source',nargs='?')
 parser.add_argument('--start',type=float,default=0)
 parser.add_argument('--duration',type=float)

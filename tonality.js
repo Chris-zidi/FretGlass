@@ -2,7 +2,7 @@ let keyModules=[],shiftUpTritone=false   // recording songs with a modulation: [
 function originalKeyAt(t){
  if(!recording)return Number(ui.tonic.value)
  const key={first:6,forest:1,moonlight:1,bach:bachLive.tonic,genshin:genshinLive.tonic,date:dateLive.tonic,luft:luftLive.tonic}
- let k=key[recordingSong]??(recordingSong.startsWith('chopin')?3:10)
+ let k=takeById(recordingSong)?.tonic??key[recordingSong]??(recordingSong.startsWith('chopin')?3:10)
  for(const [at,v] of keyModules)if(t>=at)k=v
  return k
 }
@@ -77,6 +77,8 @@ function switchKey(next){
  if(state.running)play.click()
 }
 function pianoRecording(){
+ const take=takeById(recordingSong)?.take
+ if(take)return musicAudio('.local-work/'+recordingSong+'/'+(inC?'piano-c.mp3':take.original||'piano.mp3'))
  if(recordingSong==='luft')return musicAudio('.local-work/luft/'+(inC?'piano-c':ui.luftListen.value)+'.mp3')
  if(recordingSong==='date'&&ui.mix.selectedIndex===2)return musicAudio('.local-work/date/isolated.mp3')
  if(recordingSong.startsWith('chopin')||['moonlight','bach','genshin','date'].includes(recordingSong)){

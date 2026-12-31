@@ -17,7 +17,10 @@ function chordMomentInfo(f){
 // First Love's leading tone in F♯ major is E♯ (white key F), not a natural F.
 const sharpOrder=[3,0,4,1,5,2] // F C G D A E, counted from C=0
 const threeFlats=key=>classic()&&(isMoon()?key===0:key===3)
-const luftFlats=key=>isLuft()?(key===8?4:key===10?2:0):0
+function scoreFlats(key){
+ if(isLuft())return key===8?4:key===10?2:0
+ return classic()?.take&&!inC?Math.max(0,-classic().fifths):0
+}
 function firstSignature(key){
  if(isMoon()&&key===1)return 4
  if(!inC&&classic()?.recording&&classic().fifths>0)return classic().fifths
@@ -30,7 +33,7 @@ function staffPitch(n){
   const pitch=(!inC&&n.spell)||(sharpNames?names:flat)[pc]
   const step='CDEFGAB'.indexOf(pitch[0])
   const raised=({'♯':1,'♭':-1,'𝄪':2,'♭♭':-2})[pitch.slice(1)]??0
-  const altered=count?Number(sharpOrder.slice(0,count).includes(step)):[6,2,5,1].slice(0,threeFlats(key)?3:luftFlats(key)).includes(step)?-1:0
+  const altered=count?Number(sharpOrder.slice(0,count).includes(step)):[6,2,5,1,4,0].slice(0,threeFlats(key)?3:scoreFlats(key)).includes(step)?-1:0
   const octave=Math.floor((n.m-raised)/12)-1
   return {step,raised,altered,sharpNames:raised>0,pitch,octave}
  }
@@ -149,9 +152,10 @@ function pianoScore(){
     text(61,h?170:267,'\ue260',28,'white','Bravura')
     text(71,h?155:252,'\ue260',28,'white','Bravura')
    }
-   if(isForest()&&pageTonic===1||threeFlats(pageTonic)||luftFlats(pageTonic)===4){
-    const steps=h?[4,1,5,2,6]:[6,3,7,4,8]
-    steps.slice(0,threeFlats(pageTonic)?3:luftFlats(pageTonic)||5).forEach((step,k)=>text(54+k*6,top+step*5,'\ue260',26,'white','Bravura'))
+   const extraFlats=pageTonic===10?0:scoreFlats(pageTonic)
+   if(isForest()&&pageTonic===1||threeFlats(pageTonic)||extraFlats){
+    const steps=h?[4,1,5,2,6,3]:[6,3,7,4,8,5]
+    steps.slice(0,threeFlats(pageTonic)?3:extraFlats||5).forEach((step,k)=>text(54+k*6,top+step*5,'\ue260',26,'white','Bravura'))
    }
    const count=firstSignature(pageTonic)
    if(count){
@@ -161,7 +165,7 @@ function pianoScore(){
     for(let k=0;k<count;k++)text(54+k*5.45,top+steps[k]*5,'\ue262',24,'white','Bravura')
     svg+='</g>'
    }
-   text(count||threeFlats(pageTonic)||luftFlats(pageTonic)===4||isForest()&&pageTonic===1?38:pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
+   text(count||threeFlats(pageTonic)||extraFlats||isForest()&&pageTonic===1?38:pageTonic===10?40:49,top+(h?30:10),h?'\ue050':'\ue062',40,'white','Bravura')
   }
   line(25,150,25,rightHandDemo()?190:277,'white',2)
   if(!rightHandDemo())svg+='<path d="M22 150 Q6 152 15 193 Q19 209 8 213 Q19 217 15 233 Q6 273 22 277 Q11 271 20 234 Q24 218 11 213 Q24 208 20 193 Q11 155 22 150" fill="white"/>'

@@ -12,6 +12,13 @@ TRANSPOSE = {'moonlight':-1, 'chopin-full':-3, 'bach':-2, 'genshin':-2, 'date':0
 def render(song, force=False):
     src = WORK / song / ('isolated.wav' if song=='date' else 'piano.wav')
     path = ROOT / (song+'.json' if song in ('bach','genshin','date','luft') else song+'-live.json')
+    take=ROOT/'takes'/(song+'.json')
+    if take.exists():
+        path=take
+        tonic=json.loads(path.read_bytes())['tonic']
+        shift=-tonic if tonic<=6 else 12-tonic
+    else:
+        shift=TRANSPOSE[song]
     dest = WORK / 'hands' / song
     mods = None
     if song=='luft':
@@ -28,7 +35,7 @@ def render(song, force=False):
             if not force and all(f.exists() and f.stat().st_mtime>max(src.stat().st_mtime,path.stat().st_mtime)
                                  for f in files):
                 continue
-            separate(src,path,dest,TRANSPOSE[song],pitch,strict,mods)
+            separate(src,path,dest,shift,pitch,strict,mods)
 
 
 if __name__=='__main__':

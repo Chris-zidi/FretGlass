@@ -9,6 +9,8 @@ const songs={
  genshin:['genshin','#genshinSong'],
  date:['date','#dateSong']
 }
+const takes=require('./take_catalog.cjs')
+for(const [id,item] of Object.entries(takes))songs[id]=['takes/'+id,'#'+item.take.group+'Song']
 const requested=process.argv.slice(2)
 const selected=requested.length?requested:Object.keys(songs)
 for(const id of selected)assert(Object.hasOwn(songs,id),'Unknown song '+id)
@@ -16,7 +18,7 @@ for(const id of selected)assert(Object.hasOwn(songs,id),'Unknown song '+id)
 async function verify(page,id){
  const [file,button]=songs[id],chart=require('./'+file+'.json')
  const folder=id==='chopin'?'chopin-full':id
- const piano=folder+'/piano.mp3'
+ const piano=folder+'/'+(chart.take?.original||'piano.mp3')
  const notes=[...chart.notes].sort((a,b)=>a.t-b.t)
  const state=()=>page.evaluate(()=>window.__fretClassical())
  const seek=at=>page.locator('#seek').evaluate((el,t)=>{
@@ -61,7 +63,7 @@ async function verify(page,id){
  assert.equal(initial.missing,0,'unassigned fingers')
  assert(initial.t<=notes[0].t+.001,'first note skipped')
  await listen(piano)
- await listen(piano,notes.find(n=>n.t>=chart.duration/2).t)
+ await listen(piano,notes[Math.floor(notes.length/2)].t)
  await listen(piano,notes.at(-1).t)
  await seek(chart.duration-.22)
  await page.click('#play')
@@ -91,6 +93,25 @@ async function verify(page,id){
  assert((await state()).inC)
  await listen(folder+'/piano-c.mp3',notes[0].t)
  await page.click('#homeKey')
+ if(chart.take){
+  const groups=new Map()
+  for(const n of notes){
+   if(!groups.has(n.t))groups.set(n.t,[])
+   groups.get(n.t).push([n.m,n.h])
+  }
+  const mismatch=await page.evaluate(rows=>{
+   const seek=document.querySelector('#seek')
+   for(const [time,keys] of rows){
+    seek.value=time+.006
+    seek.dispatchEvent(new Event('input'))
+    const {hits}=window.__fretClassical()
+    if(!keys.every(([m,h])=>hits.some(([pitch,hand,f])=>pitch===m&&hand===h&&f>=1&&f<=5))){
+     return {time,keys,hits}
+    }
+   }
+  },[...groups])
+  assert.equal(mismatch,undefined,id+' attack/hand mismatch '+JSON.stringify(mismatch))
+ }
  if(id==='genshin'){
   const checked=await page.evaluate(notes=>{
    const seek=document.getElementById('seek')
@@ -141,6 +162,7 @@ async function verify(page,id){
  await page.click('#forestSong')
  assert(!await page.isVisible('#classicalTools'))
  await page.click(button)
+ if(chart.take&&chart.take.group!==id)await page.selectOption('#takeEdition',id)
  await page.waitForSelector('#classicalTools')
  checkSource(await state(),piano)
  assert.equal((await state()).bar,chart.bars[0].bar)

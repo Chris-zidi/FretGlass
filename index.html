@@ -30,6 +30,7 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
  <select id="chopinEdition" aria-label="夜曲版本"><option value="full">全曲原声 · 34 小节</option><option value="opening">老师示范 · 1–4</option><option value="variation">老师变奏 · 5–8</option><option value="score">全曲谱音 · 34 小节</option><optgroup label="老师慢练 · 原视频" id="chopinClips"></optgroup></select>
  <select id="moonEdition" aria-label="月光版本" hidden><option value="full">全曲原声 · 69 小节</option><option value="score">等速谱音 · 69 小节</option></select>
  <select id="moonLayer" aria-label="月光声部"><option value="all">全部声部</option><option value="bass">只练低音</option><option value="arp">只练三连音</option><option value="melody">只练旋律</option></select>
+ <select id="takeEdition" hidden aria-label="选择演奏版本"></select>
  <select id="classicalPart" aria-label="乐句"></select><button id="classicalLoop">循环本段</button>
  <button id="clipLoop" hidden>循环整段</button>
  <button id="trillLink" hidden>第 7 小节慢练</button>
@@ -39,6 +40,7 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
  <span id="classicalHint"></span>
  <a id="liveCredit" target="_blank" rel="noopener" hidden></a>
  <a id="classicCredit" target="_blank" rel="noopener"></a>
+ <a id="takeCredit" hidden target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/"></a>
  <div id="frameStudy" hidden>
   <canvas id="realHands" width="336" height="184" aria-label="原视频键盘和手部特写"></canvas>
   <div>

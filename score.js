@@ -379,12 +379,12 @@ else if(entrySong==='hotel'){
  const bar=Number(params.get('bar'))
  if(Number.isInteger(bar)&&bar>=1&&bar<=hotelStarts.length)jump(hotelStarts[bar-1])
 }
-else if(['moonlight','chopin','bach','genshin','date','luft'].includes(entrySong)){
+else if(['moonlight','chopin','bach','genshin','date','luft'].includes(entrySong)||takeById(entrySong)){
  const q=new URLSearchParams(location.search)
  const edition=q.get('edition')
  const song={luft:luftLive,date:dateLive,bach:bachLive,genshin:genshinLive,moonlight:edition==='score'?moonlight:moonLive,
   chopin:Object.hasOwn(chopinVersions,edition)?chopinVersions[edition]:chopinFull}
- openClassical(song[entrySong])
+ openClassical(takeById(entrySong)||song[entrySong])
  const bar=barMap.get(Number(q.get('bar')))
  if(bar)jump(bar.at)
 }

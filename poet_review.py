@@ -83,6 +83,8 @@ def load_model(pp, device):
 
 MODEL_REV = '340422efb85bae91a600439fea75bcf2b8f93767'
 TRACKS = {
+    'satie': ('piano.wav', 'amt.json'),
+    'satie-clear': ('piano.wav', 'amt.json'),
     'genshin': ('piano.wav', 'amt.json'),
     'luft': ('piano.wav', 'piano-amt.json'),
     'date': ('isolated.wav', 'isolated-amt.json'),
@@ -152,9 +154,11 @@ def main():
     runner = None
     for song in args.songs or TRACKS:
         if song not in TRACKS:
-            parser.error(f'Unknown song: {song}')
+            import re
+            if not re.fullmatch('[a-z][a-z0-9-]+',song) or not (CACHE/song/'amt.json').is_file():
+                parser.error(f'Unknown song: {song}')
         folder = CACHE / song
-        audio, base = TRACKS[song]
+        audio, base = TRACKS.get(song, ('piano.wav','amt.json'))
         src = folder / audio
         out = folder / 'poet-review.json'
         stale = not out.exists() or out.stat().st_mtime_ns < src.stat().st_mtime_ns
@@ -179,6 +183,8 @@ def main():
         base_notes = json.loads((folder / base).read_text(encoding='utf-8'))[0]
         print(song, base, json.dumps(compare(base_notes, result['notes'])), flush=True)
         score = ROOT / f'{song}.json'
+        if not score.exists():
+            score = ROOT / 'takes' / f'{song}.json'
         if args.chart and score.exists():
             chart = json.loads(score.read_text(encoding='utf-8'))
             attacks = [dict(midi=n['m'], start=n['t']) for n in chart['notes']]

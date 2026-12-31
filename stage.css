@@ -205,6 +205,8 @@ nav .tempo #normalRate{width:4.2em}
 #classicPulse.variable{min-width:195px}
 #classicalTools .classicBeat:has(.counting){flex-wrap:wrap}
 #classicalTools:has(#clipLoop:not([hidden])) #classicalHint{min-width:min(310px,100%);flex-basis:400px}
+#takeCredit{font-size:11px;color:#96aec3;line-height:1.5}
+#takeEdition{max-width:100%;color:#79ead7}
 #liveCredit,#classicCredit{color:#96aec3;font-size:11px;text-decoration:none;white-space:nowrap}
 #liveCredit:hover,#classicCredit:hover{text-decoration:underline;color:#99f1df}
 #classicalHint{color:#c5d0e1;flex:1 1 320px;line-height:1.5;font-size:14px;min-height:3em;display:flex;align-items:center}

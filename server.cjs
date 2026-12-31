@@ -28,14 +28,18 @@ const app=http.createServer((req,res)=>{
  const fail=code=>{res.writeHead(code);res.end()}
  if(!['GET','HEAD'].includes(req.method))return fail(405)
  const name=req.url.split('?')[0].slice(1)||'index.html'
- if(!Object.hasOwn(types,name))return fail(404)
+ if(!Object.hasOwn(types,name)){
+  // Only a published chart can enable its own fixed set of local practice tracks.
+  const hit=/^\.local-work\/(?:hands\/([a-z][a-z0-9-]+)\/(?:left|right|low|high)(?:-clean)?(?:-c)?\.mp3|([a-z][a-z0-9-]+)\/(?:piano(?:-c)?\.mp3|performance\.m4a))$/.exec(name)
+  if(!hit||!fs.existsSync(path.join(__dirname,'takes',(hit[1]||hit[2])+'.json')))return fail(404)
+ }
  const file=path.join(__dirname,name==="player.js"?"player.portable.js":name)
  fs.stat(file,(err,stat)=>{
   if(err)return fail(404)
   const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/)
   const start=range?Number(range[1]):0,end=Math.min(stat.size-1,range?.[2]?Number(range[2]):stat.size-1)
   if(start>end)return fail(416)
-  res.setHeader('Content-Type',types[name])
+  res.setHeader('Content-Type',types[name]||(name.endsWith('.m4a')?'audio/mp4':'audio/mpeg'))
   res.setHeader('Accept-Ranges','bytes')
   res.setHeader('Content-Length',end-start+1)
   if(range)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+stat.size)

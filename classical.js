@@ -104,7 +104,7 @@ function classicHarmony(b){
 // These two lessons describe the recorded notes. Keep the names in the
 // text in step with the rendered staff and the selected practice key.
 function lessonPitches(text){
- if(!inC||!(classic()===bachLive||isGenshin()))return text
+ if(!inC||!(classic()===bachLive||isGenshin()||classic()?.take))return text
  return text.replace(/[A-G][♯♭]?/g,pitch=>flat[(chordPc(pitch)+shift()+12)%12])
 }
 function classicSync(bar){
@@ -140,7 +140,7 @@ function classicSync(bar){
 function openClassical(data){
  leaveCourse();stop();red=false;inC=analysisMode=false
  const moon=data===moonlight||data===moonLive,bach=data===bachLive,genshin=data===genshinLive
- const date=data===dateLive,luft=data===luftLive,videoScore=bach||genshin||date||luft
+ const date=data===dateLive,luft=data===luftLive,videoScore=bach||genshin||date||luft||!!data.take
  if(luft){luftMode='piano';ui.luftListen.value='mix'}
  const source=!!data.recording||!!data.steps||data===chopinOpening||data===chopinVariation
  const clipIndex=practiceClips.indexOf(data)
@@ -155,7 +155,7 @@ function openClassical(data){
  ui.solo.selectedIndex=0;mode.selectedIndex=1
  const groupSize=videoScore&&!luft?2:3
  pulseLights.forEach((el,i)=>{
-  el.hidden=videoScore&&i>=(bach?8:6)
+  el.hidden=videoScore&&i>=(data.take?data.bars[0].pulse.length:bach?8:6)
   el.classList.toggle('beat',!data.groups&&i%groupSize===0)
   el.textContent=data.groups?i+1:i%groupSize?'':moon?['1','+','2','+'][i/3]:1+i/groupSize
  })
@@ -191,7 +191,8 @@ function openClassical(data){
   ui.classicCredit.textContent=moon?'Mutopia 276 · CC BY-SA 2.5 ↗':'Mutopia 1590 · CC BY-SA 3.0 ↗'
   ui.classicCredit.title=(moon?data.credit:data.credit.engraving)+' · FretGlass 练习改编'
  }
- const lessons=bach?bachLessons:genshin||date||luft?data.lessons:moon?moonLessons:nocturneLessons
+ showTake(data)
+ const lessons=bach?bachLessons:genshin||date||luft||data.take?data.lessons:moon?moonLessons:nocturneLessons
  classicLessons=lessons.filter(([bar])=>!source||data.recording||bar>=data.first&&bar<data.first+4)
  if(data.steps)ui.classicalPart.replaceChildren(...data.steps.map((step,i)=>new Option((i+1)+' · '+step.title,i)))
  else ui.classicalPart.replaceChildren(...classicLessons.map(([n,title])=>new Option('第 '+n+' 小节 · '+title,n)))

@@ -12,6 +12,12 @@ const cases={
  luft:['luft',[4,17,28,37,45,46,52],.75]
 }
 
+for(const [id,chart] of Object.entries(require('./take_catalog.cjs'))){
+ const bars=chart.take.group==='satie'?[9,19,39,40,68,78]:chart.bars.filter((b,i)=>b.at+.6<(chart.starts[i+1]??chart.duration)&&
+  chart.notes.filter(n=>n.bar===b.bar).length<48).slice(0,4).map(b=>b.bar)
+ if(bars.length)cases[id]=['takes/'+id,bars,.75]
+}
+
 function checkLine(samples,label){
  const [a,b]=[samples[0],samples.at(-1)]
  const speed=(b.x-a.x)/(b.t-a.t)
@@ -62,7 +68,8 @@ async function verify(page,id){
  }
  // Exercise the animation loop as well as seeks. Compare against the
  // player's own clock so a delayed graphics frame cannot fake a rate change.
- const [bar,at]=bars[0]
+ const [bar,at,end]=bars[0]
+ const windowMs=Math.min(900,(end-at-.36)*1000/rate)
  await page.evaluate(([t,r])=>{
   const speed=document.querySelector('#speed')
   speed.value=r
@@ -72,7 +79,7 @@ async function verify(page,id){
  },[at+.1,rate])
  await page.click('#play')
  await page.waitForFunction(t=>window.__fretClassical().t>t,at+.15)
- const points=await page.evaluate(async([bar,rate])=>{
+ const points=await page.evaluate(async([bar,rate,windowMs])=>{
   const start=performance.now(),samples=[]
   do{
    await new Promise(requestAnimationFrame)
@@ -80,11 +87,11 @@ async function verify(page,id){
    if(!s.playing||!s.original)throw Error('original playback stopped')
    if(window.__fretAudio().rate!==rate)throw Error('unexpected playback rate')
    samples.push(window.cursorTest.point(bar))
-  }while(performance.now()-start<900)
+  }while(performance.now()-start<windowMs)
   return samples
- },[bar,rate])
+ },[bar,rate,windowMs])
  await page.click('#play')
- assert(points.length>=4&&points.at(-1).t-points[0].t>.35*rate,id+' insufficient playback movement')
+ assert(points.length>=4&&points.at(-1).t-points[0].t>Math.min(.35,windowMs/2000)*rate,id+' insufficient playback movement')
  const live=checkLine(points,id+' playback')
  const expected=checkLine(rows[0].samples,id+' seek')
  assert(Math.abs(live.speed/expected.speed-1)<.02,id+' playback and seek disagree')
