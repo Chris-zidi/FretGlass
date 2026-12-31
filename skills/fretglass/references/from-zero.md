@@ -1,6 +1,6 @@
 # 从一份素材到可练的曲子
 
-在 FretGlass 项目根目录运行。先读这里，再按需读单一分支。例子以 PowerShell 为准。
+在 FretGlass 项目根目录运行。交接时可先复制[标准提示词](prompts.md)，再按需读单一分支。例子以 PowerShell 为准。
 
 ## 给下个助手的短指令
 
@@ -58,10 +58,18 @@ python -B -X utf8 $fg take new-piece --check
 - 保持原服务 http://127.0.0.1:48631/ 在线。若未运行，在本机用 `Start-ScheduledTask -TaskName 'FretGlass Service'`。`--publish` 生成 takes 下的练习谱、分手音轨和播放器并跑实测，只写本机。`--check` 重算比对发布谱并重测真实页面。看到 `PASS` 和专属地址后，再核首中尾、分手听感、慢放和切歌。不匹配先比较本地 practice.json 和 takes 下的谱，查线上文件是否与磁盘一致。
 - 改公共播放器后跑 `node handoff.cjs --test` 和 `python -B -X utf8 $fg golden --brief`。不能重写 Small Happiness 基准来消除失败。新来源写回 sources.md，更新 HANDOFF、PROGRESS 和涉及的界面规范。仅提交脱敏后的项目文件。音频、视频、模型、日志、包含个人路径的本地配方均留在本机。
 
+## 6 · 复听与分手复核
+
+- `--clips` 输出 review-clips/levels.json。基频附近的双声道振幅取起音前 420–40 毫秒和起音后 45–425 毫秒，单位为相对数字幅度的 dB。仅供同一方法比较。lowerOctaveSec 提示最近 1.65 秒可能有低八度。先听原速与慢速，再比同版的相同低音和重复乐句，检查相位、泛音及残余。低音衰减、演奏极弱、分轨串音都可能影响结果，不能设一个音量阈值自动删音。
+- 在单一 take 放 `reviewedKeys`。每条有 bar、beat、m、sec、decision、reason。beat 从零开始，sec 只取该录音对应起音组的时间。keep 表示有依据保留，omit 表示练习版不另击，open 保留原谱并继续标疑。原始缺口 `missing` 不改，`pending` 单列尚未解决的项目。整组删除、录音时间漂移超过 30 毫秒或结果与上次证据冲突时中止，不绕过复核直接发布。
+- `--frames` 需要本曲已标定的 handVideo（视频路径、帧率、裁剪框、可选校验值及分手复核表）和 hands（各键 bar、beat、m、h、finger、sourceTime）。脚本以参考视频每组最早亮键为基准，取前 3 帧、后 3 和 10 帧到本机 hand-review。按 index.json 的页码和行号对照。第 10 节有一帧先后差，保留每键的原始时间。快速片段取帧窗口重叠时逐组另取。视频换源须重新标定。
+- 换乐句先核手的分工，再核建议指号。参考手型只能说明这种弹法可行，不能证明其他录音里的演奏者使用同一指法。已有 Git 记录时，`node takeaudit.cjs` 不需要录音，可核对萨蒂两版谱、时轴、49 处分手及 9 个复核位置。
+
 ## 已验证例子 · 萨蒂
 
 ```powershell
-python -B -X utf8 skills/fretglass/scripts/run.py take satie --check --clips
+python -B -X utf8 skills/fretglass/scripts/run.py take satie --check --clips --frames
+node takehear.cjs
 ```
 
-`recipes/satie.json` 一谱两版。保留本机 `.local-work/satie/source.m4a`、`.local-work/satie-ref/score.mp4` 与 `.local-work/satie-alt/mac.mp3`。缺原素材看 sources.md，缺谱用 satie_public.py，缺分手表用 satie_reference.py。参考键灯 455 键、188 组起音、展开后 78 小节。第 39 节是 D，第 78 节是 Dm。Olga 第 19 节第 2 拍的 E3/G3 不套到 Kevin。第 68 节 D3 仍需核。两份演奏各自定位，换演奏时保留小节、拍内比例和循环。每次交接只报命令、覆盖范围、疑点、下一条动作。
+`recipes/satie.json` 一谱两版。保留本机 `.local-work/satie/source.m4a`、`.local-work/satie-ref/score.mp4` 与 `.local-work/satie-alt/mac.mp3`。缺原素材看 sources.md，缺谱用 satie_public.py，缺分手表用 satie_reference.py。参考键灯 455 键、188 组起音、展开后 78 小节。第 39 节是 D，第 78 节是 Dm。Olga 第 19 节第 2 拍的 E3/G3 不套到 Kevin。第 68 节 D3 仍需核。清亮版第 24、34、63、64 小节第二拍各少一次独立按键，保留 451 键。两版均为 188 组。第 37、76 小节的第二、三拍分别由左手接 A3 和 B3。重听浏览器输出用 .local-work/satie/monitor 下的七个 WebM 文件。两份演奏各自定位，换演奏时保留小节、拍内比例和循环。每次交接只报命令、覆盖范围、疑点、下一条动作。

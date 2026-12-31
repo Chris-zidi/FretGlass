@@ -1,5 +1,9 @@
 # FretGlass · 透明琴房
 
+**AI 接手**　[复制通用或专项提示词](skills/fretglass/references/prompts.md) · [当前进度与下一步](HANDOFF.md) · [从素材到验收](skills/fretglass/references/from-zero.md)
+
+只有 Git 仓库和 Node.js 时，先用 `node takeaudit.cjs` 核对萨蒂两版谱面与分手记录。原始音视频、模型和本机试听缓存不在仓库里。
+
 本地运行的钢琴 / 吉他练习器。在浏览器里打开即可使用：本地读谱、本地合成发声，不需要联网，也不会上传任何数据。
 
 - **钢琴**：五线谱与首调 / 音名逐音对照、3D 钢琴键盘、MIDI 学习模式（弹对变绿、弹错变红）、和弦虚线框与高亮、分手试听、倍速、AB 循环、底部上拉赏析卡片（带小节跳转）。

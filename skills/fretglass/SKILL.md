@@ -3,9 +3,9 @@ name: fretglass
 description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴双手和动态吉他指板、分轨合奏、乐理与节奏教学，排查琴谱音画同步时使用。
 ---
 
-新曲、换录音或让其他助手从零接手时先读 references/from-zero.md，按输入选一条路径。已有工程先看 HANDOFF.md 第一屏和 node handoff.cjs。不要扫整库或把长谱面放进对话。
+交接或起草指令时打开 references/prompts.md，复制通用段和对应专项即可。只有 Git 仓库时用 node takeaudit.cjs 验萨蒂静态谱，不能据此声称试听过。新曲、换录音先读 references/from-zero.md，按输入选一条路径。已有工程先看 HANDOFF.md 第一屏和 node handoff.cjs。不要扫整库或把长谱面放进对话。
 - 双谱表 MusicXML 或双轨 MIDI 加演奏优先用 `python -B -X utf8 skills/fretglass/scripts/run.py take 曲目ID --score "谱.mxl" --audio "演奏.wav" --clips`。ID 用小写英文开头。先看 take-review.json 和 texture.json，听 0.65 倍速疑点与首尾，复核分手，编辑本地 recipe.json。
-- `take 曲目ID --publish` 只生成本机网页，`take 曲目ID --check` 重算并验收。现成示例 `take satie --check --clips`。每个演奏独立计时，指法、分手、踏板和额外音分别标证据。自动通过不等于逐音听证。
+- `take 曲目ID --publish` 只生成本机网页，`take 曲目ID --check` 重算并验收。现成示例 `take satie --check --clips --frames`。视频分手按小节、拍和 MIDI 对照，查看每组落键前后画面，不能根据高低谱表改手。复核低音先排前一拍低八度的倍频，再比较相同音型。保留原始 missing 与 pending。运行 `node takehear.cjs` 后复听实际输出。每个演奏独立计时，指法、分手、踏板和额外音分别标证据。自动通过不等于逐音听证。
 
 先查同版谱与已有任务，按曲名、作曲者、剧名多语言检索参考谱，读 references/sources.md。核对谱面而非只看页面调名。把新增有用网站和实际验证范围写回项目及本机同名索引。不要把用户录音上传到搜索站。
 项目 D:\项目库\1. Tool\FretGlass。在该目录运行以下固定命令，其他目录用本技能 scripts/run.py 绝对路径。

@@ -1,3 +1,21 @@
+## 2026-12-31 · 萨蒂九音复听和分手复核已完成
+
+**新助手先复制 [通用接手和专项提示词](skills/fretglass/references/prompts.md)**，再按需看 [从零到验收](skills/fretglass/references/from-zero.md)。GitHub 分支 `wip/red-swan-movable-do`，本轮功能 cfdb9f9，前一版 38ed88b。在仓库根目录执行 `node takeaudit.cjs`。静态检查只需 Node 与 Git 内五份文件，看到 Satie scores OK 表示 455/451 键、49 处分手和 9 处处理与记录相符。没有本机录音时不可声称完成试听。
+
+本机 [Olga 第 68 小节](http://127.0.0.1:48631/?song=satie&bar=68) · [Kevin 清亮版第 24 小节](http://127.0.0.1:48631/?song=satie-clear&bar=24)
+
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+node handoff.cjs
+.\.local-work\audio\Scripts\python.exe -B -X utf8 test_practice_take.py
+python -B -X utf8 skills/fretglass/scripts/run.py take satie --check --clips --frames
+node takehear.cjs
+```
+
+- 已验。366 项可读，浏览器 15/15，离线 6/6，golden 通过。两份谱复现后显示 PASS。手型核对页在 .local-work/satie/hand-review，试听疑点在各版本 review-clips，七段浏览器实播输出在 .local-work/satie/monitor。失败先查输入版本、FretGlass Service、practice.log 和实际加载包。
+- 保留基线。take_align.py 只按 recipes/satie.json 的 reviewedKeys 对单次演奏处理。原始 455 键与 missing 不改，未定项看 pending。take_review.py 比对谱表和指法视频，结果见 recipes/satie-hands.json。不要把谱表、实拍分手和建议指号混用。
+- 仍待核。Olga 157.214 秒的 D3 与 D2 倍频重叠，先保留参考谱。若得到同次演奏的清晰键盘画面再核。清亮版省去 4 次未听清独立起音的按键，详见 PROGRESS.md。历史章节中的 455/455 和 8 个未核音已被本次结论更新。
+
 ## 2026-12-31 · 萨蒂两份录音与可复用扒谱流程
 
 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`。功能提交 7572372，前一版 d22f97d。打开 [Olga 默认版](http://127.0.0.1:48631/?song=satie) 或 [Kevin 清亮版](http://127.0.0.1:48631/?song=satie-clear)。新曲直接读 [从零到验收](skills/fretglass/references/from-zero.md)，开头有可粘贴的接手指令。
