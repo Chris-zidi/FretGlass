@@ -1,3 +1,8 @@
+## 2026-12-31 · 窄屏翻页通过，开始萨蒂两版对照
+
+- 在 `D:\项目库\1. Tool\FretGlass`，`wip/red-swan-movable-do`，海港 bb9441c。刚完成 `node handoff.cjs --test` 14/14 与 golden。510px 下巴赫第 4 节和夜曲第 32 节合计再测 322 点，分屏等时，跨屏最大误差 0.013px。
+- 新曲第一条 BV1tG41117Fp 只看谱面指法，第二条 BV1m4411k793 为 Olga Scheps 演奏。按同版实际起音独立对齐，不能直接替换音轨。缓存 .local-work/satie、satie-ref、satie-public。正在编写固定命令与差异清单，待核验整曲重奏、尾奏及原声和分手播放。
+
 ## 2026-12-31 · 海港旧版与五首指针修复，14/14 回归通过
 
 - 目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，五首小节内指针 a181228。原服务入口 http://127.0.0.1:48631/?song=luft&bar=17。先执行 `node handoff.cjs` 检查运行包、330 项媒体和最近验收记录。再执行 `node cursorcheck.cjs` 和 `node luftcheck.cjs`。

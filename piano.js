@@ -76,6 +76,37 @@ function layoutMeasure(bar,width){
  }
  return xs
 }
+// A dense bar can span several screens. Give them equal *time*, including
+// the tail, so the last few attacks cannot send the scan across a page in a flash.
+function timedScreens(bar,width){
+ const room=Math.max(490,width)-142
+ if(bar.frames.length<=1+Math.floor(room/22))return null
+ if(bar.screens?.width===width)return bar.screens
+ const until=barOrder[bar.order+1]?.at??end
+ const duration=until-bar.at
+ if(duration<=0)return null
+ const limit=1+Math.floor(room/17)
+ let best
+ // Prefer the smallest number of readable screens. Avoid a blank screen
+ // during a long held note, even when the following turn is very dense.
+ for(let count=2;count<=Math.min(bar.frames.length,Math.ceil(bar.frames.length/5));count++){
+  const span=duration/count
+  const cuts=[0]
+  for(let i=1;i<count;i++){
+   let j=cuts.at(-1)
+   while(j<bar.frames.length&&bar.frames[j].at<bar.at+i*span)j++
+   cuts.push(j)
+  }
+  cuts.push(bar.frames.length)
+  const sizes=cuts.slice(1).map((n,i)=>n-cuts[i])
+  if(sizes.includes(0))continue
+  const peak=Math.max(...sizes)
+  if(!best||peak<best.peak)best={width,span,cuts,count,peak}
+  if(peak<=limit)break
+ }
+ bar.screens=best
+ return best
+}
 function pianoScore(){
  if(!piano||index<0)return
  keyReadout()
@@ -83,17 +114,16 @@ function pianoScore(){
  const capacity=width<760||classic()&&(!isMoon()||width<1060)?1:2
  const currentBar=frames[index].bar,pageTonic=tonicAt(frames[index].at)
  const start=Math.floor(barMap.get(currentBar).order/capacity)*capacity
- // The free cadenza contains 73 onsets in one measure. Turn pages by
- // phrase inside the measure, without creating artificial bar numbers.
- const windowSize=classic()&&capacity===1?Math.max(16,Math.floor((width-106)/30)):Infinity
  const activeBar=barMap.get(currentBar)
- const skip=activeBar.frames.length>windowSize?Math.floor((index-activeBar.first)/windowSize)*windowSize:0
- const key=[width,start,capacity,pageTonic,skip].join('-')
+ const screens=classic()&&capacity===1?timedScreens(activeBar,width):null
+ const screen=screens?Math.max(0,Math.min(screens.count-1,Math.floor((t-activeBar.at)/screens.span))):0
+ const key=[width,start,capacity,pageTonic,screen].join('-')
  if(pageKey!==key){
   const page=barOrder.slice(start,start+capacity)
-  if(activeBar.frames.length>windowSize){
-   const chunk=activeBar.frames.slice(skip,skip+windowSize)
-   page[0]={...activeBar,at:chunk[0].at,until:activeBar.frames[skip+windowSize]?.at,first:activeBar.first+skip,frames:chunk}
+  if(screens){
+   const skip=screens.cuts[screen],at=activeBar.at+screen*screens.span
+   const chunk=activeBar.frames.slice(skip,screens.cuts[screen+1])
+   page[0]={...activeBar,at,until:at+screens.span,first:activeBar.first+skip,frames:chunk}
   }
   scorePage=page.map((b,column)=>({...b,column}))
   const W=Math.max(capacity===1?490:840,width)
@@ -181,7 +211,7 @@ function pianoScore(){
    if(!j||rows[j-1].bar!==f.bar){
     accidentals.clear()
     line(barLeft,-32-headShift,barLeft,99,'#333c54');line(barLeft,150,barLeft,rightHandDemo()?190:277)
-    text(barLeft+9,-36-headShift,bar.frames.length<activeBar.frames.length&&capacity===1?f.bar+' · '+(1+skip/windowSize)+' / '+Math.ceil(activeBar.frames.length/windowSize):f.bar,11,'#9ba6c4')
+    text(barLeft+9,-36-headShift,screens?f.bar+' · '+(screen+1)+' / '+screens.count:f.bar,11,'#9ba6c4')
    }
    if(!f.hit.length){
     for(const h of [1,0])text(x,h?170:257,f.ns.some(n=>n.h===h)?'保持':'休止',15,ink[h])
@@ -394,7 +424,7 @@ function pianoScore(){
   const curBox=ui.staff.querySelector('.chordBox[data-frame="'+hj+'"]')
   if(curBox)curBox.classList.add('hot')
  }
- const curFrame=frames[index],moment=chordMomentInfo(curFrame)
+ const curFrame=frames[index],moment=hj<0?null:chordMomentInfo(curFrame)
  const fxKey=moment?index+'|'+moment.notes+'|'+moment.hands.join(''):''
  if(fxKey!==fxStamp){
   fxStamp=fxKey

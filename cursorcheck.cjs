@@ -91,6 +91,37 @@ async function verify(page,id){
  console.log(id+' · bars '+tests.join(',')+' · seek '+maximum.toFixed(3)+' px · '+rate+'x playback '+live.error.toFixed(3)+' px')
 }
 
+// Sample the old failure case: a narrow viewport used to strand the last
+// attack on a full screen. Unwrap the visual resets before measuring speed.
+async function checkTurns(page,id,bar){
+ const chart=require('./'+cases[id][0]+'.json')
+ const a=chart.starts[bar-1],b=chart.starts[bar]??chart.duration
+ await page.setViewportSize({width:510,height:850})
+ try{
+  const report=await page.evaluate(({a,b,bar})=>{
+   const samples=[]
+   const staff=document.querySelector('#staff')
+   let offset=0,count=0
+   for(let j=0;j<=160;j++){
+    window.cursorTest.move(a+.01+j*(b-a-.02)/160)
+    const {x,t}=window.cursorTest.point(bar)
+    const caption=staff.querySelector('text[fill="#9ba6c4"]')?.textContent||''
+    const label=caption.match(/· (\d+) \/ (\d+)$/)
+    if(!label)throw Error('missing page number '+caption)
+    count=Number(label[2])
+    const paper=document.querySelector('#paper').getBoundingClientRect()
+    const width=+staff.querySelector('svg').viewBox.baseVal.width
+    offset=(Number(label[1])-1)*(width-142)*paper.width/width
+    samples.push({x:x+offset,t})
+   }
+   return {count,samples}
+  },{a,b,bar})
+  assert(report.count>1)
+  const line=checkLine(report.samples,id+' dense '+bar)
+  console.log(id+' · 510px · bar '+bar+' · '+report.count+' screens · '+line.error.toFixed(3)+' px')
+ }finally{await page.setViewportSize({width:1440,height:1000})}
+}
+
 ;(async()=>{
  const ids=process.argv.slice(2)
  const browser=await chromium.launch({channel:'chrome'})
@@ -102,6 +133,7 @@ async function verify(page,id){
   for(const id of ids.length?ids:Object.keys(cases)){
    assert(Object.hasOwn(cases,id),'Unknown song '+id)
    await verify(p,id)
+   if(id==='bach'||id==='chopin')await checkTurns(p,id,id==='bach'?4:32)
    assert.deepEqual(errors,[])
   }
  }finally{await browser.close()}
