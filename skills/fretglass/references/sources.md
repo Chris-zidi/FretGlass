@@ -48,3 +48,10 @@
 - [BV1cA4y1o7TW 第 1 段](https://www.bilibili.com/video/BV1cA4y1o7TW/?p=1)，用户短链 [s8qAJEu](https://b23.tv/s8qAJEu)。cid 737577677，解码为 44.1 kHz、4,536,320 帧，约 102.864 秒。只用这份旧版，切勿混入新版 P2。没有手和键盘实拍，指法、弦品、踏板均为估计。
 - [Lufthafen 多轨 MIDI 资料](https://www.midishow.com/midi/dungeon-and-fighter-lufthafen-midi-download-265909)、[吉他参考](https://www.bilibili.com/video/BV1au411b779/)、[钢琴改编](https://www.mapred.cn/gqp/32016) 供查版本和编制。只核查公开索引信息，未导入外部音符。6/8 是结合低音、鼓点和录音强拍整理的练习划分，非原谱确认拍号。
 - [Sony PianoPoet](https://github.com/sony/pianopoet-open) 与 [模型](https://huggingface.co/loubb/pianopoet) 做独立对照。[YourMT3+ ONNX 转换](https://huggingface.co/ONLY4DarkKnight/YourMT3-plus-onnx) 提取乐器候选，[Beat This!](https://github.com/CPJKU/beat_this) 提供拍点，[ADTOF 转换](https://huggingface.co/thebluescreen/adtof-drums-onnx) 提供鼓件激活。模型与录音留在本机。重建命令和验证边界见项目 LUFT-HANDOFF.md，指针检查用 `node cursorcheck.cjs`。
+
+## 萨蒂 · Gymnopédie No. 1 / 裸体舞曲 / 吉诺佩蒂第一号
+
+- [指法参考 BV1tG41117Fp](https://www.bilibili.com/video/BV1tG41117Fp/) 来自 [第一条短链](https://b23.tv/iwPQZw6)。用 1280×596、30 fps 的参考视频和 satie_reference.py 读琴键亮起，展开后 78 小节 455 个键与谱对应。手部遮挡下的指法是建议。严禁把这个视频的秒数带到别的演奏上。
+- [默认演奏 Olga Scheps](https://www.bilibili.com/video/BV1m4411k793/) 来自 [第二条短链](https://b23.tv/QPWHYtm)，另有[来源链接](https://youtu.be/KAPQd8tPFuQ)。本机 AAC 保留原流，去除片尾数字静音后 190.100 秒。第 19 节实际演奏与谱有差别，第 68 节低音保留疑点。
+- [另一份录音 Gymnopedie No. 1](https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1_(ISRC_USUAN1100787).mp3)，Kevin MacLeod (incompetech.com)，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。187.089 秒，MP3 320 kbps。原调原件、分手分离及 C 调练习衍生音频只在本机。它是另一位演奏者，有独立时间轴。
+- [Mutopia 37](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37) 公开 MIDI 与 [MuseTrainer MusicXML 固定版本](https://github.com/musetrainer/library/blob/9128876f6164d96997c877a2be843349a32bdabb/scores/Gymnopdie_No._1__Satie.mxl) 核对音高与反复。谱表不能确定演奏时由哪只手弹。命令见 [从零到验收](from-zero.md)。

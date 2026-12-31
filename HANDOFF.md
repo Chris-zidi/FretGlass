@@ -1,7 +1,17 @@
-## 2026-12-31 · 窄屏翻页通过，开始萨蒂两版对照
+## 2026-12-31 · 萨蒂两份录音与可复用扒谱流程
 
-- 在 `D:\项目库\1. Tool\FretGlass`，`wip/red-swan-movable-do`，海港 bb9441c。刚完成 `node handoff.cjs --test` 14/14 与 golden。510px 下巴赫第 4 节和夜曲第 32 节合计再测 322 点，分屏等时，跨屏最大误差 0.013px。
-- 新曲第一条 BV1tG41117Fp 只看谱面指法，第二条 BV1m4411k793 为 Olga Scheps 演奏。按同版实际起音独立对齐，不能直接替换音轨。缓存 .local-work/satie、satie-ref、satie-public。正在编写固定命令与差异清单，待核验整曲重奏、尾奏及原声和分手播放。
+`D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`。功能提交 7572372，前一版 d22f97d。打开 [Olga 默认版](http://127.0.0.1:48631/?song=satie) 或 [Kevin 清亮版](http://127.0.0.1:48631/?song=satie-clear)。新曲直接读 [从零到验收](skills/fretglass/references/from-zero.md)，开头有可粘贴的接手指令。
+
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+node handoff.cjs
+.\.local-work\audio\Scripts\python.exe -B -X utf8 test_practice_take.py
+python -B -X utf8 skills/fretglass/scripts/run.py take satie --check --clips
+```
+
+- 成功信号为入口与磁盘一致、366 项可读、最近 15 项 OK、4 项离线测试 OK、Reproduced 两次和 PASS 两个链接。测试包含页面实际播音、左右手、C 调、各小节跳转、每版 188 组落键、循环中换演奏。若服务离线，先查计划任务 FretGlass Service。若页面与磁盘不同，先核启动目录和 player.portable.js。若复算不同，先比较两份谱，勿覆盖已验版本。
+- `recipes/satie.json` 描述来源、个别变音、和声和 17 段练法。satie_public.py 和 satie_reference.py 核对公开谱和指法画面，satie_audio.py 保留第二个视频的演奏原流。practice_take.py 调用 take_reference.py、take_audio.py、take_align.py。配方和发布谱分别在 recipes 与 takes。take_catalog.cjs 和 takes.js 按曲目分组，切换只映射小节及拍内比例。改完配方只在本机 `take satie --publish`，再 `--check`。不得推送本地素材、缓存、原始日志、模型或含录音的 player.js。
+- 下一步听 `.local-work/satie/review-clips/index.txt` 所列第 68 节 157.214 秒 D3，前一拍低音 D2 的倍频会干扰。清亮版另有 8 个待核音及 3 个额外候选，见 PROGRESS.md。无明确证据保留谱写法。两份录音不可套用彼此的秒数或第 19 节变音，换手与用指要区分。原声和指法视频来源见 [来源索引](skills/fretglass/references/sources.md)。
 
 ## 2026-12-31 · 海港旧版与五首指针修复，14/14 回归通过
 
