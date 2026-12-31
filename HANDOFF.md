@@ -1,3 +1,19 @@
+## 2026-12-31 · 已交付鲁夫特减弦练习与钢琴居中
+
+先读 [通用和专项提示词](skills/fretglass/references/prompts.md) 与 [整扫到双音](skills/fretglass/references/guitar-board.md)。分支 `wip/red-swan-movable-do`，基线 8a0c844，钢琴 686fd3e，吉他 c9b3988。直接验证 [森林小屋双手](http://127.0.0.1:48631/?song=forest)、[弹唱整扫示范](http://127.0.0.1:48631/?song=luft&view=guitar&bar=1&listen=guide)、[实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=1)。
+
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+node handoff.cjs
+node pianocentercheck.cjs
+python -B -X utf8 skills/fretglass/scripts/run.py grips
+```
+
+- 入口核对通过，18/18 浏览器回归、golden 和 wave 通过。若入口离线，先查 FretGlass Service 计划任务。改 JS 后 `node build.cjs`，再 `node handoff.cjs --test`。网页 player.js 读取 player.portable.js，禁止发布带录音的本地 player.js。
+- 钢琴 main.js / motion.js 双手镜头固定于 52 个白键的中点，单手特写保留边界。森林小屋 2 秒时 1920×912 两边各 25px，播放、缩窗、切曲、指尖与键色都核过。不要按曲目音域给双手画面重新取中心。
+- 吉他沿用 luft.json、luft-guitar.json。luft_grips.json 保存手型，luft_practice.cjs 配置本曲，grip_engine.cjs 推导留指与等音换弦，grip_view.js 和 luft_views.js 呈现。clock.js 按同一时钟派发钢弦采样，来源见 bank.cjs 和 SONIVOX-LICENSE.txt。切练法不替换原录音。验收应见 1089 attacks、74 grips，前 8 小节无名指留 2 弦 3 品。
+- 下一首先用 `node gripaudit.cjs luft_grips.config.json` 验样例，然后另建配置、手型和歌曲入口。配置预检不会自动发布。153 个底形外音仍是原谱候选，若有同版机位可进一步复核指法。第 46–53 小节原吉他休止，补配只给练习。请勿覆盖原谱、把建议当成实拍或重新加模拟吉他手。
+
 ## 2026-12-31 · 萨蒂九音复听和分手复核已完成
 
 **新助手先复制 [通用接手和专项提示词](skills/fretglass/references/prompts.md)**，再按需看 [从零到验收](skills/fretglass/references/from-zero.md)。GitHub 分支 `wip/red-swan-movable-do`，本轮功能 cfdb9f9，前一版 38ed88b。在仓库根目录执行 `node takeaudit.cjs`。静态检查只需 Node 与 Git 内五份文件，看到 Satie scores OK 表示 455/451 键、49 处分手和 9 处处理与记录相符。没有本机录音时不可声称完成试听。

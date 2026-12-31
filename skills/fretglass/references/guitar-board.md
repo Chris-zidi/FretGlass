@@ -1,5 +1,26 @@
 # 电吉他动态指板跟练
 
+## 整扫到双音
+
+适合习惯按完整和弦的弹唱者。先查同版谱和分轨缓存，确认拍号、每次换和弦的时间、调弦、转调与是否有实拍证据。不要把一首歌的变调夹和强拍套到另一首。
+
+1. **弹唱整扫**。优先常用开放和弦，整首先给完整形状、扫弦方向和落点。核对原和弦构成音和最低音。省音或改低音须有说明。鲁夫特旧版夹 1 品，先练 Cadd9 → D/C → G → Em7，前 8 小节无名指一直按相对 2 弦 3 品。6/8 单和弦小节先扫 1 和 4，多和弦小节跟实际变化，51、52 小节按 1、3、5。A♭/D♭ 简化为 G 手型，省去指定低音；D♭maj9 用 Cadd9 手型，省大七音。
+2. **局部拨弦**。完整手型留在指板作半透明底形。右手先减到最高三根可弹弦，再减到双音。开头从 3 到 1 弦的相对品依次为 033 / 232 / 033 / 033，只留高两弦时是 33 / 32 / 33 / 33。实弹估计逐组等音换弦，保留 MIDI 八度、起止和音数。同次拨弦不能并用一根弦。菱形为底形外音，需要临时移指。只有同指同弦同品且横按覆盖相同才提示保留。无固定指、全手保留、结尾分开。
+3. **原版 TAB**。回到原谱绝对品位，保留推滑弦和休止。录音无法唯一确定弦品或真实指法。区分模型估计、练习编配、原音轨和钢弦采样示范。原谱没有吉他时不得伪造原声落点，补配只在练习里显示。旧版第 46–53 小节为可选伴奏。
+
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+node gripaudit.cjs
+python -B -X utf8 skills/fretglass/scripts/run.py grips luft_grips.config.json
+node build.cjs
+python -B -X utf8 skills/fretglass/scripts/run.py grips
+```
+
+- 入口 [整扫示范](http://127.0.0.1:48631/?song=luft&view=guitar&listen=guide&bar=1)、[实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=1)、[双音](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&strings=2&bar=1&listen=guide)、[原版](http://127.0.0.1:48631/?song=luft&view=guitar&mode=original&bar=1)。三弦用 strings=3。切练法保持位置、循环和听音来源。只有选“练法示范”才随模式换采样音。
+- 预检新曲时复制 `luft_grips.config.json`，相对该文件指定三个 JSON。score 提供 duration 和 bars，每个小节有 bar、at、pulse、chords、chordTimes，时间单位秒。guitar 提供 tuning（1→6 弦空弦 MIDI）和按起音排序的 notes（t、e、m、s、f 为起止、MIDI、1 起算弦号和绝对品）。grips 以原和弦名索引，name 是手型名，frets、fingers 均按 6→1 弦，x 不弹，0 空弦，指号 1 至 4。简化写 simple 与 note，配置的 simplified 也列出替代手型。beats 从 0 起算。本预检只接受六弦、单字符品位和 gripaudit.cjs 中已有和弦类型，超出先扩展验证器，不能跳过。
+- `node gripaudit.cjs 新曲.config.json` 只预检，不发布。Luft 样本为 53 小节、74 处、34 型、109 扫、236 组、662 音，153 音在底形外。这些是结构计数。若出现不可换弦，先回查变调夹、音区和原谱，禁止删音移八度来过检。套用 `luft_practice.cjs` 调 `grip_engine.cjs` 的 makePractice，把歌曲自身节奏和手型交给它，复用 grip_view.js 与原始播放时钟。新歌需自己接页面与测试，不能直接覆盖旧曲数据。
+- `grips` 不带参数跑鲁夫特静态核对和真实浏览器。应出现 Luft grips OK、1089 attacks 和 mobile touch。用 gripcheck.cjs 的逐组断言验双图、留指、休止、试听和窄屏。自动计数不能当作听辨准确率。
+
 ## 最短可复用流程
 
 在 D:\项目库\1. Tool\FretGlass 工作。服务已在线就复用。离线时在项目目录运行 node server.cjs --open。默认页保留钢琴，直接查吉他用 http://127.0.0.1:48631/?song=red 。

@@ -18,6 +18,7 @@
 |---|---|---|
 |双行钢琴谱和实际演奏|`take`，见下节|按写定节拍和实录起音对应。可生成网页练习|
 |钢琴录音，无可用谱|`dual "演奏.wav" --brief`|ByteDance 与 Transkun 互证。对输出的 practice.json 跑 `preflight "路径"`，看 piano-practice.md。先核小节，不能把估算的双轨再当作独立参考|
+|弹唱或伴奏减弦|`grips 新曲.config.json`，没有弦品先 `guitar` 或 `board`|从完整手型到三弦、双音，核对实弹估计，再回无夹 TAB。先读 guitar-board.md 的「整扫到双音」|
 |吉他独奏|`guitar "演奏.mp4" --brief`，再 `board "生成的Practice.mid"`|有 GP 直接 `board "曲谱.gp5"`。只用固定指板和连续 TAB，查 guitar-board.md。滑弦跟连续音高，推弦核起点、峰值、回落，揉弦核中心和幅度。弦品无实拍须标建议|
 |钢琴、吉他、鼓、弦乐混录|`ensemble "演奏.wav" --brief`，再 `layers "分轨目录"`|统一时间原点。混音与钢琴轨复核，鼓点对强拍，铺底与编配建议分开，见 workflows.md|
 |口播教学|`lesson "课程.mp4" --brief`|先分讲解、常速、慢练。仅对目标示范追加 `--start 42 --duration 16` 等实际边界。键灯坐标、指法、拍点须重新标定|

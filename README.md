@@ -2,6 +2,8 @@
 
 **AI 接手**　[复制通用或专项提示词](skills/fretglass/references/prompts.md) · [当前进度与下一步](HANDOFF.md) · [从素材到验收](skills/fretglass/references/from-zero.md)
 
+[鲁夫特空港 · 弹唱整扫](http://127.0.0.1:48631/?song=luft&view=guitar&bar=1&listen=guide) · [半透明手型与实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=1) · [整扫到双音的复用方法](skills/fretglass/references/guitar-board.md)。有 Node.js 即可用 `node gripaudit.cjs` 核手型，实页验收用 `node gripcheck.cjs`。
+
 只有 Git 仓库和 Node.js 时，先用 `node takeaudit.cjs` 核对萨蒂两版谱面与分手记录。原始音视频、模型和本机试听缓存不在仓库里。
 
 本地运行的钢琴 / 吉他练习器。在浏览器里打开即可使用：本地读谱、本地合成发声，不需要联网，也不会上传任何数据。
