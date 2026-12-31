@@ -2,6 +2,11 @@
 let origin=0,offset=0,queue=0,rate=1
 function arm(at){
  offset=at;rate=+ui.speed.value;origin=ctx.currentTime+.075
+ if(luftDemo()){
+  queue=0
+  while(queue<luftAttacks().length&&luftAttacks()[queue].e<=at)queue++
+  schedule();return
+ }
  const ns=strOpen?strNotes():null
  if(ns&&ns.length){
   queue=0
@@ -20,6 +25,14 @@ function arm(at){
 }
 function schedule(){
  const horizon=offset+(ctx.currentTime-origin+.45)*rate
+ if(luftDemo()){
+  const groups=luftAttacks()
+  while(queue<groups.length&&groups[queue].t<horizon){
+   const g=groups[queue++]
+   if(!B||g.t<B)playLuftStroke(g)
+  }
+  return
+ }
  const ns=strOpen?strNotes():null
  if(ns&&ns.length){
   while(queue<ns.length&&ns[queue].t<horizon){

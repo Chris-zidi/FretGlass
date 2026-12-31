@@ -104,6 +104,8 @@ async function desktop(page){
  await page.click(tab('guitar'))
  assert(Math.abs(+(await page.inputValue('#seek'))-at)<.05,'paused switch lost position')
  assert.equal(await page.evaluate(()=>window.luftProbe().count),0)
+ assert.equal(await page.getAttribute('.lvGuitar','data-practice'),'full')
+ await page.click('button[data-practice="original"]')
  const check=await page.evaluate(()=>{
   const seek=document.querySelector('#seek')
   function go(t){

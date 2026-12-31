@@ -387,6 +387,11 @@ else if(['moonlight','chopin','bach','genshin','date','luft'].includes(entrySong
  openClassical(takeById(entrySong)||song[entrySong])
  const bar=barMap.get(Number(q.get('bar')))
  if(bar)jump(bar.at)
+ if(entrySong==='luft'&&q.get('view')==='guitar'){
+  setLuftExercise(q.get('mode'),q.get('strings'))
+  listenLuft('guitar')
+  if(q.get('listen')==='guide'){ui.luftListen.value='guide';listenLuft()}
+ }
 }
 else if(entrySong==='forest')ui.forestSong.click()
 else if(entrySong==='first')ui.firstSong.click()

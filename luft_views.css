@@ -63,3 +63,75 @@
  #luftTools :is(select,button){font-size:13px;padding:5px 10px}
  #luftNote{font-size:11px}
 }
+
+/* Chord boxes keep a fixed footprint while the current stroke changes. */
+.gc{border-block:1px solid #25414a;background:linear-gradient(100deg,#11252b,#0c181f 70%);padding:0 12px}
+.gcOptions,.gcOptions div,.gcShape{display:flex;align-items:center;gap:6px}
+.gcOptions{flex-wrap:wrap;gap:8px 20px;padding:8px 0}
+.gcOptions div{min-width:0}
+.gc [hidden]{display:none!important}
+.gcOptions button{font-size:13px;font-weight:600;color:#b8cdd0;line-height:1.35;background:#0d1920;border:1px solid #30434b;padding:6px 12px;border-radius:6px;cursor:pointer;touch-action:manipulation}
+.gcOptions button:is(:hover,:focus-visible){border-color:var(--mint)}
+.gcOptions button[aria-pressed=true]{color:#042522;background:var(--mint);border-color:var(--mint);font-weight:600}
+.gcStrings button[aria-pressed=true]{background:#123934;color:var(--mint)}
+.gcCapo{color:var(--muted);margin-left:auto;font-size:12px;white-space:nowrap}
+.gcGuide{display:grid;grid-template-columns:minmax(190px,1fr) minmax(330px,2.1fr) minmax(190px,1fr);align-items:center;border-top:1px solid #284149;column-gap:16px;padding:4px 0}
+.gcShape{justify-content:space-between}
+.gcShape small,.gcAdvice small{font-size:12px;color:var(--muted)}
+.gcShape strong{display:block;color:var(--mint);font-size:clamp(18px,1.65vw,25px);margin-block:4px}
+.gcShape span{display:block;color:#cedfe3;font:14px monospace;letter-spacing:.12em}
+.gcShape.gcNext strong{color:#d6eef0}
+.gcBox{width:clamp(113px,11vw,144px);height:100px;display:grid;align-items:center;flex-shrink:0}
+.gcBox svg{width:100%;display:block;font:12px sans-serif;text-anchor:middle;fill:#b6d0d2}
+.gcBox .gcFinger{fill:#061919;font-size:11px;font-weight:700}
+.gcBox .gcOn{fill:var(--gold);font-weight:bold;filter:drop-shadow(0 0 3px #ffcc7370)}
+.gcAdvice{display:grid;gap:6px;text-align:center;align-content:center;border-inline:1px solid #315058;min-height:78px;padding:0 12px}
+.gcAdvice b{font-size:clamp(14px,1.25vw,18px);color:var(--mint)}
+.gcAdvice span{font-size:14px;color:#f6e5c3}
+.lvNeck b.lvGhost:not(:empty){background:#6ce9d526;border-color:#7be6d79e;color:#aaefe1cf}
+.lvNeck b.lvHold:not(:empty){outline:1px solid var(--mint);outline-offset:2px}
+.lvNeck b.lvOutside:not(:empty){border-radius:20%;position:relative}
+.lvNeck b.lvOutside::after{content:"";position:absolute;inset:0;transform:rotate(45deg);border:1px solid var(--gold);border-radius:3px}
+.lv .lvSlot.lvStrum span:nth-child(2){color:var(--gold);font-weight:700}
+.lv .lvSlot.lvStrum span:nth-child(2)::after{content:"↓";position:absolute;left:64%}
+.lvGuitar .lvNeck span:has(.lvPlayed){background:linear-gradient(transparent 46%,#eec271b8 49%,#eec271b8 51%,transparent 54%)}
+@media(max-width:960px){
+ .gc{padding:0 6px}
+ .gcGuide{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+ .gcAdvice{grid-column:1/-1;grid-row:2;min-height:70px;border-inline:0;border-top:1px solid #284149;padding:6px 0;gap:3px}
+ .gcShape{justify-content:center;gap:12px}
+ .gcShape.gcNext{border-left:1px solid #284149}
+ .gcOptions{gap:6px 12px}
+}
+@media(max-width:600px){
+ .gcOptions{justify-content:center;gap:6px}
+ .gcOptions button{padding:7px 9px;font-size:12px}
+ .gcCapo{font-size:11px;margin:0}
+ .gcShape{gap:1px;justify-content:space-evenly;min-width:0}
+ .gcShape strong{font-size:clamp(12px,3.45vw,15px);overflow-wrap:anywhere}
+ .gcShape small,.gcAdvice small{font-size:10px}
+ .gcShape span{font-size:11px;letter-spacing:0}
+ .gcBox{width:61%;height:82px}
+ .gcAdvice{min-height:62px;padding:3px 0}
+ .gcAdvice b,.gcAdvice span{font-size:12px}
+ .lvGuitar .lvTop{gap:6px}
+ .lvGuitar .lvTop strong{font-size:13px}
+ .lvGuitar .lvLegend{gap:15px;line-height:1.6;padding:4px 0}
+ .lvGuitar .lvNeck b:not(:empty){width:clamp(15px,5vw,20px)}
+ .lvNeck b.lvHold:not(:empty){outline-offset:1px}
+ .lvGuitar .lvSlot span:first-child{padding-left:2px}
+}
+
+.lvTop strong[data-concert]::before{content:attr(data-concert);color:var(--muted);font-size:12px;font-weight:400;margin-right:6px}
+@media(max-width:600px){
+ .lvTop strong[data-concert]::before{font-size:10px;margin-right:3px}
+ .gcShape>div:first-child{min-width:40%}
+ .gcShape small{display:block}
+ .gcBox{width:58%}
+ .gcGuide{gap:0 4px}
+}
+@media(max-width:375px){
+ .lvGuitar .lvTop{gap:4px;font-size:10px}
+ .lvGuitar .lvTop strong{font-size:12px}
+ .lvGuitar .lvTop em{white-space:normal;text-align:right}
+}

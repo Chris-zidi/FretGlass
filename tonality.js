@@ -79,7 +79,7 @@ function switchKey(next){
 function pianoRecording(){
  const take=takeById(recordingSong)?.take
  if(take)return musicAudio('.local-work/'+recordingSong+'/'+(inC?'piano-c.mp3':take.original||'piano.mp3'))
- if(recordingSong==='luft')return musicAudio('.local-work/luft/'+(inC?'piano-c':ui.luftListen.value)+'.mp3')
+ if(recordingSong==='luft')return musicAudio('.local-work/luft/'+(inC?'piano-c':luftDemo()?'guitar':ui.luftListen.value)+'.mp3')
  if(recordingSong==='date'&&ui.mix.selectedIndex===2)return musicAudio('.local-work/date/isolated.mp3')
  if(recordingSong.startsWith('chopin')||['moonlight','bach','genshin','date'].includes(recordingSong)){
   const part=recordingSong==='moonlight'&&ui.moonLayer.value!=='all'?ui.moonLayer.value:'piano'

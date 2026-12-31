@@ -1,0 +1,8 @@
+{
+  "score": "luft.json",
+  "guitar": "luft-guitar.json",
+  "grips": "luft_grips.json",
+  "capo": 1,
+  "beats": [0, 3],
+  "simplified": {"Ab/Db": "G", "Dbmaj9": "Cadd9"}
+}

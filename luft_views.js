@@ -1,10 +1,19 @@
 // Shared song clock. Only the playhead moves every frame.
 import luftGuitar from './luft-guitar.json'
-let luftPane
-const luftStrokes=[]
-for(const n of luftGuitar.notes){
- if(luftStrokes.at(-1)?.t!==n.t)luftStrokes.push({t:n.t,e:n.e,notes:[]})
- luftStrokes.at(-1).notes.push(n)
+import luftPractice from './luft_practice.cjs'
+import {mountCoach,coachMode,updateCoach} from './grip_view.js'
+let luftPane,luftExercise='full',luftPart='actual'
+const luftTrack=()=>luftExercise==='partial'?luftPart:luftExercise
+const luftAttacks=()=>luftPractice.tracks[luftTrack()]
+const luftStrokes=luftPractice.tracks.original
+function setLuftExercise(mode,part){
+ luftExercise=['full','partial','original'].includes(mode)?mode:'full'
+ if(['3','2','actual'].includes(part))luftPart=part
+ if(luftAlt()&&luftMode==='guitar'){
+  syncLuftSource(null)
+  if(luftDemo()&&playing)jump(t)
+  else drawLuftView('guitar',t)
+ }
 }
 for(const [i,g] of luftStrokes.entries()){
  const frets=g.notes.map(n=>n.f).filter(Boolean)
@@ -48,11 +57,11 @@ function mountLuft(guitar){
   const hit=event.target.closest('button[data-at]')
   if(hit)jump(Number(event.target.closest('[data-at]').dataset.at))
  })
- return {guitar,root,cells,roll:$('.lvRoll'),zone:$('.lvZone'),top:$('.lvTop').children}
+ return {guitar,root,cells,coach:guitar?mountCoach(root,setLuftExercise):null,roll:$('.lvRoll'),zone:$('.lvZone'),top:$('.lvTop').children}
 }
 function luftPage(view,first,count){
  const {guitar,roll}=view,bars=luftLive.bars,labels=guitar?['1弦','2弦','3弦','4弦','5弦','6弦']:['底鼓','军鼓','通鼓','踩镲 / 沙锤','吊镲']
- const rows=guitar?luftGuitar.notes:luftLive.drums
+ const rows=guitar?view.rows:luftLive.drums
  const pieces=bars.slice(first,first+count),size=pieces.length*12
  view.dots=[]
  const strip=document.createElement('div')
@@ -65,8 +74,8 @@ function luftPage(view,first,count){
  }
  for(const [j,bar] of pieces.entries()){
   const end=bars[first+j+1]?.at??luftLive.duration,width=(end-bar.at)/12
-  const list=rows.filter(n=>n.t>=bar.at-.004&&n.t<end-.004)
-  const changes=bar.chordTimes.map(t=>Math.round(12*(t-bar.at)/(180/93)))
+  const list=rows.filter(n=>n.t>=bar.at-.0011&&n.t<end-.0011)
+  const changes=bar.chordTimes.map(t=>Math.round((t-bar.at)/width))
   for(let k=0;k<12;k++){
    // Snap to the eighth-note grid for notation only. Keep the recording time on every attack.
    const hits=list.filter(n=>Math.max(0,Math.min(11,Math.round((n.t-bar.at)/width)))===k)
@@ -76,7 +85,9 @@ function luftPage(view,first,count){
    btn.setAttribute('aria-label','第'+bar.bar+'小节 第'+(1+k/2)+'拍')
    const mark=document.createElement('span')
    const change=changes.indexOf(k)
-   mark.textContent=(k===0?bar.bar+'　':'')+(bar.chords[change]||'').replaceAll('b','♭')
+   const label=change>=0&&guitar&&view.track!=='original'?luftPractice.at(bar.chordTimes[change]).name:bar.chords[change]
+   mark.textContent=(k===0?bar.bar+'　':'')+(label||'').replaceAll('b','♭').replaceAll('#','♯')
+   if(guitar&&view.track==='full'&&hits.length)btn.classList.add('lvStrum')
    if(bar.bar===51||bar.bar===52)btn.classList.toggle('lvHalf',k===4||k===8)
    const beat=document.createElement('span');beat.textContent=k%2?'·':1+k/2
    btn.append(mark,beat)
@@ -104,7 +115,13 @@ function drawLuftView(mode,seconds){
  const guitar=mode==='guitar',stage=ui.luftStage,bars=luftLive.bars
  if(!bars.length)return
  if(luftPane?.guitar!==guitar||luftPane.root.parentNode!==stage)luftPane=mountLuft(guitar)
- const v=luftPane,i=Math.max(0,bars.findLastIndex(b=>b.at<=seconds+.0005)),b=bars[i]
+ const v=luftPane,i=Math.max(0,bars.findLastIndex(b=>b.at<=seconds+.0011)),b=bars[i]
+ const track=luftTrack(),guided=guitar&&track!=='original'
+ if(guitar&&v.track!==track){
+  v.track=track;v.first=-1
+  v.rows=luftAttacks().flatMap(g=>g.notes)
+  coachMode(v,luftPractice,luftExercise,luftPart)
+ }
  const count=stage.clientWidth<720?1:2,first=i-i%count
  if(first!==v.first||count!==v.count){luftPage(v,first,count);v.first=first;v.count=count}
  const width=(bars[i+1]?.at??luftLive.duration)-b.at
@@ -113,9 +130,9 @@ function drawLuftView(mode,seconds){
   if(d.on!==on){d.dot.classList.toggle('lvHit',on);d.on=on}
  }
  const step=Math.max(0,Math.min(11.999,12*(seconds-b.at)/width))
- const chord=b.chords[Math.max(0,b.chordTimes.findLastIndex(t=>t<=seconds))],tonic=b.bar>=37&&b.bar<=45?10:8
- const index=guitar?luftStrokes.findLastIndex(g=>g.t<=seconds+.0005):-1
- const group=luftStrokes[index],active=group?.e>seconds,preview=luftStrokes[index+1]
+ const shape=luftPractice.at(seconds),chord=shape.chord,tonic=b.bar>=37&&b.bar<=45?10:8
+ const groups=luftAttacks(),index=guitar?groups.findLastIndex(g=>g.t<=seconds+.0005):-1
+ const group=groups[index],active=group?.e>seconds,preview=groups[index+1]
  const slot=(i-first)*12+Math.min(11,Math.round(step)),target=v.slots[slot]
  if(v.active!==target){v.active?.classList.remove('lvNow');target.classList.add('lvNow');v.active=target}
  v.line.style.left=100*((i-first)*12+.5+step*(i-first===v.size/12-1?11.5/12:1))/v.size+'%'
@@ -129,11 +146,34 @@ function drawLuftView(mode,seconds){
    step<6?'第 1 组 · 1 2 3':'第 2 组 · 4 5 6'
   return
  }
+ const digits=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
+ if(guided){
+  const sounding=active?group.notes.filter(n=>seconds<n.e):[]
+  updateCoach(v,luftPractice,shape,sounding,track)
+  const rest=b.at>=luftStrokes.at(-1).e
+  title.dataset.concert='原谱'
+  hint.textContent=rest?(track==='actual'?'吉他休止':'原吉他休止 · 可选伴奏'):
+   track==='full'?(b.chords.length===1?'第 1、4 拍下扫':'换和弦时下扫'):
+   track==='actual'?'原谱音高 · 建议换弦':'原谱节奏 · 建议配音'
+  const start=Math.max(0,Math.max(...shape.notes.map(n=>n.f))-3)
+  v.zone.hidden=rest&&track==='actual'
+  v.zone.style.left=(100*start/14)+'%'
+  for(const {dot,s,f,m} of v.cells){
+   const match=n=>n.s===s&&n.f===f
+   const played=sounding.find(match),home=shape.notes.find(match)
+   const on=home&&shape.hold.some(h=>h.finger===home.finger)
+   dot.className=played?'lvPlayed'+(played.outside?' lvOutside':''):home?'lvGhost':''
+   if(on)dot.classList.add('lvHold')
+   dot.textContent=dot.className?digits[(m+luftPractice.capo-tonic)%12]:''
+  }
+  return
+ }
+ delete title.dataset.concert
  const pos=(group||preview)?.pos??0,next=luftStrokes.slice(index+1).find(g=>g.pos!==pos)
  const finished=!active&&!preview
  hint.textContent=finished?'吉他休止':pos+'–'+(pos+3)+' 品'+(next?'　→　'+next.pos+'–'+(next.pos+3)+' 品':'')
  v.zone.hidden=finished;v.zone.style.left=(100*pos/14)+'%'
- const tones=finished?[]:luftTones(chord),digits=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7']
+ const tones=finished?[]:luftTones(chord)
  for(const {dot,s,f,m} of v.cells){
   const now=active&&group.notes.some(n=>n.s===s&&n.f===f&&seconds<n.e),soon=preview?.notes.some(n=>n.s===s&&n.f===f)
   dot.className=now?'lvPlayed':soon?'lvSoon':tones.includes(m%12)?'lvTone':''
