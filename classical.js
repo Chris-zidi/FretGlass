@@ -9,6 +9,7 @@ import chopinFull from './chopin-full-live.json'
 import bachLive from './bach.json'
 import genshinLive from './genshin.json'
 import dateLive from './date.json'
+import luftLive from './luft.json'
 const chopinVersions={full:chopinFull,opening:chopinOpening,variation:chopinVariation,score:chopinScore}
 for(const [i,clip] of practiceClips.entries()){
  chopinVersions[clip.id]=clip
@@ -31,6 +32,7 @@ const bachLessons=[
  [36,'回到主音','慢练最后的颤音，听低音落回 D。末和弦按视频收尾。']
 ]
 const recordingSources={
+ luft:['DNF · 旧版 P1','https://www.bilibili.com/video/BV1cA4y1o7TW/?p=1'],
  date:['RADWIMPS · デート','https://www.bilibili.com/video/BV1JW411D7rX/'],
  'chopin-full':['夜曲演奏','https://www.bilibili.com/video/BV1EQUUzkEVd/'],
  moonlight:['Paul Pitman · Musopen','https://musopen.org/music/278/ludwig-van-beethoven/sonata-no-14-in-c-sharp-minor-moonlight-op-27-no-2/'],
@@ -119,6 +121,14 @@ function classicSync(bar){
  const hint=data.steps?data.steps[step].hint:
   bar>classicLessons.at(-1)[0]&&recording&&!data.recording?'下一句的落点，听完余韵再松手。':classicLessons[section][2]
  ui.classicalHint.textContent=row.review||lessonPitches(hint)
+ if(isLuft()){
+  const group=bar===51||bar===52?2:3
+  pulseLights.forEach((el,i)=>{
+   el.classList.toggle('beat',i%group===0)
+   el.textContent=i%group?'':1+i/group
+  })
+  ui.classicPulse.setAttribute('aria-label',group===2?'三组，每组两个八分音符':'两组，每组三个八分音符')
+ }
  if(isDateSong()){
   pulseLights.forEach((el,i)=>el.hidden=i>=row.pulse.length)
  }
@@ -130,7 +140,8 @@ function classicSync(bar){
 function openClassical(data){
  leaveCourse();stop();red=false;inC=analysisMode=false
  const moon=data===moonlight||data===moonLive,bach=data===bachLive,genshin=data===genshinLive
- const date=data===dateLive,videoScore=bach||genshin||date
+ const date=data===dateLive,luft=data===luftLive,videoScore=bach||genshin||date||luft
+ if(luft){luftMode='piano';ui.luftListen.value='mix'}
  const source=!!data.recording||!!data.steps||data===chopinOpening||data===chopinVariation
  const clipIndex=practiceClips.indexOf(data)
  ui.clipNext.hidden=clipIndex<0||clipIndex===practiceClips.length-1
@@ -140,9 +151,9 @@ function openClassical(data){
  ui.trillLink.textContent=data.id==='trill'?'听第 7 小节合手':'第 7 小节慢练'
  ui.classicPulse.classList.toggle('counting',!!data.groups)
  ui.classicPulse.classList.toggle('variable',date)
- ui.classicPulse.setAttribute('aria-label',data.groups?'华彩报数进度':videoScore?'每拍两个八分音':'每组三个音')
+ ui.classicPulse.setAttribute('aria-label',data.groups?'华彩报数进度':videoScore&&!luft?'每拍两个八分音':'每组三个音')
  ui.solo.selectedIndex=0;mode.selectedIndex=1
- const groupSize=videoScore?2:3
+ const groupSize=videoScore&&!luft?2:3
  pulseLights.forEach((el,i)=>{
   el.hidden=videoScore&&i>=(bach?8:6)
   el.classList.toggle('beat',!data.groups&&i%groupSize===0)
@@ -157,11 +168,12 @@ function openClassical(data){
   setListening(null);recording=false;recordingSong='';keyModules=[];shiftUpTritone=false
   ui.tonic.value=moon?'1':'3';ui.mix.hidden=true;ui.mix.selectedIndex=1
  }
+ if(luft)keyModules=[[data.starts[36],10],[data.starts[45],8]]
  parts=[{notes:data.notes,classic:data,name:'钢琴双谱表',pedals:data.pedals}]
  track.replaceChildren(new Option('钢琴双谱表','0'))
  ui.song.textContent=videoScore?data.title:moon?'月光奏鸣曲 · 第一乐章':'降 E 大调夜曲 · Op. 9 No. 2'
  ui.status.textContent=data.recording?
-  (date?'原曲合奏 · 钢琴练习分谱 · 分手及指法为估计':genshin?'双手常速 · 指号按画面读取':bach?'全曲原声 · 反复已展开 · 指法为建议':'全曲原声 · 参考谱随录音变速 · 指法为建议')+
+  (luft?'DNF · 旧版 P1 · 合奏分谱初稿':date?'原曲合奏 · 钢琴练习分谱 · 分手及指法为估计':genshin?'双手常速 · 指号按画面读取':bach?'全曲原声 · 反复已展开 · 指法为建议':'全曲原声 · 参考谱随录音变速 · 指法为建议')+
   ' · '+data.bars.length+' 小节 · 和声与踏板为估算':
   moon?'贝多芬 · 升 C 小调 · 69 小节 · 钢琴采样 ♩=54 · 指法与和声为练习建议':
   data.steps?'老师慢练 '+(clipIndex+1)+' / '+practiceClips.length+' · 视频 '+Math.floor(data.offset/60)+':'+String(Math.floor(data.offset%60)).padStart(2,'0')+' · '+(data.twoHands?'双手原声 · 分手为估算':data.counted?'右手原声含老师报数 · 切到谱音可去掉人声':'右手原声 · 和弦参考全谱'):
@@ -179,7 +191,7 @@ function openClassical(data){
   ui.classicCredit.textContent=moon?'Mutopia 276 · CC BY-SA 2.5 ↗':'Mutopia 1590 · CC BY-SA 3.0 ↗'
   ui.classicCredit.title=(moon?data.credit:data.credit.engraving)+' · FretGlass 练习改编'
  }
- const lessons=bach?bachLessons:genshin||date?data.lessons:moon?moonLessons:nocturneLessons
+ const lessons=bach?bachLessons:genshin||date||luft?data.lessons:moon?moonLessons:nocturneLessons
  classicLessons=lessons.filter(([bar])=>!source||data.recording||bar>=data.first&&bar<data.first+4)
  if(data.steps)ui.classicalPart.replaceChildren(...data.steps.map((step,i)=>new Option((i+1)+' · '+step.title,i)))
  else ui.classicalPart.replaceChildren(...classicLessons.map(([n,title])=>new Option('第 '+n+' 小节 · '+title,n)))

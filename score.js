@@ -45,6 +45,7 @@ function setup(){
  if(!piano)leaveCourse()
  ui.forestTools.hidden=!(piano&&isForest());forestShown=''
  ui.classicalTools.hidden=!classic()
+ syncLuftMode()
  if(!classic()?.camera){showFrameStudy(false);ui.frameToggle.setAttribute('aria-pressed','false')}
  if(!piano||ui.solo.selectedIndex)setListening(null)
  ui.listenHands.hidden=!!ui.solo.selectedIndex||!piano||rightHandDemo()
@@ -188,7 +189,7 @@ function syncLyric(){
 }
 let current=''
 function update(force=false){
- if(piano&&!strOpen)syncPedal()
+ if(piano&&!strOpen&&!luftAlt())syncPedal()
  syncLyric()
  let i=frames.findLastIndex(f=>f.at<=t);i=Math.max(0,i)
  let f=frames[i],ns=f.ns.filter(n=>(n.up??n.e)>t&&n.t<=t),key=i+'-'+ns.map(n=>n.m).join()
@@ -199,7 +200,7 @@ function update(force=false){
  
  }
  if(current!==key||force){if(piano)pose(ns);lesson({...f,ns});current=key}
- if(piano){pianoScore();if(isForest())forestSync(f.bar);if(classic())classicSync(f.bar);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(soloOffset?Math.floor((soloOffset+t)/60)+':'+String(Math.floor((soloOffset+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
+ if(piano){pianoScore();if(isForest())forestSync(f.bar);if(classic())classicSync(f.bar);if(luftAlt())drawLuftView(luftMode,t);if(teaching)syncCourse();if(ensemble)ensembleHint();if(learn.on)learnSync()}else study();seek.value=t;ui.time.textContent=(soloOffset?Math.floor((soloOffset+t)/60)+':'+String(Math.floor((soloOffset+t)%60)).padStart(2,'0')+'　':'')+t.toFixed(1)+' / '+end.toFixed(1)+' s'
 }
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute()
  t=Math.max(hotel?hotelPickup:classic()?.steps||classic()?.recording?0:frames[0].at,at)
@@ -266,8 +267,8 @@ document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;applyRate();
 document.getElementById('normalRate').onclick=()=>{ui.speed.value=1;changeRate(0)}
 ui.slower.onclick=()=>changeRate(-1)
 ui.faster.onclick=()=>changeRate(1)
-ui.prev.onclick=()=>{if(strOpen)jump(strNotes().findLast(n=>n.t<t-.002)?.t??strNotes()[0].t);else if(learn.on)learnNav(-1);else jump(frames[Math.max(0,index-1)].at)}
-ui.next.onclick=()=>{if(strOpen)ui.nextPart.click();else if(learn.on)learnNav(1);else jump(frames[Math.min(index+1,frames.length-1)].at)}
+ui.prev.onclick=()=>{if(luftAlt())stepLuft(-1);else if(strOpen)jump(strNotes().findLast(n=>n.t<t-.002)?.t??strNotes()[0].t);else if(learn.on)learnNav(-1);else jump(frames[Math.max(0,index-1)].at)}
+ui.next.onclick=()=>{if(luftAlt())stepLuft(1);else if(strOpen)ui.nextPart.click();else if(learn.on)learnNav(1);else jump(frames[Math.min(index+1,frames.length-1)].at)}
 function resetLoop(){selectedBars=null;A=B=0;ui.a.textContent='A';ui.b.textContent='B';markRange()}
 ui.clear.onclick=()=>{resetLoop();if(playing&&!original())jump(t)}
 ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed(2)}
@@ -276,7 +277,7 @@ function tick(now){
  requestAnimationFrame(tick)
  if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
  syncFilm()
- if(piano){if(strOpen)strTick();else{presentHands();r.render(world,cam)}}
+ if(piano&&!luftAlt()){if(strOpen)strTick();else{presentHands();r.render(world,cam)}}
  readLevel()
 }
 function load(bytes,name){
@@ -378,10 +379,10 @@ else if(entrySong==='hotel'){
  const bar=Number(params.get('bar'))
  if(Number.isInteger(bar)&&bar>=1&&bar<=hotelStarts.length)jump(hotelStarts[bar-1])
 }
-else if(['moonlight','chopin','bach','genshin','date'].includes(entrySong)){
+else if(['moonlight','chopin','bach','genshin','date','luft'].includes(entrySong)){
  const q=new URLSearchParams(location.search)
  const edition=q.get('edition')
- const song={date:dateLive,bach:bachLive,genshin:genshinLive,moonlight:edition==='score'?moonlight:moonLive,
+ const song={luft:luftLive,date:dateLive,bach:bachLive,genshin:genshinLive,moonlight:edition==='score'?moonlight:moonLive,
   chopin:Object.hasOwn(chopinVersions,edition)?chopinVersions[edition]:chopinFull}
  openClassical(song[entrySong])
  const bar=barMap.get(Number(q.get('bar')))

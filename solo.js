@@ -70,6 +70,7 @@ function routeHands(){
  ui.layer.disabled=!!id
  ui.handSource.textContent=''
  if(!piano)return
+ if(isLuft())syncLuftSource(h)
  ui.mix.options[0].text=recordingLabel()
  if(id){
   backing.pause()
@@ -154,6 +155,7 @@ function syncAudio(){
    ui.handSource.textContent='分离录音加载失败，请切回双手'
    return
   }
+  if(isLuft()){stop();ui.status.textContent='分轨未加载，请检查本机音轨或切回旧版原曲合奏';return}
   source.pause();if(ensemble)ui.layer.value="score";ui.mix.selectedIndex=1
   ui.status.textContent='原声不可用，已切换到谱音对照'
   jump(t)

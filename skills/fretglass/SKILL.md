@@ -23,3 +23,9 @@ description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴双手�
 
 ## 钢琴练习难点
 每首钢琴曲先读 references/piano-practice.md。左右手首调简谱同时发声同列，高音在上，低音在下。固定音用字母。用户偏爱《Small Happiness》的对齐，质量优先用 dual 文件路径生成 practice.json，preflight 分手JSON路径输出难点摘要，golden 校验用户认可版本。网页自动预警，重点是双手分工转移、同手旋律与伴奏分层、交替和八度。输出候选并安排三小节练习，不以起音密度断言旋律。
+
+### 录音版五线谱与多乐器合奏复核
+
+- 先运行 `node handoff.cjs`。录音曲目的谱面指针与踏板按小节或分屏段内的真实秒数走，谱符避让只移动字形。回归用 `node cursorcheck.cjs`，单曲可追加 moonlight、chopin、bach、genshin、date 或 luft。保留实际变拍，不把每个起音排成等距。
+- 复用当前转谱结果时，先看项目 LUFT-HANDOFF.md。可直接执行 `..\hotel-california-chord-trainer\backend\.venv\Scripts\python.exe -B poet_review.py --check-only --chart`，只看缓存差异。优先回看同版键灯和音轨，不用模型配对数替代准确率。
+- 钢琴、节奏吉他、鼓组混合时，先用同一份录音和同一时间原点分轨，再用 `.\.local-work\audio\Scripts\python.exe -B ensemble_models.py 任务目录名` 分析含 mix、piano、guitar、drums 同名 WAV 的任务。新曲须自定拍点、和声、乐器及转调，禁止套用旧版海港的 93、6/8 和和弦表。旧版海港专用 `node luftcheck.cjs`。

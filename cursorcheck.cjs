@@ -8,7 +8,8 @@ const cases={
  chopin:['chopin-full-live',[23,7,13,29],.75],
  bach:['bach',[7,1,11,12],.5],
  genshin:['genshin',[49,6,18,37],.75],
- date:['date',[2,24,25,43,44],1]
+ date:['date',[2,24,25,43,44],1],
+ luft:['luft',[4,17,28,37,45,46,52],.75]
 }
 
 function checkLine(samples,label){

@@ -1,3 +1,13 @@
+## 2026-12-31 · 海港旧版与五首指针修复，14/14 回归通过
+
+- 目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，五首小节内指针 a181228。原服务入口 http://127.0.0.1:48631/?song=luft&bar=17。先执行 `node handoff.cjs` 检查运行包、330 项媒体和最近验收记录。再执行 `node cursorcheck.cjs` 和 `node luftcheck.cjs`。
+- 已验五首及海港共 28 小节的 924 个时间点与实播。旧曲的版本差异见 CHOPIN-HANDOFF.md。海港 P1 的 12 段、钢琴、固定指板、鼓组、音轨与重建命令见 LUFT-HANDOFF.md。第 51–52 节的三组和声和两处军鼓连击已显示。只推代码、谱面和说明。本机音频、模型与带音频的 player.js 均不能推送。
+- 进行中。额外检查窄屏下超密华彩的小节内翻页，避免最后几音独占一整屏并使指针加速。尚未在实体 iPad 上核对声音，海港分谱保留推测。
+
+## 2026-12-31 · 海港旧版 P1 入口已接通，分轨练习复测中
+
+- `D:\项目库\1. Tool\FretGlass` 分支 `wip/red-swan-movable-do`，五曲指针已存 a181228。`node handoff.cjs` 验证 48631 与磁盘一致、330 项资源可读取。访问 http://127.0.0.1:48631/?song=luft&bar=17，`node luftcheck.cjs` 首次通过，六轨能出声，播放中和暂停切换、390px 触控、回到月光正常。`luft_score.py` 生成 53 小节、415 钢琴音、491 鼓点。`luft_guitar.py` 生成 236 组 662 音。三份练习数据为估计，不能当原版总谱。正在检查鼓花、转调、换乐器和练习提示。下一步 `node build.cjs` 后 `node handoff.cjs --test`，不要上传 .local-work。
+
 ## 2026-12-30 · 五首游标复测通过，海港分谱制作中
 
 - `D:\项目库\1. Tool\FretGlass`，`wip/red-swan-movable-do`，基线 cfa0043。`node cursorcheck.cjs` 已分批实跑，通过月光、夜曲、巴赫、原神、约会 21 小节 693 个时点及连续播放。`piano.js` 让游标与踏板共享每小节的时间比例，拥挤时只移动音符。音频速度未改。月光和夜曲的分手音源已重建。下一步仅使用 P1 做海港原声与练习分谱，构建和重启后跑 `node handoff.cjs --test`。

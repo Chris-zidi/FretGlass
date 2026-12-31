@@ -1,0 +1,65 @@
+.lv{--mint:#71efda;--gold:#ffd17c;--muted:#aac1c6;--step:clamp(23px,3.35vh,32px);--lane:42px;color:#edf6f6;background:#0a1219;font:14px/1.3 'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums;padding:0 12px;overflow:hidden}
+.lvTop,.lvLegend{display:flex;align-items:center;gap:18px;color:var(--muted)}
+.lvTop{height:46px;border-bottom:1px solid #243a41;white-space:nowrap}
+.lvTop strong{font-size:20px;color:var(--gold)}
+.lvTop span{color:var(--mint)}
+.lvTop em{font-style:normal;margin-left:auto}
+.lvLegend{min-height:30px;font-size:12px;border-top:1px solid #243a41}
+.lvLegend:before{content:'';width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px #ffcc7380;margin-right:-11px;flex:none}
+.lvNeck{display:grid;grid-template-columns:repeat(14,1fr);grid-auto-rows:var(--step);position:relative;isolation:isolate;background:linear-gradient(180deg,#0a1219 var(--step),#143236 var(--step),#0b2025)}
+.lvZone{position:absolute;z-index:-1;top:var(--step);bottom:0;margin-left:calc(100% / 14);width:calc(400% / 14);box-sizing:border-box;background:#46e4c11a;border:1px solid #71efda;border-radius:7px;transition:left .14s ease-out}
+.lvNeck span,.lvNames span,.lvSlot span{display:grid;place-items:center;min-width:0;position:relative;box-sizing:border-box}
+.lvNeck span{font-size:12px;color:#b9cfd3}
+.lvNeck span:nth-of-type(n+15):not(:nth-of-type(14n+1)){background:linear-gradient(transparent 48%,#64878a 49%,#64878a 51%,transparent 52%);border-left:1px solid #3d5d62}
+.lvNeck span:nth-of-type(14n+17){border-left:2px solid #c6dcdb!important}
+.lvNeck b:not(:empty){font-size:12px;color:var(--mint);display:grid;place-items:center;background:#102529;line-height:1;width:calc(var(--step) - 3px);aspect-ratio:1;border-radius:50%;border:1px solid currentColor;box-sizing:border-box}
+.lvNeck b.lvSoon:not(:empty){border-style:dashed;color:var(--gold)}
+.lvNeck b.lvPlayed:not(:empty),#luftStage .lvSlot b.lvHit{color:#281d0e;background:var(--gold);border-color:#ffefbf;box-shadow:0 0 12px #ffcb7290}
+.lvRoll{display:grid;grid-template-columns:var(--lane) minmax(0,1fr);padding:6px 0 10px}
+.lvStrip{display:grid;position:relative;grid-template-columns:repeat(var(--slots),minmax(0,1fr))}
+.lvNames,.lv .lvSlot{display:grid;grid-template-rows:24px 22px;grid-auto-rows:var(--step);align-items:stretch;color:var(--muted)}
+.lv .lvSlot{font:inherit;min-width:0;cursor:pointer;position:relative;background:transparent;border:none;border-left:1px solid #25364155;border-radius:0;padding:0;touch-action:manipulation}
+.lv .lvSlot.lvStart,.lv .lvSlot.lvHalf{border-left:1px solid #3a5d61}
+.lv .lvSlot.lvStart{border-left-color:#74989e}
+.lv .lvSlot:is(:hover,:focus-visible){background:#73dbca1b}
+.lv .lvSlot.lvNow{background:#fcc46b18}
+.lv .lvSlot span:first-child{display:block;color:var(--mint);text-align:left;white-space:nowrap;position:relative;z-index:1;pointer-events:none;padding:2px 0 0 6px;font-weight:600}
+.lv .lvSlot span:nth-child(2){font-size:12px}
+.lv .lvSlot:is(.lvStart,.lvHalf) span:nth-child(2){color:var(--gold);font-weight:bold}
+.lvGuitar .lvSlot span:nth-child(n+3){background:linear-gradient(#476165,#476165) center/100% 1px no-repeat}
+.lvGuitar .lvSlot b{background:#0a1219;color:white;border-radius:4px;min-width:1.25em}
+.lvGuitar .lvSlot b.lvHit{background:var(--gold);color:#1f160b}
+.lvCursor{position:absolute;bottom:0;top:24px;width:1px;background:var(--gold);box-shadow:0 0 6px var(--gold);pointer-events:none;opacity:.6}
+.lvDrums{--step:clamp(42px,8vh,68px);--lane:88px}
+.lvDrums .lvSlot span:nth-child(n+3){background:#10242e;border:2px solid #0a1219;border-radius:6px}
+.lvDrums .lvSlot.lvNow span:nth-child(n+3){background:#483820}
+.lvDrums .lvSlot b{width:min(85%,var(--size));aspect-ratio:1;border-radius:50%;background:var(--mint)}
+.lvDrums .lvSlot b.lvHit{background:var(--gold)}
+.lv .lvSlot span.lvDouble{display:flex;align-items:center;justify-content:space-evenly}
+.lv .lvSlot span.lvDouble b{width:min(43%,var(--size))}
+.lvNames span{font-size:12px}
+@media(max-width:600px){
+ .lv{--lane:30px;--step:24px;font-size:12px;padding:0 5px}
+ .lvDrums{--lane:65px;--step:46px}
+ .lvTop{gap:9px;height:40px;font-size:11px}
+ .lvTop strong{font-size:15px}
+ .lvTop em{font-size:10px}
+ .lvLegend,.lvNames span,.lvNeck span,.lv .lvSlot span:first-child{font-size:10px}
+ .lvNeck b:not(:empty){width:20px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.lvZone{transition:none}}
+
+
+#luftTools:not([hidden]){background:#101b22;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid #244044;font-size:13px}
+#luftTools div{display:flex;gap:4px}
+#luftTools button[aria-pressed=true]{background:#163b39;color:#7ff4df;border-color:#388e83}
+#luftTools label{color:#b8cece;background:none;padding:0;margin-left:10px}
+#luftNote{color:#aac1c6;margin-left:auto}
+.luftSong :is(#mix,#solo,#mode,#track),.luftAlt :is(#stage,#musicTools,#pedalLane,#listenHands,#learnPanel,#scan){display:none!important}
+.luftAlt #paper{height:0!important;min-height:0!important;visibility:hidden;overflow:hidden;padding:0!important}
+@media(max-width:600px){
+ #luftTools:not([hidden]){gap:6px;padding:6px}
+ #luftTools label{margin-left:0}
+ #luftTools :is(select,button){font-size:13px;padding:5px 10px}
+ #luftNote{font-size:11px}
+}

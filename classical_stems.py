@@ -1,17 +1,25 @@
 """Render local practice tracks for the full performances, using their own timelines."""
 import argparse
+import json
 from pathlib import Path
-from split_hands import separate
+from split_hands import separate, shift_c
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / '.local-work'
-TRANSPOSE = {'moonlight':-1, 'chopin-full':-3, 'bach':-2, 'genshin':-2, 'date':0}
+TRANSPOSE = {'moonlight':-1, 'chopin-full':-3, 'bach':-2, 'genshin':-2, 'date':0, 'luft':4}
 
 
 def render(song, force=False):
     src = WORK / song / ('isolated.wav' if song=='date' else 'piano.wav')
-    path = ROOT / (song+'.json' if song in ('bach','genshin','date') else song+'-live.json')
+    path = ROOT / (song+'.json' if song in ('bach','genshin','date','luft') else song+'-live.json')
     dest = WORK / 'hands' / song
+    mods = None
+    if song=='luft':
+        starts=json.loads(path.read_bytes())['starts']
+        mods=[(0,4),(starts[36],2),(starts[45],4)]
+        shifted=src.with_name('piano-c.mp3')
+        if force or not shifted.exists() or shifted.stat().st_mtime<max(src.stat().st_mtime,path.stat().st_mtime):
+            shift_c(src,shifted,4,mods)
     for pitch in (False, True):
         for strict in (False, True):
             sides = ('low','high') if pitch else ('left','right')
@@ -20,7 +28,7 @@ def render(song, force=False):
             if not force and all(f.exists() and f.stat().st_mtime>max(src.stat().st_mtime,path.stat().st_mtime)
                                  for f in files):
                 continue
-            separate(src,path,dest,TRANSPOSE[song],pitch,strict)
+            separate(src,path,dest,TRANSPOSE[song],pitch,strict,mods)
 
 
 if __name__=='__main__':

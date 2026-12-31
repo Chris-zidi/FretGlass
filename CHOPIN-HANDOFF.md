@@ -1,5 +1,13 @@
 # 录音与钢琴练习交接
 
+## 2026-12-31 · 指针与对齐复核
+
+`node cursorcheck.cjs moonlight chopin bach genshin date` 从界面读指针坐标，检查同一小节中相同秒数走相同距离。等宽排版遇到变拍和自由速度会改变下一小节的走速。第 32 小节密集华彩按分屏阅读，不按相邻音距改变走速。改指针要同步检查踏板、换页、点击和小节循环。
+
+- `.\.local-work\audio\Scripts\python.exe -B classical_recording.py --review` 只读缓存。月光分析音轨与播放器原声有 763 采样点的偏移（约 17.3 ms），已校正，四处弱起音仍按谱保留。改动后重新导出三声部和左右手。
+- 夜曲仅完整演奏版第 13、21、24、29、32 节按本次演奏修订。第 32 节删去多出的一轮四音，224.35 秒暂定 B♭6，227.26 秒 C6。教学视频、慢练和全谱单独保留。改动后重新导出左右手。
+- 《约会》三个 E5 改二重附点时值。原神回看亮键，116.962 秒保留 C3，122.08 秒没有补 E3。分歧复核见 MODEL-TRACK.md。
+
 ## 2026-12-30 · 五首原声
 
 在 `D:\项目库\1. Tool\FretGlass` 运行。先执行 `node handoff.cjs`，再执行 `node livecheck.cjs date` 或 `node livecheck.cjs`。源链接和限制见 [资料表](skills/fretglass/references/sources.md)。服务只提供列在 server.cjs 的音频，不公开缓存和视频。
@@ -9,7 +17,7 @@
 |[约会](http://127.0.0.1:48631/?song=date)|date.json，245.077 s，77 个教学小节，631 键，14 段|完整混音开头 C5、D5 弱起，0.748 s 两手合入。第 24 小节多一拍，第 25 小节转三拍，第 43 小节等待。第 75、76 小节 F3 与 F2 的泛音有歧义，保留为可选八度。|
 |[原神主题曲](http://127.0.0.1:48631/?song=genshin)|genshin.json，130.80 s，52 小节，284 键|首段双手常速，按两升号用 1=D 记谱。第一遍在 7.7 s 开始截取。指法来自屏幕数字，熄灯和踏板分开。|
 |[巴赫](http://127.0.0.1:48631/?song=bach)|bach.json，306.99 s，37 小节，1229 键|D 大调。反复展开。第 17、29 小节滚奏以原声为准，尾音跟视频一起收。|
-|[夜曲](http://127.0.0.1:48631/?song=chopin)|chopin-full-live.json，248.491 s，34 小节，1298 键|选择「老师示范」回到原入口，或加 `&edition=opening`。变奏、九段慢练和 `&edition=score` 保留。|
+|[夜曲](http://127.0.0.1:48631/?song=chopin)|chopin-full-live.json，248.491 s，34 小节，1294 键|选择「老师示范」回到原入口，或加 `&edition=opening`。变奏、九段慢练和 `&edition=score` 保留。|
 |[月光](http://127.0.0.1:48631/?song=moonlight)|moonlight-live.json，约 331.57 s，69 小节，1144 键|默认原声，等速谱音可用 `&edition=score`。原声分三声部，旋律约 22.25 s 才进入。|
 
 ### 文件和复现

@@ -42,3 +42,9 @@
 - [完整夜曲演奏 BV1EQUUzkEVd](https://www.bilibili.com/video/BV1EQUUzkEVd/) 配 [Mutopia 1590 谱](https://rolls.orchestrion.app/s/chopin-nocturne-op9-2/)。与 BV1hF4m1A7Hi 的教学片段分开，不移用教师指法或速度。
 - [Paul Pitman 为 Musopen 录制的月光第一乐章](https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27%2C_op._27_no._2_-_i._adagio_sostenuto.ogg) 配 [Mutopia 276 谱](https://rolls.orchestrion.app/s/beethoven-moonlight-sonata-1/)。只裁开头 4.2 秒静音，声部音轨是从同一原声估计得到。
 - 操作命令与核对边界在项目 CHOPIN-HANDOFF.md 首节，验收用 `node livecheck.cjs` 或 `node livecheck.cjs date`。
+
+## DNF · 鲁夫特悬空海港（旧）
+
+- [BV1cA4y1o7TW 第 1 段](https://www.bilibili.com/video/BV1cA4y1o7TW/?p=1)，用户短链 [s8qAJEu](https://b23.tv/s8qAJEu)。cid 737577677，解码为 44.1 kHz、4,536,320 帧，约 102.864 秒。只用这份旧版，切勿混入新版 P2。没有手和键盘实拍，指法、弦品、踏板均为估计。
+- [Lufthafen 多轨 MIDI 资料](https://www.midishow.com/midi/dungeon-and-fighter-lufthafen-midi-download-265909)、[吉他参考](https://www.bilibili.com/video/BV1au411b779/)、[钢琴改编](https://www.mapred.cn/gqp/32016) 供查版本和编制。只核查公开索引信息，未导入外部音符。6/8 是结合低音、鼓点和录音强拍整理的练习划分，非原谱确认拍号。
+- [Sony PianoPoet](https://github.com/sony/pianopoet-open) 与 [模型](https://huggingface.co/loubb/pianopoet) 做独立对照。[YourMT3+ ONNX 转换](https://huggingface.co/ONLY4DarkKnight/YourMT3-plus-onnx) 提取乐器候选，[Beat This!](https://github.com/CPJKU/beat_this) 提供拍点，[ADTOF 转换](https://huggingface.co/thebluescreen/adtof-drums-onnx) 提供鼓件激活。模型与录音留在本机。重建命令和验证边界见项目 LUFT-HANDOFF.md，指针检查用 `node cursorcheck.cjs`。
