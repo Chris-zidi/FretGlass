@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse
 import hashlib
+import os
 import re
 import subprocess
 
@@ -13,7 +14,8 @@ AUDIO=WORK/'audio/Scripts/python.exe'
 def run(folder,*cmd):
     log=folder/'practice.log'
     with log.open('ab') as f:
-        r=subprocess.run(cmd,cwd=ROOT,stdout=f,stderr=subprocess.STDOUT)
+        r=subprocess.run(cmd,cwd=ROOT,stdout=f,stderr=subprocess.STDOUT,
+                         env={**os.environ,'PYTHONIOENCODING':'utf-8'})
     if r.returncode:
         print(log.read_text('utf8',errors='replace')[-800:])
         raise SystemExit(f'Failed at {Path(cmd[0]).name}. See {log}')
@@ -59,7 +61,10 @@ def review_clips(name):
     report=read(folder/'take-review.json')
     out=folder/'review-clips'
     out.mkdir(exist_ok=True)
-    queue=[(bar,t,m,'unconfirmed') for bar,t,m in report['missing']]
+    from take_review import spectrum_report
+    levels=spectrum_report(folder,report)
+    labels={(item['bar'],item['sec'],item['m']):item['decision'] for item in report['reviewedKeys']}
+    queue=[(bar,t,m,labels.get((bar,t,m),'unconfirmed')) for bar,t,m in report['missing']]
     poet=folder/'poet-review.json'
     if poet.exists() and poet.stat().st_mtime >= (folder/'piano.wav').stat().st_mtime:
         estimates=read(poet)['notes']
@@ -76,6 +81,7 @@ def review_clips(name):
             run(folder,'ffmpeg','-nostdin','-v','error','-y','-ss',str(start),'-t','2.8',
                 '-i',folder/'piano.wav','-af','atempo=0.65','-ar','24000','-ac','1',out/file)
     (out/'index.txt').write_text('\n'.join(index)+'\n',encoding='utf8')
+    print('Fundamental levels (including partials):',len(levels),out/'levels.json')
     print(f'0.65x clips: {min(len(queue),12)}/{len(queue)} (first 12 only).',out/'index.txt',flush=True)
 
 def process(args):
@@ -98,6 +104,9 @@ def process(args):
     for take in recipe['takes']:
         if not re.fullmatch('[a-z][a-z0-9-]{1,48}',take['id']):raise SystemExit('Invalid take ID')
     validate_inputs(recipe)
+    if args.frames:
+        from take_review import verify_hands
+        verify_hands(recipe)
     ref=read(ROOT/recipe['score'])
     if len(recipe['chords'])!=len(ref['bars']):raise SystemExit('One chord entry per bar required')
     print(f'[2/{total}] Separate clocks, piano audio and model evidence',flush=True)
@@ -149,6 +158,7 @@ if __name__=='__main__':
     parser.add_argument('--score',type=Path)
     parser.add_argument('--title')
     parser.add_argument('--key',help='Movable do, e.g. D or Bb')
+    parser.add_argument('--frames',action='store_true',help='Review hand disagreements from a calibrated reference video.')
     parser.add_argument('--clips',action='store_true',help='Make up to 12 local 0.65x WAVs for doubtful notes.')
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--publish',action='store_true',help='Build the local player. Does not upload or push.')

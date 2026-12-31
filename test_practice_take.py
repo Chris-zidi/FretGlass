@@ -31,6 +31,34 @@ class PracticeTakeTest(unittest.TestCase):
                 track.append(mido.Message('note_off', note=base+step, time=480))
         data.save(self.midi)
 
+    def test_review_keeps_clock_and_guards_other_takes(self):
+        notes = [dict(bar=1,beat=0,q=0,m=m) for m in [50,55,64]]
+        report = [dict(t=0,sec=1.4)]
+        gaps = [[1,1.4,m] for m in [50,55,64]]
+        decisions = [dict(bar=1,beat=0,sec=1.4,m=m,decision=c,reason='test')
+                     for m,c in zip([50,55,64],['omit','keep','open'])]
+        played,pending = take_align.apply_review(notes,report,gaps,decisions)
+        self.assertEqual([n['m'] for n in played],[55,64])
+        self.assertEqual(pending,[[1,1.4,64]])
+        self.assertEqual(len(notes),3)
+        with self.assertRaisesRegex(ValueError,'no longer matches'):
+            take_align.apply_review(notes,report,gaps,[dict(decisions[0],sec=2.0)])
+        with self.assertRaisesRegex(ValueError,'Whole attack'):
+            take_align.apply_review(notes,report,gaps,[dict(d,decision='omit') for d in decisions])
+
+    def test_group_hands_by_score_location(self):
+        from take_review import hand_differences
+        score = normalize(self.midi)
+        keys = [dict(n) for n in reversed(score['notes'])]
+        for n in keys:
+            if n['bar']==2 and n['beat']==1:
+                n['h']=1-n['h']
+        groups = hand_differences(score,keys)
+        self.assertEqual(len(groups),1)
+        self.assertEqual([n['m'] for n in groups[0]],[47,71])
+        with self.assertRaisesRegex(ValueError,'pitches'):
+            hand_differences(score,keys[:-1])
+
     def test_two_tracks(self):
         score = normalize(self.midi)
         self.assertEqual((score['tonic'],score['meter'],len(score['bars'])), (2,'3/4',2))
@@ -46,7 +74,7 @@ class PracticeTakeTest(unittest.TestCase):
 
     def test_retry_does_not_reserve_name(self):
         args = SimpleNamespace(job='fresh-lesson', score=self.midi, audio=None, key=None,
-                               title=None, check=False, publish=False)
+                               title=None, check=False, publish=False, frames=False)
         with patch.object(job,'WORK',self.folder), patch.object(job,'ROOT',self.folder):
             with self.assertRaisesRegex(SystemExit,'both'):
                 job.process(args)

@@ -48,6 +48,35 @@ def match_nearby(take,pitch,sec):
     return min((e for e in take if e['midi']==pitch and abs(e['start']-sec)<=.08),
                default=None,key=lambda e:abs(e['start']-sec))
 
+def apply_review(notes, report, doubts, decisions):
+    """Keep the reference clock and raw model misses, adjust only this performance."""
+    raw = {tuple(x) for x in doubts}
+    by_key = {(n['bar'], n['beat'], n['m']): n for n in notes}
+    clock = {g['t']: g['sec'] for g in report}
+    resolved, skipped, seen = set(), set(), set()
+    for item in decisions:
+        pos = item['bar'], item['beat'], item['m']
+        choice = item['decision']
+        if pos in seen or pos not in by_key or not item.get('reason'):
+            raise ValueError(('Inconsistent review key', pos))
+        seen.add(pos)
+        q = by_key[pos]['q']
+        when = clock[q]
+        target = (item['bar'], when, item['m'])
+        if target not in raw or abs(when-item['sec']) > .03:
+            raise ValueError(('Review no longer matches this take. Recheck the audio.', pos))
+        if choice not in ('keep', 'omit', 'open'):
+            raise ValueError(('Invalid review decision', choice))
+        if choice != 'open':
+            resolved.add(target)
+        if choice == 'omit':
+            skipped.add(pos)
+    played = [n for n in notes if (n['bar'], n['beat'], n['m']) not in skipped]
+    if {n['q'] for n in played} != set(clock):
+        raise ValueError('Whole attack removed. Recheck measure alignment first.')
+    return played, [d for d in doubts if tuple(d) not in resolved]
+
+
 def build(recipe,take):
     name=take['id']
     if not re.fullmatch('[a-z][a-z0-9-]+',name):
@@ -100,11 +129,15 @@ def build(recipe,take):
     audit=dict(source=name,seconds=duration,groupCount=len(report),attacks=len(notes),missing=doubts,
                medianMs=round(float(np.median(residuals))*1000,2) if residuals else None,
                groupsWithoutAMT=sorted(set(unseen)),extraCandidates=extras,groups=report)
+    decisions=take.get('reviewedKeys',[])
+    played,pending=apply_review(notes,report,doubts,decisions)
+    audit.update(reviewedKeys=decisions,pending=pending,playedKeys=len(played))
     write(folder/'take-review.json',audit)
-    print(name,len(notes),'keys',len(report),'groups',len(doubts),'to review',doubts[:6],
+    print(name,len(played),'keys',len(report),'groups',len(pending),'pending',pending[:6],
           'extra AMT candidates',len(extras),'see',folder/'take-review.json',flush=True)
     if len(unseen)>.1*len(report) or len(doubts)>.18*len(notes):
         raise ValueError('Too many unpaired positions. Check key, version, tempo and repeats first.')
+    notes=played
     if set(n['h'] for n in notes)!={0,1}:
         raise ValueError('Both hands must be assigned for split practice.')
     rendered=[]
@@ -148,7 +181,9 @@ def build(recipe,take):
            for e in pedals if e['dur']>.12 and 0<=e['start']<duration]
     info={k:v for k,v in take.items() if k in ('performer','original','url','attribution')}
     info.update(group=recipe['group'],label=recipe['label'],studyUrl=recipe.get('studyUrl'),
-                hasHands=bool(recipe.get('hands')),review=len(doubts))
+                hasHands=bool(recipe.get('hands')),review=len(pending))
+    if len(notes)!=audit['attacks']:
+        info['omitted']=audit['attacks']-len(notes)
     return dict(title=recipe['title'],recording=name,take=info,first=1,fifths=score['fifths'],
                 tonic=score['tonic'],credit=score.get('credit'),notes=rendered,starts=[b['at'] for b in bars],
                 bars=bars,duration=duration,pedals=pedal,lessons=recipe['lessons'])

@@ -18,7 +18,23 @@ const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
    await p.selectOption('#takeEdition',id)
    const chart=takes[id]
    assert.equal(chart.bars.length,78)
-   assert.equal(chart.notes.length,455)
+   const clear=id==='satie-clear'
+   assert.equal(chart.notes.length,clear?451:455)
+   assert.equal(chart.take.review,clear?0:1)
+   const handRows=require('./recipes/satie-hands.json')
+   let verified=0
+   for(const {bar,beat,midi,hand} of handRows){
+    const time=chart.bars[bar-1].pulse[2*beat]
+    for(const m of midi){
+     assert(chart.notes.some(n=>n.t===time&&n.m===m&&n.h===hand),id+' hand at '+bar+'/'+m)
+     verified++
+    }
+   }
+   assert.equal(verified,49)
+   for(const [bar,beat,m] of [[24,1,50],[34,1,62],[39,0,45],[63,1,50],[64,1,52],[68,1,50],[76,2,52],[77,0,55],[78,0,50]]){
+    const present=chart.notes.some(n=>n.t===chart.bars[bar-1].pulse[2*beat]&&n.m===m)
+    assert.equal(present,!clear||![24,34,63,64].includes(bar),id+' bar '+bar+' key '+m)
+   }
    assert.equal(chart.bars[38].chords[0],'D')
    assert.equal(chart.bars.at(-1).chords[0],'Dm')
    const checked=await p.evaluate(ns=>{
@@ -61,6 +77,6 @@ const site=process.env.FRET_URL||'http://127.0.0.1:48631/'
   await p.click('#bachSong')
   assert(!await p.isVisible('#takeEdition')&&!await p.isVisible('#takeCredit'))
   assert.deepEqual(errors,[])
-  console.log('Satie · 2 x 188 groups · 39/78 endings · cross-take loop, playback, C and hand routing OK')
+  console.log('Satie · 2 x 188 groups · 49 hand differences · 9 review positions · 39/78 endings · cross-take loop, playback, C and hand routing OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -27,7 +27,7 @@ function showTake(item){
   ui.takeCredit.hidden=false
   ui.takeCredit.textContent=info.attribution
  }
- ui.status.textContent=info.performer+' · '+item.bars.length+' 小节 · '+(info.hasHands?'视频手型参考，指法为建议':'指法为建议')+' · 和声与踏板估算'+(info.review?' · '+info.review+' 音待核':'')
+ ui.status.textContent=info.performer+' · '+item.bars.length+' 小节 · '+(info.hasHands?'视频手型参考，指法为建议':'指法为建议')+' · 和声与踏板估算'+(info.review?' · '+info.review+' 音待核':'')+(info.omitted?' · 按录音省去 '+info.omitted+' 个弱音':'')
 }
 function mapTakeTime(a,b,sec){
  if(sec<=0)return 0

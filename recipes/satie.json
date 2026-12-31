@@ -5,6 +5,13 @@
   "hands": ".local-work/satie-ref/fingers.json",
   "studyUrl": "https://www.bilibili.com/video/BV1tG41117Fp/",
   "group": "satie",
+  "handVideo": {
+    "path": ".local-work/satie-ref/score.mp4",
+    "fps": 30,
+    "crop": "552:266:294:104",
+    "sha256": "cc211e8f6a383e5ae806f47eafccc2e21d4c2ec8eca6b702a0b6d0b6a0757893",
+    "reviewed": "recipes/satie-hands.json"
+  },
   "takes": [
     {
       "id": "satie",
@@ -30,7 +37,17 @@
           3
         ]
       ],
-      "sha256": "9939fb618984565aa0c69a39f637be1202b31963c16ea8f8862d05445637b6a5"
+      "sha256": "9939fb618984565aa0c69a39f637be1202b31963c16ea8f8862d05445637b6a5",
+      "reviewedKeys": [
+        {
+          "bar": 68,
+          "beat": 1,
+          "m": 50,
+          "sec": 157.214,
+          "decision": "open",
+          "reason": "D2 的二次泛音仍在，未能证实第二拍另击 D3。练习保留参考谱。"
+        }
+      ]
     },
     {
       "id": "satie-clear",
@@ -38,7 +55,73 @@
       "url": "https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1_(ISRC_USUAN1100787).mp3",
       "source": ".local-work/satie-alt/mac.mp3",
       "sha256": "8cba6bb3da51066ad39520ec218a327bb6222d8fb32bc52f28a1e90b67756f70",
-      "attribution": "Gymnopedie No. 1 · Kevin MacLeod (incompetech.com) · CC BY 3.0 · 原曲、移调及分手练习"
+      "attribution": "Gymnopedie No. 1 · Kevin MacLeod (incompetech.com) · CC BY 3.0 · 原曲、移调及分手练习",
+      "reviewedKeys": [
+        {
+          "bar": 24,
+          "beat": 1,
+          "m": 50,
+          "sec": 54.563,
+          "decision": "omit",
+          "reason": "D2 余音仍在，146 Hz 随之衰减。和第 63 小节相同，未听出 D3 另起。"
+        },
+        {
+          "bar": 34,
+          "beat": 1,
+          "m": 62,
+          "sec": 77.944,
+          "decision": "omit",
+          "reason": "294 Hz 很弱，邻近 308 Hz 已在第一拍出现，不能据此补 D4 或升 D4。"
+        },
+        {
+          "bar": 39,
+          "beat": 0,
+          "m": 45,
+          "sec": 88.862,
+          "decision": "keep",
+          "reason": "110 Hz 有独立起音且持续，保留 A2。"
+        },
+        {
+          "bar": 63,
+          "beat": 1,
+          "m": 50,
+          "sec": 145.744,
+          "decision": "omit",
+          "reason": "146 Hz 的衰减与单弹 D2 的对照相近，没有清楚的 D3 重击。"
+        },
+        {
+          "bar": 64,
+          "beat": 1,
+          "m": 52,
+          "sec": 148.061,
+          "decision": "omit",
+          "reason": "165 Hz 没有新起音，和相似伴奏第 25、30、69 小节不同。"
+        },
+        {
+          "bar": 76,
+          "beat": 2,
+          "m": 52,
+          "sec": 176.907,
+          "decision": "keep",
+          "reason": "165 Hz 再次增强，82 Hz 继续衰减，保留 E3。"
+        },
+        {
+          "bar": 77,
+          "beat": 0,
+          "m": 55,
+          "sec": 177.705,
+          "decision": "keep",
+          "reason": "196 Hz 明显跃升，保留 G3。"
+        },
+        {
+          "bar": 78,
+          "beat": 0,
+          "m": 50,
+          "sec": 180.059,
+          "decision": "keep",
+          "reason": "与同录音的 D2 比较，扣除倍频后仍有持续分量，倾向保留 D3。"
+        }
+      ]
     }
   ],
   "chords": [
