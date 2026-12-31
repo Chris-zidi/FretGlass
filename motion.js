@@ -2,13 +2,15 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const spread=[-1.88,-.8,.05,.86,1.69]
 const smooth=u=>{u=T.MathUtils.clamp(u,0,1);return u*u*(3-2*u)}
 let plans=[],travel=[],keyEvents=[],keyRanges=[]
+// White-key centres run from -26 (A0) to 25 (C8), half a key left of the origin.
+const pianoCenter=-.5,whiteKeyCount=52
 function keyboard(){
  const white=new RoundedBoxGeometry(.973,8,.76,2,.055)
  const black=new RoundedBoxGeometry(.59,4.85,.64,2,.075)
- box(base,0x171419,0,-.45,-.72,54,10.5,.65)
- box(base,0x28191e,0,4.7,.15,54,1,.95)
- box(base,0xa42e2e,0,4.09,.4,53,.14,.14)
- let x=-26
+ box(base,0x171419,pianoCenter,-.45,-.72,54,10.5,.65)
+ box(base,0x28191e,pianoCenter,4.7,.15,54,1,.95)
+ box(base,0xa42e2e,pianoCenter,4.09,.4,53,.14,.14)
+ let x=pianoCenter-(whiteKeyCount-1)/2
  for(let n=21;n<=108;n++){
   const dark=[1,3,6,8,10].includes(n%12),z=dark?.59:0
   const m=keys[n]=mesh(base,dark?black:white,dark?0x12151d:0xf6f2e9,dark?x-.5:x,dark?1.58:0,z)

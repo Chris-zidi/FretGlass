@@ -64,12 +64,17 @@ function build(){
 function camera(){
  if(!piano)return
  cam.up.set(0,1,0)
- cam.fov=6;cam.updateProjectionMatrix()
+ cam.fov=6
  const range=keyRanges[view]??keyRanges[0]
- const center=range?.center??0
- const z=Math.max(17,Math.max(view?9:24,range?.width??0)*1.72/cam.aspect)
- // Longer focal length keeps black-key sidewalls out of the gaps.
- const distance=z*Math.tan(17*Math.PI/180)/Math.tan(cam.fov*Math.PI/360)
+ // The two-hand overview is of the instrument, independent of the song's register.
+ // For a hand close-up, centre its notes without panning beyond either end of the keys.
+ const full=view===0||!range
+ const span=Math.max(10.4*cam.aspect,full?whiteKeyCount+2:Math.max(9,range.width)*1.05)
+ const pan=Math.max(0,(whiteKeyCount-span)/2)
+ const center=full?pianoCenter:T.MathUtils.clamp(range.center,pianoCenter-pan,pianoCenter+pan)
+ // The long lens needs extra depth to fit all 88 keys on a narrow screen.
+ const distance=span/(2*cam.aspect*Math.tan(cam.fov*Math.PI/360))
+ cam.far=Math.max(400,distance+20);cam.updateProjectionMatrix()
  orbit.target.set(center,-.85,0);cam.position.set(center,-.85,distance);orbit.update();return
  }
 new ResizeObserver(()=>{let w=scene.clientWidth,h=r.domElement.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();camera()}).observe(scene)
