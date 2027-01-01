@@ -1,3 +1,9 @@
+## 2027-01-01 · スローなブギにしてくれ（I want you）
+
+- sloboogie：BV1MB4y1578h 原版录音（全乐队+人声）→ 62 小节 1104 音，B 大调，12 格 shuffle 网格（k=3，phase 0.857）。49–62 升半音转调（B→C），61–62 C7 boogie 尾奏 vamp。
+- review 规则升级：和声孤立音判定（全乐队源 Transkun 支持率 19%，无支持无信号）。
+- 选源备注：B 站原版 MV 充电专属；YouTube 伴奏版被 bot 检测拦截（yt-dlp 全客户端 + CDP 干净 Chrome 均被 sorry 页拦）。
+
 ## 2027-01-01 · 三连跑：花水木伴奏 / Departures / 未白镇
 
 - 花水木伴奏（hanamizuki-ac）：BV1UF411F7Am p02 纯伴奏（DGX-670，无人声）→ 30 小节 581 音，D 大调，弹唱用。选源规则升级：演奏版 vs 伴奏版（手册 §0b）。

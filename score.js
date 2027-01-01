@@ -98,7 +98,9 @@ function setup(){
  let previous=-1
  g.forEach((n,i)=>{let step=Math.max(previous+1,Math.min(5-g.length+i,Math.round((n.m-spans.get(n.bar+"-"+h))*.58)))
  previous=step
- n.finger=step>4?null:h?step+1:5-step})
+ // A hit wider than one hand (full-band transcriptions stack vocal/vibraphone
+ // doublings) cycles the four fingers instead of leaving notes unassigned.
+ n.finger=step>4?(w=>h?w:5-w)((((step-1)%4)+4)%4+1):h?step+1:5-step})
  }
  }
  if(classic()){

@@ -1,3 +1,11 @@
+## 2027-01-01 · スローなブギにしてくれ（I want you）已接入
+
+- 源：B 站 BV1MB4y1578h 南佳孝原版录音（193.050 s，全乐队+人声）。B 站原版 MV（BV1sSZ4YqEfM）是充电专属视频；YouTube 昭和カラオケ消音版（5tCueV7bIbg）与 yt-dlp 全客户端均被 Google bot 检测拦截，CDP 拉真实 Chrome 也被 sorry 页拦（干净实例无登录态）。用户选择直接扒原曲。
+- **sloboogie**（?song=sloboogie）：B 大调（tonic 11 / fifths 5，getsongkey 与 mymusicsheet 贝斯谱双重印证），quarter ≈78.3 BPM，三连音 shuffle 网格 12 格/小节（k=3，phase 0.857，残差中位 0.110）。62 小节 1104 音 393 组起音，19 处待核。
+- 结构：1–48 B 大调主体（开场 F#9 riff、主歌 boogie 左手型、24 桥段全开、33 留白、39 半音低音走线），**49–62 升半音转调段（B→C）**，61–62 是教科书 C7 boogie 尾奏 vamp（C3–E3–Bb3–C4 三连音滚动）。
+- **review 规则再升级**：全乐队源 Transkun 支持率仅 19%，"无第二模型支持"彻底无信号——逐条 review 不再生成；改为**和声孤立音**规则（不在局部和弦 ±1 半音容许内、也不属于布鲁斯七度容许集 {A,D,E 自然音} 的音才进复核）。布鲁斯属七的 b7（B7 的 A、E7 的 D、F#7 的 E）是结构性声音，一律不标。
+- 验收待跑：livecheck / cursorcheck / handoff --test。
+
 ## 2027-01-01 · 三连跑：花水木伴奏（弹唱）、Departures、未白镇（19/19 通过）
 
 用户要求：花水木要的是**弹唱伴奏**不是独奏（选源规则升级见手册 0b 节），另加两首。三个 take 同日接入：
