@@ -1,3 +1,7 @@
+## 2027-01-02 03:00 · 前任验收：力度系统波已提交（a6fae11）
+
+`node expressioncheck.cjs` 静态（22 谱 × 34 条录音能量曲线 × 127 级映射单调）+ 实时（departures/kiroro-mirai-he/blue-hour/yuna-truth/moonlight/first 力度分布 28–115、C 调与回原调不变；MIDI 导入保留 33/75/92/106/124）全过；`node build.cjs` 重打包并提交 `player.portable.js`（grep 确认 sourceVel/writtenVelocity/__fretDynamics 入产物）；`node handoff.cjs --test` **21/21**（含第 21 项 expressioncheck）。未提交改动已清除，工作区干净。
+
 ## 2027-01-02 01:55 · 核音阶段已验收
 
 先看 [逐曲复核](skills/fretglass/references/inherited-piano.md) 与 [通用提示词](skills/fretglass/references/prompts.md)。上文档所述媒体均已生成。实测 20/20 网页回归，20 份钢琴谱 11,989 组实际触键无重复指、交叉、跨度或缺键，Lilac 三声部另核。八个空小节均听过。范围仅筛查加代表段慢听，不代表整曲音准。First Love 的 26 处静态时长跨度已与真实释放对照。禁止基于风险分数批量删音。
