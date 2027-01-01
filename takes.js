@@ -22,12 +22,12 @@ function showTake(item){
  ui.liveCredit.hidden=!info.url
  ui.liveCredit.textContent='演奏来源 ↗'
  ui.classicCredit.hidden=!info.studyUrl
- if(info.studyUrl){ui.classicCredit.href=info.studyUrl;ui.classicCredit.textContent='参考指法 ↗';ui.classicCredit.title='另一个版本的谱面与手型参考'}
+ if(info.studyUrl){ui.classicCredit.href=info.studyUrl;ui.classicCredit.textContent=info.studyLabel||'参考指法 ↗';ui.classicCredit.title=info.studyLabel?'对照用的钢琴改编谱，细节与录音有差异':'另一个版本的谱面与手型参考'}
  if(info.attribution){
   ui.takeCredit.hidden=false
   ui.takeCredit.textContent=info.attribution
  }
- ui.status.textContent=info.performer+' · '+item.bars.length+' 小节 · '+(info.hasHands?'视频手型参考，指法为建议':'指法为建议')+' · 和声与踏板估算'+(info.review?' · '+info.review+' 音待核':'')+(info.omitted?' · 按录音省去 '+info.omitted+' 个弱音':'')
+ ui.status.textContent=info.performer+' · '+item.bars.length+' 小节 · '+(info.hasHands?'视频手型参考，指法为建议':'指法为建议')+' · 和声与踏板估算'+(info.review?' · '+info.review+' 处待核':'')+(info.omitted?' · 按录音省去 '+info.omitted+' 个弱音':'')
 }
 function mapTakeTime(a,b,sec){
  if(sec<=0)return 0
