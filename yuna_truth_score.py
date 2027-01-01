@@ -1,18 +1,51 @@
 """Audio-led piano draft for Truth (Yuna Ito).
 
-Source is the KTV accompaniment track (BV1kXNSeEEMj, 338.640 s) for singing
-along.  Timeline is independent of other takes.
+Source is the vocal MV excerpt (BV1St411H7Bs, 267.215 s), cut mid-song.
+Chord suggestions follow the band, not a complete solo piano performance.
 """
 import audiotake
 
 LESSONS = [
-    [1, '前奏：F 大调的钢琴开场', '第 1-10 小节 F-Fmaj7-C-Asus4-Dm / Gm7-B♭maj7 的序奏：全 F 大调和弦（Gm 是 ii 级），钢琴单音旋律+左手根音，84.7 BPM（附点感四分）。开头 8 秒是 MV 片头静音，音乐从第 1 小节 at=8.3s 起。'],
-    [11, '主歌：F-Am7-Dm7 的铺陈', '第 11-20 小节主歌（歌唱段）：F-Am7-Dm7-Dadd9 / B♭maj7-Fadd9 / C7-Fadd9 波状进行；第 15 小节 Am7b5 是 ii 级的降五度色彩，第 16 小节 E♭add9（D#add9）是 F 调的 ♭VII 借用—这两个小节的转位指法要多练。'],
-    [21, '升调准备：C# 属和弦桥', '第 21-24 小节 C#-A#m7-Csus4-Gsus4/C#sus4：C# 是下个调（F#）的属和弦（V），四小节属准备把全曲抬上去；左手走 C#-A#-C-C# 的半音回旋，指法提前移到黑键区。'],
-    [25, '整曲升半音：F# 大调', '第 25-74 小节全部升半音进入 F# 大调（5 个升号：F# C# G# D# A#），与开头 F 调是和声平行一一对应（F-C-Dm→F#-C#-D#m）。黑键主导，记住手位形状而不是具体音名：三指黑键定位法。'],
-    [75, '中段：置信度较低', '第 75-82 小节是原曲最满的桥段（鼓+弦乐+人声齐上），双模型在该段的钢琴转写置信度较低（和弦读成 C/E/A/B 等离调色彩）——弹的时候以听录音为准，不要对谱面逐音死抠。'],
-    [83, '尾声：回到 F# 大调收束', '第 83-92 小节回到 F# 调材料（F#add9-Badd9-G#-A#maj7 的 ii-iii-IV 进行），第 92 小节 A#maj7/G# 渐弱收束、踩踏板让泛音延续。'],
+    [1, '从 F 大调的低音开始', '这份 MV 片段含人声、弦乐和乐队，约 8.3 秒起拍。开头四小节先听 F、E、D、C 的低音下行。和弦条是给弹唱用的简化伴奏，低音有时弹的是和弦内音。'],
+    [11, '先唱，再加和弦', '第 11–14 小节可以简化为 F → Dm7 → Gm7 → C7。先一小节一按，右手给歌声留出空间。第 15 小节的 A、C、E♭、G 可弹成 Am7♭5，别把它当作 F 大调的二级 Gm。'],
+    [21, '听两次属音准备', '第 21–24 小节先跟低音 D♭、B♭、C、C♯。C 到 C♯ 只挪一个半音，接着听新的中心 F♯。面板若写 C♯ 和 A♯，分别与 D♭ 和 B♭ 同键。'],
+    [25, '副歌听 F♯ 的落点', '第 25 和 33 小节都可先维持低音 F♯，上面从 B 换到 F♯ 和弦。第 26–28 小节接 C♯、D♯m、F♯。这段键盘分谱识别不完整，先按伴奏提示练，别把缺音误作休止。'],
+    [41, '从过渡段回到 F', '第 42–43 小节从 Csus4 放到 C，让 F 往下走半音到 E。第 44–46 小节听 B♭ → C → F，对比第 9–11 小节。'],
+    [60, '第二次进入副歌', '第 60–63 小节和第 25–28 小节的低音走法相近。先跟 F♯、E♯、D♯、C♯ 向下走，E♯ 就是 F 键。第 63 小节没检出钢琴起音，录音仍在响，可用 F♯ 和弦配 C♯ 低音。'],
+    [75, '听清升降变化再移手', '第 75 小节没有识别出钢琴起音，分轨仍支持 F♯ 和弦。下一小节换到 A，接着是 E、F♯m、A。先保持右手共同音，左手每小节换一次低音。'],
+    [83, '先听挂留，再听解决', '第 83 小节没有识别出钢琴起音，伴奏里能听到 C♯、F♯、G♯。右手试着把 F♯ 下行半音到 E♯，接到第 84 小节的 C♯。第 92 小节后录音截断，不能据此判断全曲收尾。'],
 ]
+
+# Teaching reduction for this MV excerpt only. Evidence: BTC on the same audio,
+# bass stem peaks and the remaining accompaniment's pitch classes checked per
+# half-bar. Repeated passages were compared independently (25–38 and 60–73).
+# Keep the two display slots even where the harmony lasts a full measure.
+# No detected piano attacks in 63, 75 or 83. Accompaniment triads in both halves:
+# 63 A#/C#/F# over C#–A#, 75 F#/A#/C# over F#–C#, 83 C#/F#/G# over C#.
+CHORD_OVERRIDES = {
+    2: ['C', 'C'], 3: ['Dm', 'Dm'], 5: ['Gm7', 'Gm7'], 6: ['A#', 'A#'],
+    8: ['C7', 'C7'], 9: ['A#', 'A#maj7'], 11: ['F', 'F'], 12: ['Dm7', 'Dm7'],
+    13: ['Gm7', 'Gm7'], 14: ['C7', 'C7'], 16: ['F7', 'F'], 17: ['A#maj7', 'A#maj7'],
+    18: ['C7', 'C7'], 20: ['Dm7', 'Dm7'], 21: ['C#', 'C#'], 22: ['A#m7', 'A#m7'],
+    23: ['Csus4', 'C'], 24: ['C#sus4', 'C#sus4'],
+    25: ['B', 'F#'], 26: ['C#', 'C#'], 27: ['D#m', 'D#m'], 28: ['F#', 'F#'],
+    29: ['B', 'B'], 31: ['G#m7', 'G#m7'], 32: ['C#sus4', 'C#sus4'],
+    33: ['B', 'F#'], 34: ['C#', 'C#'], 35: ['C#m', 'C#m'], 36: ['D#', 'D#'],
+    37: ['G#m7', 'F#'], 38: ['B', 'C#'], 39: ['F#', 'C#'], 40: ['Emaj7', 'B'],
+    41: ['Dmaj7', 'A'], 42: ['Csus4', 'Csus4'], 45: ['C', 'C'],
+    47: ['Dm', 'Dm'], 48: ['Gm7', 'Gm7'], 49: ['C7', 'C7'], 50: ['Am7b5', 'Am7b5'],
+    51: ['F7', 'F'], 52: ['A#maj7', 'A#maj7'], 53: ['C7', 'C7'], 54: ['Am7', 'Am7'],
+    55: ['Dm7', 'Dm7'], 56: ['C#', 'C#'], 57: ['A#m7', 'A#m7'], 58: ['C', 'C'],
+    59: ['C#sus4', 'C#sus4'], 60: ['B', 'F#'], 61: ['C#', 'C#'], 62: ['D#m', 'D#m'],
+    63: ['F#', 'F#'], 65: ['F#', 'F#'], 66: ['G#m7', 'G#m7'], 67: ['C#sus4', 'C#sus4'],
+    68: ['B', 'F#'], 69: ['C#', 'C#'], 70: ['C#m', 'C#m'], 71: ['D#', 'D#'],
+    72: ['G#m7', 'F#'], 73: ['B', 'C#'], 75: ['F#', 'F#'],
+    76: ['A', 'A'], 77: ['E', 'E'], 78: ['F#m', 'F#m'], 79: ['A', 'A'],
+    80: ['D', 'D'], 81: ['A', 'A'], 82: ['B', 'B'], 83: ['C#sus4', 'C#sus4'],
+    84: ['C#', 'C#'], 85: ['Bmaj7', 'Bmaj7'], 86: ['C#', 'C#'], 87: ['A#7', 'A#7'],
+    88: ['D#m', 'D#m'], 89: ['G#m7', 'F#'], 90: ['B', 'B'], 91: ['G#', 'C#'],
+    92: ['C#', 'C#'],
+}
 
 REVIEW = [
     [1, 8.405, 87, "keep", "调外音 D#：F 上下文，局部和弦无支持，待核"],
@@ -75,10 +108,10 @@ REVIEW = [
 CFG = dict(
     id='yuna-truth', folder='.local-work/yuna-truth', job='.local-work/jobs/3a670874170b8e59f27e',
     title='Truth · 伊藤由奈', label='Truth',
-    performer='伴奏版听写初稿（弹唱用）', attribution='伊藤由奈《Truth》(2006) · 录音听写初稿',
-    url='https://www.bilibili.com/video/BV1kXNSeEEMj/',
+    performer='含人声 MV 片段 · 钢琴漏音待核 · 和弦为弹唱建议', attribution='伊藤由奈《Truth》(2006) · MV 片段 · 分轨和声推测',
+    url='https://www.bilibili.com/video/BV1St411H7Bs/',
     ticks=16, phase=0.826, end=267.215, fifths=-1, tonic=5, start_bpm=86,
-    chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chord_overrides=CHORD_OVERRIDES, chords_per_bar=2, lessons=LESSONS, review=REVIEW,
 )
 
 if __name__ == '__main__':

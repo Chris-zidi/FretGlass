@@ -7,12 +7,18 @@ Timeline is independent of other takes.
 import audiotake
 
 LESSONS = [
-    [1, 'D♭ 大调与 9/8 的摇摆', '《月光》9/8 拍：每小节 9 个八分音符，分 3 组（3+3+3），D♭ 大调五个降号（B♭ E♭ A♭ D♭ G♭）。右手琶音每拍 3 个八分，左手跨拍低音；速度 Andante très expressif（约 48-50 BPM 附点四分），每个八分都要像呼吸一样均匀——先数「1-2-3,1-2-3,1-2-3」再落键。'],
-    [9, '主题：第一话题的叹息动机', '第 9-20 小节主题进入：右手琶音上方 F-A♭ 的回转音是那句著名的「叹息」，左手根音（D♭/A♭）支撑。rubato 写在谱面上——主音前的停顿是音乐的一部分，但别把节奏松散到找不到下一小节。'],
-    [21, '中段上行：F♯maj7-D♯m7 的平行推进', '第 21-32 小节色彩变亮（F♯add9 / D♯m7 / G♯7），旋律到中高音区；左手分解的跨度扩大，注意大拇指的穿指位置。'],
-    [33, '小调化转折', '第 33-49 小节中段（F♯m 等）是本曲最暗的地方——D♭ 大调的音级被临时降低，踏板可以稍厚一些；踏板换在小节线上，不跟着每个八分换。'],
-    [50, '高潮与回归', '第 50-65 小节回到 D♭ 大调（C♯maj7 / C♯m7 交替出现），是全曲音量最大的段；结尾 63-65 小节 G♯sus4-C♯ 的终止要渐弱地收在 D♭ 主和弦上，不要「敲」完就跑。'],
+    [1, '九个八分音符，数成三组', '每小节数三组「一二三」，每组是一拍附点四分。开头先听两手各自的 F 与 A♭ 同时轻落，再听上方 D♭ 与 F 的回应。这里的小节来自演奏录音估计，编号不对应出版谱。'],
+    [9, '低音落下后松腕', '第 9 小节附近先找低音 D♭。左手落键后放松，右手的和声轻轻接上。跟着录音的呼吸走，不要把每组八分音符硬塞成完全相同的秒数。'],
+    [21, '先分组，再连成琶音', '先用一组三个八分音符练稳，再连接下一组。把低音和旋律单独弹清楚，最后加中间的流动音，避免每粒音都同样重。'],
+    [26, '挪动手腕越过八度', '左手按 D♭、A♭、高八度 D♭ 分组，再把手腕向右移到 F、A♭。逐个弹，前一个音放开后再移位。右手先只保留 F、A♭ 两音。'],
+    [34, '让强音有层次', '第 34–35 小节附近音量明显上升。先唱出最高声部，再把内声部放轻。这里的和弦是分段推测，经过音不需要逐个换手型。'],
+    [50, '收起力度', '后段比中段舒缓。先听每句结束时的留白，再让手腕自然回落。踏板位置由录音估计，混浊时先减一点踏板。'],
+    [65, '分解和弦留下余音', '末尾把 A♭、D♭、F 分组向上弹到高音 A♭。它们都来自 D♭ 大三和弦，最后的 A♭ 是五音。放开手指，让录音的尾音自然消退。'],
 ]
+
+# The last arpeggio spells Ab–Db–F over successive octaves. The isolated
+# final fifth does not signal a new dominant chord.
+CHORD_OVERRIDES = {65: ['C#', 'C#', 'C#']}
 
 REVIEW = [
     [6, 26.795, 57, "keep", "F7 的借用/转位和弦音（双模型差异，按音频保留）"],
@@ -94,10 +100,10 @@ REVIEW = [
 CFG = dict(
     id='debussy-clair-de-lune', folder='.local-work/debussy-clair-de-lune', job='.local-work/jobs/3c854dbe84be1344152b',
     title='《月光》Clair de Lune · 德彪西', label='月光',
-    performer='钢琴独奏录音听写初稿', attribution='德彪西《月光》Clair de Lune (Suite bergamasque) · 录音分手推定',
+    performer='钢琴独奏听写初稿 · 9/8 练习小节估算', attribution='德彪西《月光》Clair de Lune (Suite bergamasque) · 录音分手推定',
     url='https://www.bilibili.com/video/BV1QK4y1T7to/',
     ticks=18, beats_per_bar=9, meter='9/8', phase=0.870, end=318.997, fifths=-5, tonic=1, start_bpm=86,
-    chords_per_bar=3, lessons=LESSONS, review=REVIEW,
+    chord_overrides=CHORD_OVERRIDES, chords_per_bar=3, lessons=LESSONS, review=REVIEW,
 )
 
 if __name__ == '__main__':

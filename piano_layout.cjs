@@ -100,30 +100,51 @@ function extend(prev,candidate,at){
  }
  return {prev,candidate,hand,cost}
 }
-function plan(notes){
+function pinned(group,edit){
+ const keys=[...edit.left,...edit.right]
+ if(!keys.length||!edit.reason?.trim()||keys.some((m,i)=>!Number.isInteger(m)||m<21||m>108||(i&&m<=keys[i-1])))
+  throw Error('Invalid practice keys at '+edit.t)
+ const pair=[edit.left,edit.right].map(list=>list.map(m=>{
+  const source=group.find(n=>n.m===m)
+  if(source)return source
+  // Auditioned pitches absent from the candidate list use the shortest
+  // attack here, never an unrelated sustained tail.
+  const base=group.reduce((a,b)=>a.e<=b.e?a:b)
+  return {...base,m,h:null,vel:Math.min(...group.map(n=>n.vel))}
+ }))
+ if(!pair.every(playable))throw Error('Unplayable practice edit at '+edit.t)
+ return [{pair,cost:0}]
+}
+function plan(notes,practice=[]){
+ const pins=new Map(practice.map(p=>[p.t,p]))
+ if(pins.size!==practice.length)throw Error('Duplicate practice onset')
  const groups=groupsOf(notes)
  let beam=[{cost:0,hand:[null,null]}]
  for(const group of groups){
-  const next=new Map()
-  for(const cand of choices(group))for(const state of beam){
+  const next=new Map(),at=group[0].t
+  const options=pins.has(at)?pinned(group,pins.get(at)):choices(group)
+  pins.delete(at)
+  for(const cand of options)for(const state of beam){
    const choice=extend(state,cand,group[0].t)
    const key=choice.hand.map(h=>h?Math.round(h.x*2)+'@'+h.at:'-').join('/')
    if(!next.has(key)||next.get(key).cost>choice.cost)next.set(key,choice)
   }
   beam=[...next.values()].sort((a,b)=>a.cost-b.cost).slice(0,16)
  }
+ if(pins.size)throw Error('Missing practice onset '+[...pins.keys()][0])
  const rows=[]
  for(let state=beam[0];state?.candidate;state=state.prev)rows.push(state.candidate.pair)
  return rows.reverse()
 }
 function arrange(chart){
  if(chart.take?.layout||chart.take?.hasHands||['satie','kaiyu'].includes(chart.take?.group))return chart
- const rows=plan(chart.notes),notes=[],last=[null,null]
- let moved=0
+ const rows=plan(chart.notes,chart.practice),notes=[],last=[null,null]
+ let moved=0,restored=0
  for(const pair of rows)for(const [h,list] of pair.entries()){
   if(!list.length)continue
   const current=list.map(n=>{
-   moved+=Number(n.h!==h)
+   if(n.h===null)restored++
+   else moved+=Number(n.h!==h)
    return {...n,h}
   })
   const t=list[0].t
@@ -146,6 +167,6 @@ function arrange(chart){
   last[h]=current
   notes.push(...current)
  }
- return {...chart,notes,take:{...chart.take,layout:{raw:chart.notes.length,moved,omitted:chart.notes.length-notes.length}}}
+ return {...chart,notes,take:{...chart.take,layout:{raw:chart.notes.length,moved,omitted:chart.notes.length+restored-notes.length,...(chart.practice?{restored,reviewed:chart.practice.length}:{})}}}
 }
 module.exports={arrange,groupsOf,pos,playable}

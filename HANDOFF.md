@@ -1,3 +1,11 @@
+## 2027-01-01 20:36 · Blue Hour 核音中
+
+当前 D:\项目库\1. Tool\FretGlass，wip/red-swan-movable-do。先 node handoff.cjs。Blue Hour 第 3 小节 9.909/10.487 秒和第 9 小节 38.424/39.002 秒，原声强峰及 Transkun 均为 B3 E4 G4。主模型报的 E3 G3 很弱。先按 B2，再让右手接两次和弦。保留 takes 原始候选，下一步固化练习分配和核音命令。赛丽亚另在重制，四谱脚本已验 --check，尚未构建。
+
+## 2027-01-01 晚 · f16863c 接力复核中
+
+根目录 D:\项目库\1. Tool\FretGlass，wip/red-swan-movable-do。读 [可弹性验收](skills/fretglass/references/playable-piano.md)。赛丽亚 BV1ve411174W 原声实听含鼓、贝斯、电吉他。原第 21–22 小节“消散”误把漏检当留白。已执行 `python -B -X utf8 skills/fretglass/scripts/run.py ensemble .local-work/seria-gate-new/performance.m4a --brief`，新分轨 jobs/70f407850cfe7c86dacb，旧双模型 jobs/02275b51357404129b16，禁止覆盖源。正在制作双手练习版、核查德彪西 9/8、Truth、未来へ、Blue Hour 和接力流程。先跑 node handoff.cjs，确认确为此目录。
+
 ## 2027-01-01 · 新增三首：未来へ / 月光 / Truth（全部接入，待核数已如实标）
 
 - **kiroro-mirai-he**（?song=kiroro-mirai-he）：BV1KE421u7Bd KTV 纯伴奏（333.159 s），F 大调（直方图 + Chordify F/77 三证），76.0 BPM 16 格 k=4（median 0.031，KTV 鼓点极稳），105 小节 4840 音 35 待核（40.5% Transkun 组级+和弦相容）。Chordify 和弦逐个对上（F-Dm7-B♭-Gm7-C / Am-Dm / B♭m 借用 23、39 / B♭7 属七 47-48）。LESSONS 7 段。

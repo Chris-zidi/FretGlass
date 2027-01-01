@@ -149,7 +149,10 @@ def bar_chords(notes, bars, ticks, per_bar):
 # --------------------------------------------------------------------------- chart
 def build(cfg):
     raw, ons, tick, T, nbars = read_ticks(cfg)
-    ticks, k = cfg['ticks'], cfg['ticks'] // cfg.get('beats_per_bar', BEATS_PER_BAR)
+    ticks = cfg['ticks']
+    # The staff measures note lengths in quarter notes even for compound meters.
+    numerator, denominator = map(int, cfg.get('meter', '4/4').split('/'))
+    quarters_per_tick = 4 * numerator / (denominator * ticks)
     tick_of = {float(t): int(i) for t, i in zip(ons, tick)}
     # Same (tick, pitch, hand) twice: model artefact, keep the louder one.
     dedup = {}
@@ -184,13 +187,20 @@ def build(cfg):
             touch = round(min(e, t + 3.65, max(t + 0.08, next_t - gap)), 3)
             for x in ns:
                 out.append(dict(t=round(t, 3), e=round(e, 3), touch=touch, h=h, m=x['m'],
-                                bar=q // ticks + 1, beats=round((end_tick - q) / k, 3),
+                                bar=q // ticks + 1, beats=round((end_tick - q) * quarters_per_tick, 3),
                                 vel=max(36, min(100, int(x['vel']))), tick=q))
     out.sort(key=lambda x: (x['t'], x['m'], x['h']))
 
     # Harmony per span; chordTimes are the recorded span starts.
     per_bar = cfg.get('chords_per_bar', 2)
     chords = bar_chords(out, nbars, ticks, per_bar)
+    # Verified accompaniment can survive missing piano attacks. Never add notes here.
+    for number, row in cfg.get('chord_overrides', {}).items():
+        if (not isinstance(number, int) or not 1 <= number <= nbars
+                or not isinstance(row, (list, tuple)) or len(row) != per_bar
+                or not all(isinstance(chord, str) and chord.strip() for chord in row)):
+            raise ValueError(f'Invalid chord override for bar {number}: {row!r}')
+        chords[number - 1] = list(row)
     bars = []
     for b in range(nbars):
         base = b * ticks
@@ -199,6 +209,13 @@ def build(cfg):
         ch = chords[b]
         step = ticks // per_bar
         times = [round(float(T[base + i * step]), 3) for i in range(len(ch))]
+        changes = cfg.get('changes', {}).get(b + 1)
+        if changes is not None:
+            if (not changes or changes[0][0] != 0 or any(type(i) is not int or not 0 <= i < len(pulse)
+                    or not isinstance(name, str) or not name.strip() for i, name in changes)):
+                raise ValueError(f'Invalid chord changes in bar {b+1}')
+            ch = [name for _, name in changes]
+            times = [pulse[i] for i, _ in changes]
         bars.append(dict(bar=b + 1, at=at, meter=cfg.get('meter', '4/4'), pulse=pulse, chords=ch, chordTimes=times))
 
     # Pedal from the primary (ByteDance) model; the second entry is its pedal list.
@@ -229,10 +246,22 @@ def build(cfg):
     info = dict(performer=cfg['performer'], original='performance.m4a', url=cfg['url'],
                 group=cfg['id'], label=cfg['label'], hasHands=False, review=len(cfg['review']),
                 attribution=cfg['attribution'])
-    return dict(title=cfg['title'], recording=cfg['id'], take=info, first=cfg.get('first', 1),
+    chart = dict(title=cfg['title'], recording=cfg['id'], take=info, first=cfg.get('first', 1),
                 fifths=cfg['fifths'], tonic=cfg['tonic'], notes=out,
                 starts=[b['at'] for b in bars], bars=bars, duration=cfg['end'],
                 pedals=pedal, lessons=cfg['lessons'])
+    if cfg.get('practice'):
+        # The recorded candidate track remains intact. Pin only the auditioned
+        # groups, by recording time, so a stale edit cannot hit another note.
+        pins = []
+        attacks = {n['t'] for n in out}
+        for t, left, right, reason in cfg['practice']:
+            if t not in attacks or not reason.strip() or not (left or right):
+                raise ValueError(f'Invalid practice group {t}')
+            attacks.remove(t)
+            pins.append(dict(t=t, left=left, right=right, reason=reason))
+        chart['practice'] = pins
+    return chart
 
 
 # --------------------------------------------------------------------------- media
@@ -277,8 +306,8 @@ def evidence(cfg, tol=0.07):
     tkm = np.array([x[1] for x in tk])
 
     def has(tt, m):
-        i = int(np.searchsorted(tks, tt))
-        lo, hi = max(0, i - 3), min(len(tks), i + 4)
+        # Search the entire time window, including dense simultaneous attacks.
+        lo, hi = np.searchsorted(tks, [tt - tol, tt + tol])
         return bool(np.any((np.abs(tks[lo:hi] - tt) < tol) & (tkm[lo:hi] == m)))
 
     out = []
