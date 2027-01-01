@@ -192,6 +192,10 @@ node handoff.cjs --test          # 19 项浏览器回归（含火花 huohua、�
 
 ---
 
+## 当前目标队列
+
+逐条状态见用户级 skill `C:\Users\23805\.workbuddy\skills\fretglass-audio-led-piano\SKILL.md` 与 `HANDOFF.md` 首屏；新会话接手时先读这两处，按队列顺序推进，完成一条更新一条。
+
 ## 排错表
 
 | 现象 | 原因 | 处理 |

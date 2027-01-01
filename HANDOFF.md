@@ -1,3 +1,16 @@
+## 2027-01-01 · 待办目标队列（Chris 交代，逐条做完再勾）
+
+完整表见用户级 skill `C:\Users\23805\.workbuddy\skills\fretglass-audio-led-piano\SKILL.md`「当前目标队列」。摘要：
+
+1. `yukinohana` 雪の華（中岛美嘉，纯钢琴伴奏）— **进行中**，BV1gp4y1L7TT 已下载 + dual 完成（job 79cd7f706833732ab0be）
+2. `sweet-memories` SWEET MEMORIES（幾田りら ikura 钢琴版）
+3. `eyes-nose-lips` 눈,코,입 眼鼻嘴（TAEYANG，钢琴伴奏弹唱）
+4. `blue-hour` Blue Hour（岩崎太整，First Love 初恋 OST，弦乐+键盘多系统分析，参考 lilac）
+5. `manman-xihuan-ni` 慢慢喜欢你（莫文蔚，钢琴伴奏弹唱）
+6. `wo-ba-wo-zui-zui` 你把我灌醉（黄大炜，键盘都市感音色）
+7. 功能：Departures 力度系统与实体力度标点（和弦轻、整体渐强渐弱，不要哐哐砸）
+8. 换源：`sloboogie` 换 GLIM SPANKY / Notebook 版（用户已登录 YouTube，复用抓南佳孝的方法）
+
 ## 2027-01-01 · 心做し（majiko 版钢琴声部）已接入（19/19 通过）
 
 - 源：B 站 BV1ot42147Kp（飞鱼_P 用 Roland JUNO-DS88 实录 majiko 版乐队排练的钢琴声部，277.717 s，附谱）。蝶々P 原曲（GUMI Vocaloid），majiko 翻唱为著名编曲；本源纯钢琴无人声，正是用户要的弹唱伴奏。「majiko 纯伴奏」BV1v8t5eoEA5 已失效（-404），BV1vxt5e8ELF（和声版伴奏）与 BV1cF411P7iF（原曲 OFF VOCAL）仅检索未采用。
