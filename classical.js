@@ -73,8 +73,8 @@ const nocturneLessons=[
  [32,'自由华彩','先用半速分组找换指点，再逐步连起来。这里采用练习时值。'],
  [33,'回到主音','在主和弦上放松，留出最后的余韵。']
 ]
-const pulseLights=Array.from({length:12},(_,i)=>{
- const el=document.createElement('i');el.textContent=i%3?'':1+i/3
+const pulseLights=Array.from({length:16},(_,i)=>{
+ const el=document.createElement('i');el.textContent=i%4?'':1+i/4
  ui.classicPulse.append(el);return el
 })
 let classicLessons=[],classicStamp=''
@@ -153,7 +153,9 @@ function openClassical(data){
  ui.classicPulse.classList.toggle('variable',date)
  ui.classicPulse.setAttribute('aria-label',data.groups?'华彩报数进度':videoScore&&!luft?'每拍两个八分音':'每组三个音')
  ui.solo.selectedIndex=0;mode.selectedIndex=1
- const groupSize=videoScore&&!luft?2:3
+ const pulses=data.take?data.bars[0].pulse?.length:0
+ const groupSize=pulses?Math.round(pulses/4):videoScore&&!luft?2:3
+ if(pulses)ui.classicPulse.setAttribute('aria-label','每拍 '+groupSize+' 个音')
  pulseLights.forEach((el,i)=>{
   el.hidden=videoScore&&i>=(data.take?data.bars[0].pulse.length:bach?8:6)
   el.classList.toggle('beat',!data.groups&&i%groupSize===0)
