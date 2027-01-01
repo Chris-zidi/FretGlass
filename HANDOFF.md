@@ -12,12 +12,26 @@
 
 1. `yukinohana` 雪の華（中岛美嘉，纯钢琴伴奏）— **已完成**（B 大调 99 小节 1507 音，验收全绿，见下方条目）
 2. `sweet-memories` SWEET MEMORIES（幾田りら ikura）— **已完成**（E♭ 大调 12/8 摇摆 69 小节 1666 音，验收全绿，见下方条目）
-3. `eyes-nose-lips` 眼鼻嘴（TAEYANG，钢琴伴奏弹唱）— **进行中**，源 BV1UB4y1R71T（233s 纯钢琴伴奏全曲）
-4. `blue-hour` Blue Hour（岩崎太整，First Love 初恋 OST，弦乐+键盘多系统分析，参考 lilac）
-5. `manman-xihuan-ni` 慢慢喜欢你（莫文蔚，钢琴伴奏弹唱）
-6. `wo-ba-wo-zui-zui` 你把我灌醉（黄大炜，键盘都市感音色）
-7. 功能：Departures 力度系统与实体力度标点（和弦轻、整体渐强渐弱，不要哐哐砸）
+3. `eyes-nose-lips` 眼鼻嘴（TAEYANG，钢琴伴奏弹唱）— **已完成**（C 大调 69 小节 1619 音，f51c958，验收全绿）
+4. `blue-hour` Blue Hour（岩崎太整，First Love 初恋 OST，弦乐+键盘多系统分析，参考 lilac）— 源已下载（BV1pg4y1174o，166.603s），待转写
+5. `manman-xihuan-ni` 慢慢喜欢你（莫文蔚，钢琴伴奏弹唱）— **已完成**（G 大调 57 小节 1628 音，验收全绿，见下方条目）
+6. `wo-ba-wo-zui-zui` 你把我灌醉（黄大炜，键盘都市感音色）— 转写进行中
+7. 功能：Departures 力度系统与实体力度标点 — **已完成**（00b764b：谱面 p/pp/mp/mf/f 符号 + 渐变箭头，含单小节内渐变检测；数据端旋律对比 ×1.9、伴奏调轻 ×0.78，见下方条目）
 8. 换源：`sloboogie` 换 GLIM SPANKY 版 — **卡在音频**：B 站仅有官方コメント動画（BV1QK4y1X7n6，192s，1 分钟后是讲话非演奏）；B 站无完整版搬运；YouTube 拉流全部失败（方法问题已写入用户级 SKILL.md「待沉淀问题」，等更强模型沉淀方法）
+
+## 2027-01-01 · 力度系统与实体力度标点已上线（队列 #7）
+
+- **谱面标点（piano.js）**：逐小节 hit 平均 vel → pp/p/mp/mf/f 符号（<50/<60/<68/<76/<84 分档，斜体 Georgia 蓝色）画在小节号右侧，仅档位变化时显示；渐变箭头（hairpin）两种：跨小节 |Δ|≥4 时画在两小节之间（多小节页），**单小节页（takes 全是单页）另做小节内前半/后半对比 |Δ|≥4 画全宽箭头**，开口跨小节 ±7、小节内 ±10。无 vel 的古典谱整块静默跳过。DOM 类 `.dynMark` / `.hairpin[data-dir=cresc|decresc]`。
+- **数据端（takes/departures.json 塑形）**：原 vel 分布压缩（mean 74.9 / stdev 9.0，「哐哐砸下去」根因）。塑形：每帧最高音=旋律（对比 ×1.9 → stdev 18.6），其余=伴奏统一 ×0.78（mean 76→59，「和弦弹得轻」），钳制 30–118。备份 `.local-work/departures.vel-shape-backup.json`；脚本 `.local-work/shape_departures_vel.py`。
+- 验收：departures 小节 1「p」、小节 17「p」+ 渐弱箭头（66→30）DOM/截图确认；播放无 JS 错误。新 take（慢慢喜欢你）自动获得标点（小节 1「mp」）。
+
+## 2027-01-01 · 慢慢喜欢你 已接入（验收全绿）
+
+- 源：B 站 BV1YU2HYkEZd（钢琴伴奏弹唱，221.376 s）。**manman-xihuan-ni**（?song=manman-xihuan-ni）：G 大调三证定案（直方图前 7 名恰好 G 大调七声音集 G332/A309/D237/B190/E152/C132/F#107；低音根音群 B/G/A/E 对应 Bm/G/Am/Em；91jtp「G 调指法编配」和弦进行逐个对上——G Am7 G/B Bm E7 C A7 D Em Cmaj7 Cm，C#=A7 三音、D#=B7/Cm、G#=E7 全部互证），quarter≈65.4 BPM（外部谱拍速 70，本伴奏源更慢），十六分网格 16 格/小节（k=4，phase 0.897 / share25 0.613）。57 小节 1628 音。
+- **Transkun 稀疏（仅 628 音，支持率 30.4%）**——与眼鼻嘴同档但性质不同：伴奏稀疏织体，主模型是可信丰富轨。§5 组级判定升级为**和弦相容过滤**：调外音先查整小节两和弦并集 + 邻小节过渡和弦的和弦音（雪の華教训的推广），相容即合法不标；86 条待核（调外孤立音 + 弱音 vel<55），无「仅主模型」噪声条目。
+- 结构：1–4 前奏属链（E7–Asus4）/ 5–16 主歌（Gmaj7–Am–B7–Em，bar 14 Gm 小调借用）/ 17–28 副歌（B7–Em–D–C 主线，bar 27 Cm「老去」调色）/ 29–32 A7–Cm–C–Cmaj7 桥句 / 33–40 主歌 B 稀疏伴奏 / 41–48 副歌反复 / 49–57 尾声（Cm 两次 + Cmaj7–G 收束）。LESSONS 7 段。
+- 验收：status 57 小节/86 处待核、staff 无 NaN、无 JS 错误、播放推进正常、力度标点自动渲染（bar 1「mp」）。媒体：piano-c.mp3（G→C 降 7 半音）+ 16 条分手音轨。
+- 工作目录 `.local-work/manman-xihuan-ni/`，job `.local-work/jobs/4a5370d102c7815a720c`。构建脚本 `manman_xihuan_ni_score.py`。
 
 ## 2027-01-01 · 心做し（majiko 版钢琴声部）已接入（19/19 通过）
 
