@@ -166,13 +166,19 @@ REVIEW = [
     [69, 226.615, 61, 'keep', '调外音 C#：A 上下文中的借用/经过音'],
 ]
 
+# quality.cjs 移腕复核后的练习分手钉法（2027-01-01）
+# (起音秒, 左手键, 右手键, 依据)：只改教学编配的双手分配，不动录音候选音。
+PRACTICE = [
+    (168.016, [], [60], '移腕复核：原「左手 G2/G3 → C4，171ms」过近，改此分手'),
+]
+
 CFG = dict(
     id='eyes-nose-lips', folder='.local-work/eyes-nose-lips', job='.local-work/jobs/f7479463998b05031da3',
     title='Eyes, Nose, Lips · 眼鼻嘴', label='眼鼻嘴',
     performer='纯钢琴伴奏全曲 · 录音听写初稿', attribution='TAEYANG《RISE》(2014) · 录音分手推定',
     url='https://www.bilibili.com/video/BV1UB4y1R71T/',
     ticks=16, phase=0.806, end=232.478, fifths=0, tonic=0, start_bpm=80,
-    chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chords_per_bar=2, lessons=LESSONS, review=REVIEW, practice=PRACTICE,
 )
 
 if __name__ == '__main__':

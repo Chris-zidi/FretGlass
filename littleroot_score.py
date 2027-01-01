@@ -49,13 +49,19 @@ REVIEW = [
     [64, 140.976, 43, 'keep', '弱音（vel 36）且无第二模型支持：C 上下文；右声道模型同报'],
 ]
 
+# quality.cjs 移腕复核后的练习分手钉法（2027-01-01）
+# (起音秒, 左手键, 右手键, 依据)：只改教学编配的双手分配，不动录音候选音。
+PRACTICE = [
+    (65.916, [], [62], '移腕复核：原「左手 G2/G3 → D4，256ms」过近，改此分手'),
+]
+
 CFG = dict(
     id='littleroot', folder='.local-work/littleroot', job='.local-work/jobs/0bc122044ef658d3e64a',
     title='未白镇 Littleroot Town', label='未白镇',
     performer='宙斯乐谱 钢琴演奏 · 录音听写初稿', attribution='Pokémon RSE · 一下地 (チェノ) · 录音分手推定',
     url='https://www.bilibili.com/video/BV1rcU5zUEvB/',
     ticks=8, phase=0.868, end=154.947, fifths=-1, tonic=5, start_bpm=80,
-    chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chords_per_bar=2, lessons=LESSONS, review=REVIEW, practice=PRACTICE,
 )
 
 if __name__ == '__main__':

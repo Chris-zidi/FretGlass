@@ -66,13 +66,19 @@ REVIEW = [
     [31, 66.118, 72, 'keep', '调外 C 记作 B♯：G♯7 上下文的三音（导音），右声道模型同报'],
 ]
 
+# quality.cjs 移腕复核后的练习分手钉法（2027-01-01）
+# (起音秒, 左手键, 右手键, 依据)：只改教学编配的双手分配，不动录音候选音。
+PRACTICE = [
+    (12.111, [71], [], '移腕复核：原「右手 B3/E♭4 → B4，129ms」过近，改此分手'),
+]
+
 CFG = dict(
     id='maidens-longing', folder='.local-work/maidens-longing', job='.local-work/jobs/a0f25e369e14befc9d9c',
     title="Maiden's Longing · 环佩凭栏望千帆", label='环佩凭栏',
     performer='Peirato 编配 · B站钢琴演奏 · 录音听写初稿', attribution='陈致逸 HOYO-MiX 原曲 · 录音分手推定',
     url='https://www.bilibili.com/video/BV1ev4y1M7Kw/',
     ticks=16, phase=0.754, end=74.582, fifths=4, tonic=4, start_bpm=90,
-    chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chords_per_bar=2, lessons=LESSONS, review=REVIEW, practice=PRACTICE,
 )
 
 if __name__ == '__main__':

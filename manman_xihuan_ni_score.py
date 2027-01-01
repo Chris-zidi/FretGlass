@@ -104,13 +104,22 @@ REVIEW = [
     [57, 206.59, 56, 'keep', '调外音 G#：Cmaj7 上下文，局部和弦无支持，待核'],
 ]
 
+# quality.cjs 移腕复核后的练习分手钉法（2027-01-01）
+# (起音秒, 左手键, 右手键, 依据)：只改教学编配的双手分配，不动录音候选音。
+PRACTICE = [
+    (79.386, [], [69], '移腕复核：原「左手 A3 → A4，92ms」过近，改此分手'),
+    (79.921, [], [71], '移腕复核：原「左手 F♯3/A3/B♭3/C4/E♭4 → B4，177ms」过近，改此分手'),
+    (134.786, [], [79, 81, 85, 88, 91], '移腕复核：原「左手 E3/G3 → G5，488ms」过近，改此分手'),
+    (76.526, [52], [64, 67], '移腕复核：原「右手 A5/A6 → G4，430ms」过近，改此分手'),
+]
+
 CFG = dict(
     id='manman-xihuan-ni', folder='.local-work/manman-xihuan-ni', job='.local-work/jobs/4a5370d102c7815a720c',
     title='慢慢喜欢你 · 莫文蔚', label='慢慢喜欢你',
     performer='钢琴伴奏弹唱 · 录音听写初稿', attribution='莫文蔚《慢慢喜欢你》(2018) · 录音分手推定',
     url='https://www.bilibili.com/video/BV1YU2HYkEZd/',
     ticks=16, phase=0.897, end=221.376, fifths=1, tonic=7, start_bpm=65,
-    chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chords_per_bar=2, lessons=LESSONS, review=REVIEW, practice=PRACTICE,
 )
 
 if __name__ == '__main__':

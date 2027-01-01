@@ -42,13 +42,20 @@ REVIEW = [
     [59, 176.476, 72, 'keep', '调外音 C：Dmaj7 上下文中的孤立音，与音频核对'],
 ]
 
+# quality.cjs 移腕复核后的练习分手钉法（2027-01-01）
+# (起音秒, 左手键, 右手键, 依据)：只改教学编配的双手分配，不动录音候选音。
+PRACTICE = [
+    (56.6, [64, 76], [], '移腕复核：原「右手 G5/B♭5/E♭6/G6 → E5，157ms」过近，改此分手'),
+    (19.166, [59, 61, 68], [75, 80, 82, 87], '移腕复核：原「右手 A♭4 → E♭5/A♭5/B♭5/E♭6，252ms」过近，改此分手'),
+]
+
 CFG = dict(
     id='sloboogie', folder='.local-work/sloboogie', job='.local-work/jobs/047aa235e0eeef2040e6',
     title='スローなブギにしてくれ (I want you)', label='慢布吉',
     performer='南佳孝 原版录音 · 录音听写初稿', attribution='南佳孝 · 录音分手推定',
     url='https://www.bilibili.com/video/BV1MB4y1578h/',
     ticks=12, phase=0.857, end=193.050, fifths=5, tonic=11, start_bpm=60,
-    chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chords_per_bar=2, lessons=LESSONS, review=REVIEW, practice=PRACTICE,
 )
 
 if __name__ == '__main__':

@@ -53,6 +53,19 @@ REVIEW = [
     [65, 125.793, 95, 'keep', '第 65 小节高音区只有 B6–C♯7–F♯7 三个长音，按模型 3.7 拍时值保留'],
 ]
 
+# quality.cjs 移腕复核后的练习分手钉法（2027-01-01）
+# (起音秒, 左手键, 右手键, 依据)：只改教学编配的双手分配，不动录音候选音。
+PRACTICE = [
+    (123.764, [], [59, 61, 66, 71], '移腕复核：原「右手 F♯5 → F♯4/B4，104ms」过近，改此分手'),
+    (69.617, [61, 66], [71], '移腕复核：原「右手 F♯5 → F♯4/B4，127ms」过近，改此分手'),
+    (294.666, [], [58], '移腕复核：原「左手 F♯2/B♭2/C♯3/F♯3 → B♭3，141ms」过近，改此分手'),
+    (324.68, [], [59, 71], '移腕复核：原「右手 B5 → B4，140ms」过近，改此分手'),
+    (316.033, [54, 59, 61], [66], '移腕复核：原「左手 F♯1/F♯2 → F♯3/B3，482ms」过近，改此分手'),
+    (355.344, [51, 61], [71], '移腕复核：原「左手 B1/F♯2 → E♭3，207ms」过近，改此分手'),
+    (306.38, [55, 58], [63], '移腕复核：原「左手 G1/G2 → G3/B♭3/E♭4，525ms」过近，改此分手'),
+    (309.632, [56, 59, 64], [68, 71, 76], '移腕复核：原「左手 E1/E2 → A♭3/B3，546ms」过近，改此分手'),
+]
+
 PC = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 QUAL = {'': (0, 4, 7), 'm': (0, 3, 7), 'maj7': (0, 4, 7, 11), 'm7': (0, 3, 7, 10),
         '7': (0, 4, 7, 10), 'm7b5': (0, 3, 6, 10)}
@@ -188,9 +201,18 @@ def build():
     info = dict(performer='Lazypianist 钢琴改编 · 录音听写初稿', original='performance.m4a',
                 url=SOURCE, group='huohua', label='火花', hasHands=False,
                 review=len(REVIEW), attribution='RADWIMPS · 录音分手推定')
-    return dict(title='火花 Sparkle · 你的名字。', recording='huohua', take=info, first=1,
-                fifths=5, tonic=11, notes=out, starts=[b['at'] for b in bars],
-                bars=bars, duration=END, pedals=ped, lessons=LESSONS)
+    chart = dict(title='火花 Sparkle · 你的名字。', recording='huohua', take=info, first=1,
+                 fifths=5, tonic=11, notes=out, starts=[b['at'] for b in bars],
+                 bars=bars, duration=END, pedals=ped, lessons=LESSONS)
+    if PRACTICE:
+        attacks = {n['t'] for n in out}
+        pins = []
+        for t, left, right, reason in PRACTICE:
+            if t not in attacks or not reason.strip() or not (left or right):
+                raise ValueError(f'Invalid practice group {t}')
+            pins.append(dict(t=t, left=list(left), right=list(right), reason=reason))
+        chart['practice'] = pins
+    return chart
 
 
 def media():

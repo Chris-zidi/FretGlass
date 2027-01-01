@@ -105,13 +105,21 @@ REVIEW = [
     [54, 159.825, 66, "keep", "调外音 F#：Am7 上下文，局部和弦无支持，待核"]
 ]
 
+# quality.cjs 移腕复核后的练习分手钉法（2027-01-01）
+# (起音秒, 左手键, 右手键, 依据)：只改教学编配的双手分配，不动录音候选音。
+PRACTICE = [
+    (161.012, [57], [65], '移腕复核：原「左手 C3/D3 → A3/F4，142ms」过近，改此分手'),
+    (63.8, [], [65, 77], '移腕复核：原「左手 A3/G4/A4 → F4/F5，129ms」过近，改此分手'),
+    (158.264, [62], [74, 81, 86], '移腕复核：原「左手 A3/B3/C4 → D4/D5，178ms」过近，改此分手'),
+]
+
 CFG = dict(
     id='yuna-truth', folder='.local-work/yuna-truth', job='.local-work/jobs/3a670874170b8e59f27e',
     title='Truth · 伊藤由奈', label='Truth',
     performer='含人声 MV 片段 · 钢琴漏音待核 · 和弦为弹唱建议', attribution='伊藤由奈《Truth》(2006) · MV 片段 · 分轨和声推测',
     url='https://www.bilibili.com/video/BV1St411H7Bs/',
     ticks=16, phase=0.826, end=267.215, fifths=-1, tonic=5, start_bpm=86,
-    chord_overrides=CHORD_OVERRIDES, chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chord_overrides=CHORD_OVERRIDES, chords_per_bar=2, lessons=LESSONS, review=REVIEW, practice=PRACTICE,
 )
 
 if __name__ == '__main__':

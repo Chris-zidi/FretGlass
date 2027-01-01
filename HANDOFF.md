@@ -1,3 +1,21 @@
+## 2027-01-01 21:50 · 全库 quality.cjs 复核 + 7 首 practice 移腕修复（前任 AI）
+
+用高级 AI 这轮新增的 `quality.cjs`（静态可弹性审计）重审全部 22 首 take：**ERROR 全 0**；REVIEW 合计 761 → 740（jump 149→128，octave 603 不变，empty 8，tail 1）。修复方式：给动画谱加 `practice` 钉死分组（只改教学编配的双手分配，不动录音候选音；遵循「音区合理性」约束，参考基线每手 5%~95% 分位 ±3 半音，不允许为消指标把高音塞左手/低音塞右手）。
+
+- 修复 7 首（quality.cjs REVIEW 数 →；全部 ERROR 0）：
+  - `huohua`：75→67（jump 36→28，severe 9→5），8 组 pin；`huohua_score.py` 自定义 build 支持 PRACTICE 与 audiotake 同格式校验。
+  - `yuna-truth`：58→55（jump 25→22，severe 7→5），3 组 pin。
+  - `manman-xihuan-ni`：31→27（jump 18→13，severe 3→2），4 组 pin。
+  - `sloboogie`：36→33（jump 17→15，severe 2→1），2 组 pin。
+  - `eyes-nose-lips`：17→16（jump 9→8），1 组 pin。
+  - `maidens-longing`：4→3（jump 3→2，severe 2→1），1 组 pin。
+  - `littleroot`：6→5（jump 3→2），1 组 pin。
+- 14 首无改善或无 severe 的未动（kokorozuki/hanamizuki/jinfeng-yulu/departures/sweet-memories/debussy/kiroro/wo-ba 等，均为 inherent 大跳或参考谱）。
+- 重建 7 首 take 时顺带按当前估计器刷新了两处自动和弦：`sloboogie` 第 52 小节 Bm7b5→Gadd9、`littleroot` 第 40 小节 D#add9→Gm7（重建 diff 确认仅 bars 这两处与 practice 变化）。
+- 剩余高频 REVIEW 为 `octave`（603，密集八度叠层，教学取舍：先练外声）；`yuna-truth` 63/75/83 三小节的 empty 为满乐队无钢琴起音（已由和弦覆写标注）。
+- 验收：`node build.cjs`、`node livecheck.cjs` 27/27、`node handoff.cjs --test` 19/19；7 首 pin 已进 `player.portable.js`（123.764→h:1 验证）。
+- 自动修复器与候选脚本在 `.local-work/repair_jumps.cjs`、`.local-work/repair-*.json`（不入库）。
+
 ## 2027-01-01 20:36 · Blue Hour 核音中
 
 当前 D:\项目库\1. Tool\FretGlass，wip/red-swan-movable-do。先 node handoff.cjs。Blue Hour 第 3 小节 9.909/10.487 秒和第 9 小节 38.424/39.002 秒，原声强峰及 Transkun 均为 B3 E4 G4。主模型报的 E3 G3 很弱。先按 B2，再让右手接两次和弦。保留 takes 原始候选，下一步固化练习分配和核音命令。赛丽亚另在重制，四谱脚本已验 --check，尚未构建。
