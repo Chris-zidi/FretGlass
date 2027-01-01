@@ -85,6 +85,7 @@
 - 验收：livecheck OK（28 bars/1010 notes/103.421s）、cursorcheck 0.015px、handoff --test 19/19、截图 0 JS 错误。媒体：piano-c.mp3（E♭→C 升 3 半音）+ 16 条分手音轨已渲染（wav 已清）。
 - 工作目录 `.local-work/seria-gate-new/`，job `.local-work/jobs/02275b51357404129b16`。构建脚本 `seria_gate_new_score.py`。
 - 手册沉淀：§3 调性判定升级为「直方图七音级全中 + 和弦根音成群 + 低音收束」三证合一（新增移调假峰案例）。
+- ⚠️ **2027-01-01 17:00 Chris 反馈（待高级 AI 修）**：「还是很粗糙，是不是做了一半？他跳得很快，一点都不符合曲谱子那个时候的动作」；前任尚未用 playable-piano「双手易学与复核」修过。已实测：`handsReady=true`、指尖到目标键距离≈0、手中心平均步长 L1.92/R1.77 白键每帧、峰值 22.7/22.1 键/s（与已验收曲同量级，快跳 75 次 vs sweet-memories 140）；嫌疑：16 分密集和弦下 `assignFingers`/`pre`/`span` take 特化换指生硬、25% 支持率未逐音审核、四和弦栏 D#7/D#m7 和弦名可疑。接力词与探针路径见用户级 skill `fretglass-audio-led-piano/SKILL.md` 顶部 🔁 节。
 
 ## 2027-01-01 · Maiden's Longing 环佩凭栏望千帆 已接入（19/19 通过）
 
