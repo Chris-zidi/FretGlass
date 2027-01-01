@@ -1,3 +1,9 @@
+## 2027-01-01 · 赛丽亚的旅馆 (ACT.5-大转移前) Gate New
+
+- seria-gate-new：BV1ve411174W 官方 OST 原曲（BGM 本身是钢琴曲）→ 28 小节 1010 音，E♭ 大调，16 格/小节（quarter≈65.4，phase 0.855，probe 干净胜出）。
+- Transkun 支持率 25%（密集琶音 BGM）→ 和声孤立音判定，全曲仅 5 个调外孤立音；谱面以音频为准（attribution 已注明）。
+- K-S 移调假峰案例（E♭ 大调被误指 E 大调）→ 调性判定升级三证合一，写进手册 §3。
+
 ## 2027-01-01 · Maiden's Longing 环佩凭栏望千帆
 
 - maidens-longing：BV1ev4y1M7Kw Peirato 编配真钢琴演奏（原曲为古筝+乐队 BGM，无官方钢琴版）→ 33 小节 233 音，E 大调，16 格/小节（quarter≈114.8，phase 0.754）。
