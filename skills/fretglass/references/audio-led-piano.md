@@ -54,6 +54,8 @@
 6. **全乐队+人声的原曲是最后手段**：伴奏版实在找不到时直接扒原曲录音（如慢布吉 BV1MB4y1578h），谱面会混入人声旋律与电颤琴层，Transkun 支持率可能跌到 20% 以下（见 §5 的和声孤立音规则），必须在 HANDOFF 与回复里写明"谱面含旋律层，弹唱以音频为准"。
 7. **YouTube 是 bot 检测重灾区**：2027-01 实测匿名、android/ios/tv_embedded/android_vr 全客户端、`--cookies-from-browser chrome/edge`（浏览器在运行时 cookie 库锁定）都被 "Sign in to confirm you're not a bot" 拦；Playwright 拉起的干净 Chrome（走同一代理出口）也被 Google sorry 页拦——用户本人浏览器能过靠的是登录态+历史 cookie。可行路径：①让用户自己下载后放进 `.local-work/<ID>/recording/`；②用户关掉所有浏览器窗口后用 `--cookies-from-browser` 重试（Chrome 127+ 的 app-bound 加密可能仍失败）；③带 `--remote-debugging-port=9222` 用用户默认配置拉起 Chrome 再 `connectOverCDP`（登录态在，本机实测未验证到拔流那步）。优先用 B 站源，别把时间烧在 YouTube 上。
 
+**变奏家族判读**（2027-01-01 金风玉露案例）：游戏 BGM 常有一段旋律挂多个官方名字的「变奏家族」（金风玉露 = 金风玉露/ReMastered/爱意·金风玉露变奏/风月缠绵/星河良宵/夜雨迟），用户报的名字可能只对应其中一个变体。动手前先搜「曲名 出处 OST」理清家族成员与配器差异（哪版是民乐、哪版加钢琴、哪版是爵士 Bossa），再确认用户要的到底是哪一版/哪一版的钢琴改编；不确定时把家族关系讲给用户听，别默认随便挑一个。K-S 与 MIDI 外部资料照常走，变奏之间调性可能不同。
+
 ## 1 · 双模型听写
 
 ```powershell
