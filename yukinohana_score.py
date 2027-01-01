@@ -77,13 +77,20 @@ REVIEW = [
     [99, 343.536, 95, 'keep', '仅主模型检出（vel 49）：B 上下文，按音频保留'],
 ]
 
+# 反例复听（2027-01-02）：第 75 小节 258.807 双模型都报 D#1(27)，但比同组 D#2(39) 弱约 36 dB
+# （谱面 −65.8 vs −29.2）。实测原声 38.9 Hz 起音前后维持 −33~−40 dB 背景级、无独立起音，
+# 77.8 Hz 则从 −35 跃到 −5 dB。练习层左手只落 D#2，右手 D#4/G4/A#4/D#5 保留；候选音不动。
+PRACTICE = [
+    (258.807, [39], [63, 67, 70, 75], '复听反例：D#1 双模型都报但无独立起音（38.9Hz 背景级），左手只落 D#2，右手保留 D#4 G4 A#4 D#5'),
+]
+
 CFG = dict(
     id='yukinohana', folder='.local-work/yukinohana', job='.local-work/jobs/79cd7f706833732ab0be',
     title='Yuki no Hana · 雪の華', label='雪の華',
     performer='钢琴伴奏版（教学演示）· 录音听写初稿', attribution='中岛美嘉《雪の華》· 松本良喜作曲 · 录音分手推定',
     url='https://www.bilibili.com/video/BV1gp4y1L7TT/',
     ticks=16, phase=0.8, end=349.809, fifths=5, tonic=11, start_bpm=80,
-    chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chords_per_bar=2, practice=PRACTICE, lessons=LESSONS, review=REVIEW,
 )
 
 if __name__ == '__main__':

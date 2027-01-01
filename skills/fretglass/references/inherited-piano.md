@@ -63,3 +63,16 @@ node quality.cjs kiroro-mirai-he --json
 ## 交接时怎样判定能不能发布
 
 拿一个真低音和一个疑似重击作对照。听完再写 keep / omit / open，至少记录起点、上一音什么时候松、证据、与原候选的差异、学生第一遍怎么弹。如有新失败类型，先构造会失败的测试，再修主流程，写明修后实际通过哪一项。上一助手的数字是排查入口，不能当作必须复刻的成绩。
+
+## 前任复听结果 · 2027-01-02 03:40
+
+只改练习层（`practice` 钉法），原候选 `takes/*.json` 的 notes 不动。测法：`run.py evidence <id> <bar> --clips` + 原声窄带谱峰（`.local-work/probe_band.py`）。
+
+| 曲目 ID | 小节 · 秒 | 实测与决定 |
+| --- | --- | --- |
+| departures | 15 · 52.642 | D1 −72.8 dB（仅主模型，36.7Hz 无起音，背景级）→ 左手只落 D2，右手 D3/G3/A3/D4 保留（keep 候选）。54.035 的 D2 是 73.4Hz 持续衰减的余音 → 整组 omit（空列表 + `omit` 标记）。 |
+| yukinohana | 75 · 258.807 | D♯1 双模型但 −65.8 dB（D♯2 −29.2）；38.9Hz 无起音、77.8Hz 从 −35 跃到 −5 dB → 左手只落 D♯2，右手 D♯4/G4/A♯4/D♯5 保留，省略 D♯1。 |
+| kiroro-mirai-he | 39 · 122.977 | 九键分层（下层 4 + 上层 5）。A♯4 −27.1 双模型最清楚、F4 −38.8 双模型；下层全弱（仅主模型）。按上表建议只留上层一层 B♭m 三音：右手 F4 A♯4 C♯5，左手让出；省下层八度复制、F5 重复与弱七音 G♯4。 |
+| huohua | 156 · 302.917 | 七键齐落，E3 双模型却 −61.0 dB。按上表建议留 E2+G♯2 与上方 E4 三键骨架：左手 [40,44]、右手 [64]，省内声 B2/E3/G♯3/B3。 |
+
+机制说明：`practice` 的 `left=[] right=[]` 现在表示「这组没有新起音」——`audiotake` 会写 `omit:True`，`piano_layout.pinned()` 据此整组不排（只减练习层），`simplecheck.cjs` 有对应通过用例与 6 个非法编辑拒绝用例。改完记得 `classical_stems.py <id>` 刷新单手音轨，再 `node build.cjs`、`livecheck`、`handoff --test`。

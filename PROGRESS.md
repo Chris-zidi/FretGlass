@@ -1,3 +1,7 @@
+## 2027-01-02 03:40
+
+逐音复听修复 4 首（departures 15 小节省略 D1 与 54.035 余音 D2；yukinohana 75 小节省略 D♯1 反例；kiroro-mirai-he 39 小节九键只留上层 B♭m 三音；huohua 156 小节七键留 E2+G♯2/E4）。`practice` 新增整组 `omit` 支持（audiotake + piano_layout + simplecheck 用例）。四首重建与单手音轨刷新；build、simplecheck、livecheck 27/27、handoff --test 21/21 通过；全库 ERROR 0，四项口径 REVIEW 740→732。
+
 ## 2027-01-02 03:00
 
 前任验收力度系统波（a6fae11）：expressioncheck 静态+实时过，handoff --test 21/21，player.portable.js 已重打包提交。

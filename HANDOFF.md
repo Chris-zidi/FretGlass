@@ -1,3 +1,14 @@
+## 2027-01-02 03:40 · 逐音复听修复 4 首（前任）：假音省略 + 左右手分层
+
+按 [逐曲复核](skills/fretglass/references/inherited-piano.md) 与 [不加音原则](skills/fretglass/references/simple-piano.md)，听完 4 个最高风险点并落成 `practice` 钉法（原候选 notes 一字不动；diff 确认 4 个 take 仅 `practice` 字段变化）。实测用 `.local-work/probe_band.py`（原声窄带谱峰，相对 dB）与 `run.py evidence <id> <bar> --clips`。
+
+- **机制补齐（整组省略）**：简单钢琴原则写「空列表代表没有新起音」，但 `audiotake`/`pinned()` 原只支持「组内减键」，单音幽灵音无法整组不弹。现 `practice` 允许 `left=[] right=[]` → pin 自动带 `omit:True`；`piano_layout.pinned()` 见 `omit` 标记返回空 pair（练习层整组省略，候选音保留）。`simplecheck.cjs` 新增 1 个 omit 通过用例（原 6 个非法编辑仍全部拒绝）。
+- **`departures` 第 15 小节 52.642s**：D1(26) 仅主模型、−72.8 dB（比 D2 弱 ~30 dB），实测 36.7Hz 始终 −34~−39 dB 背景级无起音 → 左手只落 D2(38)，右手 D3/G3/A3/D4(50/55/57/62) 保留。**54.035s D2(38)**：73.4Hz 从 −22 一路衰减（54.035 处 −29.5 低于前窗 −28.5），判为余音 → 整组 omit。REVIEW 文案同步。
+- **`yukinohana` 第 75 小节 258.807s（反例）**：D♯1(27) 双模型都报但 −65.8 dB（D♯2 −29.2）；实测 38.9Hz 全程 −33~−40 dB 无起音，77.8Hz 从 −35 跃到 −5 dB → 左手只落 D♯2(39)，右手 D♯4/G4/A♯4/D♯5(63/67/70/75) 保留，练习层省略 D♯1（omitted +1）。
+- **`kiroro-mirai-he` 第 39 小节 122.977s（九键分层）**：9 键 = 下层 F3 G♯3 A♯3 C♯4 + 上层 F4 G♯4 A♯4 C♯5 + F5；dB：A♯4 双模型 −27.1 最清楚、F4 −38.8 双模型、C♯5 −40.1；下层全弱（F3 −46.1 / A♯3 −52.4 / 仅主模型）。按复核建议**只留上层一层 B♭m 三音**：右手 F4 A♯4 C♯5(65/70/73)，省下层八度复制、F5 重复与弱七音 G♯4，左手让出（前一拍 122.587 已落 A♯2）→ 9→3 音。
+- **`huohua` 第 156 小节 302.917s（七键齐落）**：E2 −49.2 / G♯2 −44.2 / B2 −38.5 / E3 **−61.0** / G♯3 −38.7 / B3 −46.9 / E4 −43.7（全为双模型但 E3 极弱）。按复核建议留 **E2+G♯2 与上方 E4** 三键骨架：左手 [40,44]，右手 [64]，省内声 B2/E3/G♯3/B3 → 7→3 音。
+- **验收**：四首重建（`--check` 全过）；`classical_stems.py` 四首单手音轨已刷新；`node build.cjs`；`node simplecheck.cjs` 过（omit 用例）；`node livecheck.cjs` 27/27；`node handoff.cjs --test` **21/21**；`quality.cjs` 全库 22 首 **ERROR 0**，四项口径 REVIEW 740 → **732**（jump 128→126、octave 603→597、empty 8、tail 1；dense 231 另计）。注：`hanamizuki-ac` 的 livecheck 期间偶发一次页面加载超时，单独复跑即过，与本次改动无关。
+
 ## 2027-01-02 03:00 · 前任验收：力度系统波已提交（a6fae11）
 
 `node expressioncheck.cjs` 静态（22 谱 × 34 条录音能量曲线 × 127 级映射单调）+ 实时（departures/kiroro-mirai-he/blue-hour/yuna-truth/moonlight/first 力度分布 28–115、C 调与回原调不变；MIDI 导入保留 33/75/92/106/124）全过；`node build.cjs` 重打包并提交 `player.portable.js`（grep 确认 sourceVel/writtenVelocity/__fretDynamics 入产物）；`node handoff.cjs --test` **21/21**（含第 21 项 expressioncheck）。未提交改动已清除，工作区干净。

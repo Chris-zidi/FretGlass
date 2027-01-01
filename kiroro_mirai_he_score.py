@@ -54,13 +54,21 @@ REVIEW = [
     [97, 306.709, 68, "keep", "调外音 G#：F 上下文，局部和弦无支持，待核"]
 ]
 
+# 第 39 小节 122.977 复听（2027-01-02）：九键同时起音（下层 F3 G#3 A#3 C#4 + 上层
+# F4 G#4 A#4 C#5 + F5）。证据：B♭4 双模型 −27.1 dB 最清楚，F4 −38.8 双模型，C#5 −40.1；
+# 下层全弱（F3 −46.1 / A♭3 −52.4 / B♭3 −46.2 / C#4 −37.2，仅主模型）。按逐曲复核建议：
+# 只留上层一层 B♭m 三音（F4 A♯4 C♯5），省去低八度复制层、最高 F5 八度重复与弱七音 G#4。
+PRACTICE = [
+    (122.977, [], [65, 70, 73], '九键分层复听：只留上层一层 B♭m 三音（F4 A♯4 C♯5），省下层八度复制、F5 重复与弱七音 G#4；左手让出'),
+]
+
 CFG = dict(
     id='kiroro-mirai-he', folder='.local-work/kiroro-mirai-he', job='.local-work/jobs/443a623b0a1e92a8006b',
     title='未来へ · Kiroro', label='未来へ',
     performer='KTV 伴奏听写初稿 · 多乐器钢琴缩编建议', attribution='Kiroro《未来へ》(1998) · 录音听写初稿',
     url='https://www.bilibili.com/video/BV1KE421u7Bd/',
     ticks=16, phase=0.829, end=333.159, fifths=-1, tonic=5, start_bpm=77,
-    chords_per_bar=2, lessons=LESSONS, review=REVIEW,
+    chords_per_bar=2, practice=PRACTICE, lessons=LESSONS, review=REVIEW,
 )
 
 if __name__ == '__main__':

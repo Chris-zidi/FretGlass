@@ -23,11 +23,16 @@ function verify(){
  assert.throws(()=>trial({left:[64]}),/Invalid practice/)
  assert.throws(()=>trial({left:[52],right:[55,67],reason:''}),/Invalid practice/)
  assert.throws(()=>trial({t:9.91}),/Missing practice/)
+ assert.throws(()=>trial({left:[],right:[]}),/Invalid practice/)
+ const drop=trial({t:11.09,left:[],right:[],omit:true})
+ assert(!drop.notes.some(n=>n.t===11.09),'omit group still played')
+ assert(!audit(drop).some(i=>i.level==='ERROR'),'omit group broke the grid')
+ assert.equal(JSON.stringify(source),saved,'omit edited the source')
  const dense=trial({left:[52,55,59,64],right:[67]})
  assert(audit(dense).some(i=>i.at===9.909&&i.code==='octave'))
  assert(audit({...dense,notes:dense.notes.map(n=>n.t===9.909&&n.m===64?{...n,m:62}:n)})
   .some(i=>i.at===9.909&&i.code==='dense'))
- console.log('Blue Hour OK · 7 positions · 6 blocked edits · 2 dense warnings · source preserved')
+ console.log('Blue Hour OK · 7 positions · 6 blocked edits · omit group · 2 dense warnings · source preserved')
 }
 module.exports={phrase}
 if(require.main===module)verify()

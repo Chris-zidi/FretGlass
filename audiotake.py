@@ -260,11 +260,15 @@ def build(cfg):
         proof = dict(cfg.get('proof', {}))
         corroboration = None
         for t, left, right, reason in cfg['practice']:
-            if t not in attacks or not reason.strip() or not (left or right):
+            if t not in attacks or not reason.strip():
                 raise ValueError(f'Invalid practice group {t}')
             attacks.remove(t)
             originals = {n['m'] for n in out if n['t'] == t}
             pin = dict(t=t, left=left, right=right, reason=reason)
+            if not (left or right):
+                # Both hands empty = auditioned as no new attack (ghost/residue
+                # note). Only the practice layer drops it; candidates remain.
+                pin['omit'] = True
             if t in cfg.get('lift_together', ()):
                 pin['liftTogether'] = True
             if len(left) + len(right) > len(originals):

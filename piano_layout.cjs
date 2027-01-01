@@ -102,8 +102,14 @@ function extend(prev,candidate,at){
 }
 function pinned(group,edit){
  const keys=[...edit.left,...edit.right]
+ if(!keys.length){
+  // Auditioned as no new attack: omit the whole group from the practice
+  // arrangement only. Requires the explicit omit flag from the builder.
+  if(edit.omit!==true||!edit.reason?.trim())throw Error('Invalid practice keys at '+edit.t)
+  return [{pair:[[],[]],cost:0}]
+ }
  if(keys.length>new Set(group.map(n=>n.m)).size)throw Error('Extra practice keys at '+edit.t)
- if(!keys.length||!edit.reason?.trim()||keys.some((m,i)=>!Number.isInteger(m)||m<21||m>108||(i&&m<=keys[i-1])))
+ if(!edit.reason?.trim()||keys.some((m,i)=>!Number.isInteger(m)||m<21||m>108||(i&&m<=keys[i-1])))
   throw Error('Invalid practice keys at '+edit.t)
  const base=group.reduce((a,b)=>a.e<=b.e?a:b)
  const pair=[edit.left,edit.right].map(list=>list.map(m=>{
