@@ -2,14 +2,14 @@
 
 完整表见用户级 skill `C:\Users\23805\.workbuddy\skills\fretglass-audio-led-piano\SKILL.md`「当前目标队列」。摘要：
 
-1. `yukinohana` 雪の華（中岛美嘉，纯钢琴伴奏）— **进行中**，BV1gp4y1L7TT 已下载 + dual 完成（job 79cd7f706833732ab0be）
+1. `yukinohana` 雪の華（中岛美嘉，纯钢琴伴奏）— **已完成**（B 大调 99 小节 1507 音，验收全绿，见下方条目）
 2. `sweet-memories` SWEET MEMORIES（幾田りら ikura 钢琴版）
 3. `eyes-nose-lips` 눈,코,입 眼鼻嘴（TAEYANG，钢琴伴奏弹唱）
 4. `blue-hour` Blue Hour（岩崎太整，First Love 初恋 OST，弦乐+键盘多系统分析，参考 lilac）
 5. `manman-xihuan-ni` 慢慢喜欢你（莫文蔚，钢琴伴奏弹唱）
 6. `wo-ba-wo-zui-zui` 你把我灌醉（黄大炜，键盘都市感音色）
 7. 功能：Departures 力度系统与实体力度标点（和弦轻、整体渐强渐弱，不要哐哐砸）
-8. 换源：`sloboogie` 换 GLIM SPANKY / Notebook 版（用户已登录 YouTube，复用抓南佳孝的方法）
+8. 换源：`sloboogie` 换 GLIM SPANKY 版 — **卡在音频**：B 站仅有官方コメント動画（BV1QK4y1X7n6，192s，1 分钟后是讲话非演奏）；B 站无完整版搬运；YouTube 拉流全部失败（方法问题已写入用户级 SKILL.md「待沉淀问题」，等更强模型沉淀方法）
 
 ## 2027-01-01 · 心做し（majiko 版钢琴声部）已接入（19/19 通过）
 
