@@ -42,7 +42,7 @@ function midiNote(n,start,until,at=n.t){
  const first=Math.max(start,clock)
  if(until<=first)return
  const stamp=t=>now+(t-clock)*1000
- const vel=Math.max(30,Math.min(120,Math.round((n.vel??80)*1.1)))
+ const vel=piano?Math.max(1,Math.min(127,Math.round(n.vel??75))):Math.max(30,Math.min(120,Math.round((n.vel??80)*1.1)))
  const knots=motionKnots(n),moving=knots.length>0
  // Fit the complete gesture into the wheel's ±2 range when possible.
  // A 3-semitone bend uses key m+1 and bends from −1 to +2 without re-picking.

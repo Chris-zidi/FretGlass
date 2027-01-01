@@ -157,7 +157,23 @@ REVIEW = [
     [73, 249.999, 38, 'keep', '弱音（vel 44）且无第二模型支持：Asus4 上下文；左声道模型同报；右声道模型同报'],
 ]
 
+def departure_velocity(notes):
+    """Reproduce the approved single-pass edit from fresh velocities only."""
+    from statistics import mean
+    groups = {}
+    for note in notes:
+        groups.setdefault(note['t'], []).append(note)
+    upper = {id(max(group, key=lambda n:n['m'])) for group in groups.values()}
+    for melody, gain, spread in ((True, 1, 1.9), (False, .78, 1.4)):
+        layer = [n for n in notes if (id(n) in upper) == melody]
+        center = mean(n['vel'] for n in layer)
+        for n in layer:
+            shaped = center * gain + (n['vel'] - center) * spread * gain
+            n['vel'] = max(30, min(118, round(shaped)))
+
+
 CFG = dict(
+    shape_velocity=departure_velocity,
     id='departures', folder='.local-work/departures', job='.local-work/jobs/b81f1bf71e32d5f29e99',
     title='Departures 〜あなたにおくるアイの歌〜（弹唱伴奏）', label='Departures伴奏',
     performer='钢琴伴奏（弹唱用）· 录音听写初稿', attribution='EGOIST · ryo(supercell) · 录音分手推定',

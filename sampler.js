@@ -54,8 +54,17 @@ function cancelScoreStart(){
  pianoPending=null
  if(playing)play.textContent='Ⅱ 暂停'
 }
-function startSample(o,g,start,stopAt,elapsed=0){
- o.connect(g).connect(levelNode)
+function startSample(o,g,start,stopAt,elapsed=0,velocity=null){
+ // A soft hammer has a duller attack. Keep the same sampled piano and
+ // never colour a recorded track, backing stem, or guitar voice.
+ if(velocity!=null){
+  const hammer=ctx.createBiquadFilter()
+  hammer.type='highshelf'
+  hammer.frequency.value=2450
+  hammer.gain.value=Math.max(-4.5,Math.min(1,(velocity-70)*.09))
+  o.connect(hammer).connect(g)
+ }else o.connect(g)
+ g.connect(levelNode)
  o.start(start,elapsed);o.stop(stopAt);voices.push(o)
  o.onended=()=>voices=voices.filter(x=>x!==o)
  o.release=()=>{
@@ -81,13 +90,13 @@ function sampledSonivox(n,start,until,guitar=false){
  o.buffer=zone.buffer
  o.loop=true;o.loopStart=zone.start/zone.rate;o.loopEnd=zone.end/zone.rate
  o.playbackRate.value=2**((n.m-zone.root+zone.cents/100)/12)
- const gain=.19*Math.min(1.35,(n.vel??75)/68)
+ const gain=.19*(guitar?Math.min(1.35,(n.vel??75)/68):gainOf(n.vel))
  const tail=guitar?.09:Math.min(.42,Math.max(.13,.22+(n.e-(n.up??n.e))*.09))
  const stopAt=until+tail
  g.gain.setValueAtTime(gain,start)
  g.gain.exponentialRampToValueAtTime(Math.max(.0002,gain*Math.exp(-(guitar?2.3:1.15)*(until-start))),until)
  g.gain.exponentialRampToValueAtTime(.0001,stopAt)
- startSample(o,g,start,stopAt)
+ startSample(o,g,start,stopAt,0,guitar?null:n.vel)
 }
 function sampledPiano(n,start,until){
  const zone=proActive&&zoneFor(n.m)
@@ -96,7 +105,7 @@ function sampledPiano(n,start,until){
  const o=ctx.createBufferSource(),g=ctx.createGain()
  o.buffer=zone.buffer
  o.playbackRate.value=2**((n.m-zone.root)/12)
- const gain=.42*Math.min(1.35,(n.vel??75)/68)
+ const gain=.42*gainOf(n.vel)
  const tail=.18
  // A resume within a held note must not fire the hammer all over again.
  const elapsed=Math.max(0,(offset-n.t)/rate)*o.playbackRate.value
@@ -107,5 +116,5 @@ function sampledPiano(n,start,until){
  if(elapsed)g.gain.linearRampToValueAtTime(gain,Math.min(start+.012,stopAt))
  g.gain.setValueAtTime(gain,Math.max(start,stopAt-.12))
  g.gain.linearRampToValueAtTime(.0001,stopAt)
- startSample(o,g,start,stopAt,elapsed)
+ startSample(o,g,start,stopAt,elapsed,n.vel)
 }

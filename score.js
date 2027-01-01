@@ -1,4 +1,5 @@
 import {arrange as practiceLayout,groupsOf as layoutGroups} from './piano_layout.cjs'
+import {shapePiano,gainOf} from './expression.cjs'
 import small from './small.json'
 import firstNotes from './first_practice.cjs'
 import firstLyrics from './first-lyrics.json'
@@ -14,7 +15,7 @@ function parse(bytes,name){
   const suffix={min:'m',min7:'m7',maj:'',maj7:'maj7',minmaj7:'mMaj7'}[quality]??quality
   return {at:mid.header.ticksToSeconds(m.ticks),name:root==='N'?'—':root+suffix,caption:'BTC 推测',btc:true}
  })
- return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({guitar:k.instrument.family==='guitar',writtenKey,markers,pedals:midiPedals(k),name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
+ return mid.tracks.filter(k=>k.notes.length).map((k,i)=>({guitar:k.instrument.family==='guitar',writtenKey,markers,pedals:midiPedals(k),name:k.name||'轨道 '+(i+1),notes:k.notes.map(n=>({m:n.midi,vel:k.instrument.family==='guitar'?undefined:Math.max(1,Math.round(n.velocity*127)),writtenVelocity:k.instrument.family!=='guitar',beats:n.durationTicks/mid.header.ppq,t:n.time,e:n.time+n.duration,bar:Math.floor(n.ticks/(4*mid.header.ppq))+1}))}))
  }
  const score=importer.ScoreLoader.loadScoreFromBytes(bytes)
  let times=[],start=0,bpm=score.tempo||100
@@ -31,7 +32,11 @@ function parse(bytes,name){
  let t=start+beat.playbackStart*step
  for(let n of beat.notes){
  let s=st.tuning.length+1-n.string
- notes.push({t,e:t+beat.playbackDuration*step,beats:beat.playbackDuration/960,bend:n.bendPoints?.map(p=>[p.offset/60,p.value/2]),m:n.realValue,bar:j+1,h:k.staves.length>1?h===0?1:0:undefined,s:n.string>0?s:null,f:n.fret,label:beat.chord?.name})
+ // alphaTab defaults to forte even with no printed dynamics. Treat an
+ // unvarying default as unspecified; map non-linear enum values explicitly.
+ const dyn=n.dynamics??beat.dynamics
+ const vel=[30,40,49,60,70,80,92,105,24,19,14,111,117,124,94,91,86,84,88,95,102,109,98,32,66,99][dyn]
+ notes.push({vel:st.tuning.length?undefined:vel,writtenVelocity:!st.tuning.length&&dyn!==5&&Number.isFinite(vel),t,e:t+beat.playbackDuration*step,beats:beat.playbackDuration/960,bend:n.bendPoints?.map(p=>[p.offset/60,p.value/2]),m:n.realValue,bar:j+1,h:k.staves.length>1?h===0?1:0:undefined,s:n.string>0?s:null,f:n.fret,label:beat.chord?.name})
  }
  }
  }))
@@ -80,6 +85,7 @@ function setup(){
    ui.status.textContent='双手练习编配 · 保留原始文件 · 合并或省去 '+draft.take.layout.omitted+' 音'
   }
  }
+ if(piano)shapePiano(ns,recording?recordingSong:ensemble?'lilac':teaching?'lesson':'import')
  if(piano&&ui.solo.selectedIndex)ns=ns.filter(n=>(n.h??Number(n.m>=60))===ui.solo.selectedIndex-1)
  strings=part.tuning?.length||6
  let tune=part.tuning?.length?part.tuning:[64,59,55,50,45,40]
@@ -392,6 +398,7 @@ for(const row of [ui.bars,chordRail.el]){
 }
 
 const entrySong=new URLSearchParams(location.search).get('song')
+window.__fretDynamics=()=>piano?frames.flatMap(f=>f.hit.map(n=>[n.t,n.m,n.h,n.sourceVel,n.vel,n.expression])):[]
 window.__fretFirst=()=>({contacts:frames[index]?.ns.filter(n=>n.t<=t&&n.up>t).map(n=>[n.m,n.h,n.finger]),first:!!recording&&recordingSong==='first',inC,key:pcLabel(tonic()),keyText:ui.keyName.textContent,homeKey:ui.homeKey.textContent,
  notes:frames.reduce((n,f)=>n+f.hit.length,0),bars:barOrder.length,end,keys:keyModules.map(k=>k.join(':')),
  videoChords:barOrder.filter(b=>b.source==='视频和弦').length,lyricCount:firstLyrics.length,lyric:ui.lyricBar.hidden?null:ui.lyricJp.textContent+' / '+ui.lyricCn.textContent,

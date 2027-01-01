@@ -374,6 +374,7 @@ function pianoScore(){
   })
   // Dynamics: bar-average velocity -> p/pp/mp/mf/f symbols plus crescendo/decrescendo hairpins.
   // Charts without velocity data (classical scores) silently skip the whole block.
+  const dynSource=page.flatMap(b=>b.frames).find(f=>f.hit.length)?.hit[0]?.expression||'练习建议'
   const dynOf=v=>v<50?'pp':v<60?'p':v<68?'mp':v<76?'mf':v<84?'f':'ff'
   const dynVals=page.map(b=>{
    const vs=b.frames.flatMap(f=>f.hit).map(n=>n.vel).filter(Number.isFinite)
@@ -387,7 +388,7 @@ function pianoScore(){
    const sym=dynOf(v),prev=i?dynVals[i-1]:null
    if(prev!=null&&dynOf(prev)===sym)return
    const w=sym.length*7,x=dynX(i)+4+w/2,y=-82
-   dynSvg+='<text class="dynMark" data-bar="'+b.bar+'" data-dyn="'+sym+'" x="'+x.toFixed(1)+'" y="'+y+'" font-size="13" font-style="italic" font-weight="600" font-family="Georgia,serif" fill="#9fd8ff" text-anchor="middle">'+sym+'</text>'
+   dynSvg+='<text class="dynMark" data-bar="'+b.bar+'" data-dyn="'+sym+'" x="'+x.toFixed(1)+'" y="'+y+'" font-size="13" font-style="italic" font-weight="600" font-family="Georgia,serif" fill="#9fd8ff" text-anchor="middle"><title>'+dynSource+' · 小节平均力度 '+Math.round(v)+'</title>'+sym+'</text>'
    occupied.push({x0:x-w/2-1,x1:x+w/2+1,y0:y-13,y1:y+3})
   })
   for(let i=0;i<page.length-1;i++){
@@ -400,7 +401,7 @@ function pianoScore(){
   }
   // Single-bar pages (takes) never show bar-to-bar hairpins, so also compare the
   // two halves of the current bar: a phrase that swells inside one bar gets its wedge.
-  for(const b of page){
+  if(page.length===1)for(const b of page){
    const half=Math.floor(b.frames.length/2)
    if(half<2)continue
    const mean=fs2=>{const vs=fs2.flatMap(f=>f.hit).map(n=>n.vel).filter(Number.isFinite);return vs.length?vs.reduce((a,c)=>a+c,0)/vs.length:null}

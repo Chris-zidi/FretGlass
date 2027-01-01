@@ -50,6 +50,7 @@ PRACTICE = [
 ]
 
 CFG = dict(
+    chord_overrides={52: ['Gadd9', 'Gadd9']},  # Preserve the published label on rebuild.
     id='sloboogie', folder='.local-work/sloboogie', job='.local-work/jobs/047aa235e0eeef2040e6',
     title='スローなブギにしてくれ (I want you)', label='慢布吉',
     performer='南佳孝 原版录音 · 录音听写初稿', attribution='南佳孝 · 录音分手推定',

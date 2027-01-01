@@ -56,6 +56,7 @@ PRACTICE = [
 ]
 
 CFG = dict(
+    chord_overrides={40: ['Gm7', 'C']},  # Preserve the published label on rebuild.
     id='littleroot', folder='.local-work/littleroot', job='.local-work/jobs/0bc122044ef658d3e64a',
     title='未白镇 Littleroot Town', label='未白镇',
     performer='宙斯乐谱 钢琴演奏 · 录音听写初稿', attribution='Pokémon RSE · 一下地 (チェノ) · 录音分手推定',

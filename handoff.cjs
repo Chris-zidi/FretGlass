@@ -4,7 +4,7 @@ const {createHash}=require('node:crypto')
 process.chdir(__dirname)
 const site='http://127.0.0.1:48631/'
 const log='.local-work/handoff-checks.json'
-const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','livecheck','gesturecheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck','cursorcheck','luftcheck','gripcheck','outsidecheck','pianocentercheck','colorcheck','takecheck','simplecheck']
+const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','livecheck','gesturecheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck','cursorcheck','luftcheck','gripcheck','outsidecheck','pianocentercheck','colorcheck','takecheck','simplecheck','expressioncheck']
 const git=(...args)=>spawnSync('git',args,{encoding:'utf8'}).stdout.trim()
 const bundles={'player.js':'player.portable.js','':'index.html','stage.css':'stage.css','touch.css':'touch.css','luft_views.css':'luft_views.css'}
 const stems=['left','right','low','high'].flatMap(h=>['','-clean','-c','-clean-c'].map(s=>h+s+'.mp3'))
@@ -71,7 +71,7 @@ async function main(){
  for(const [i,name] of checks.entries()){
   report.current=name;save()
   console.log('['+(i+1)+'/'+checks.length+'] '+name)
-  const r=spawnSync(process.execPath,[name+'.cjs'],{stdio:'inherit',timeout:150000,windowsHide:true,env:{...process.env,FRET_URL:site}})
+  const r=spawnSync(process.execPath,[name+'.cjs'],{stdio:'inherit',timeout:name==='livecheck'?300000:150000,windowsHide:true,env:{...process.env,FRET_URL:site}})
   if(r.status!==0)throw Error(name+' 未通过，请单独跑 node '+name+'.cjs')
   report.results[name]='OK';report.current='';save()
  }

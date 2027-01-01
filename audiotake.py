@@ -250,6 +250,8 @@ def build(cfg):
                 fifths=cfg['fifths'], tonic=cfg['tonic'], notes=out,
                 starts=[b['at'] for b in bars], bars=bars, duration=cfg['end'],
                 pedals=pedal, lessons=cfg['lessons'])
+    if cfg.get('shape_velocity'):
+        cfg['shape_velocity'](out)
     if cfg.get('practice'):
         # The recorded candidate track remains intact. Pin only the auditioned
         # groups, by recording time, so a stale edit cannot hit another note.
