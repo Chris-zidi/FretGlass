@@ -1,6 +1,14 @@
-## 2026-12-31 · 鲁夫特 153 个手型外音动态教学（进行中）
+## 2027-01-01 · 鲁夫特 153 个手型外音动态教学（19/19 通过）
 
-根目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，基线 0de2f51。先看 [接手提示](skills/fretglass/references/prompts.md)，执行 `node gripaudit.cjs luft_grips.config.json` 应见 153 个 outside、662 个音。起点为 [实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=2)。实际是 97 组多音拨弦。已用 griphear.py 生成 153 个参考音与 0.65 倍速分轨配对，在 .local-work/luft/evidence/listen.wav 按 listen.csv 逐个复听。grip_excursions.cjs 给出连续动作和临时指型。luft-outside.json 已产出，41 个音证据较强，112 个音有重叠等疑点，无足够替换依据。复跑 `.\.local-work\audio\Scripts\python.exe -B -X utf8 luft_outside.py --check`，再跑同解释器的 griphear.py。正在接 excursion_view.js 到实弹估计页面。原始 TAB、整扫和钢琴居中不得改写。
+根目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，基线 0de2f51。先看 [接手提示](skills/fretglass/references/prompts.md)，执行 `node gripaudit.cjs luft_grips.config.json` 应见 153 个 outside、662 个音。起点为 [实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=2)。实际是 97 组多音拨弦。已用 griphear.py 生成 153 个参考音与 0.65 倍速分轨配对，在 .local-work/luft/evidence/listen.wav 按 listen.csv 逐个复听。grip_excursions.cjs 给出连续动作和临时指型。luft-outside.json 已产出，41 个音证据较强，112 个音有重叠等疑点，无足够替换依据。复跑 `.\.local-work\audio\Scripts\python.exe -B -X utf8 luft_outside.py --check`，再跑同解释器的 griphear.py。证据和手型已提交 f66a157。excursion_view.js 接入实弹估计页，[外音 2](http://127.0.0.1:48631/?song=luft&view=guitar&outside=2) 可切从和弦和连着弹。人工浏览器测试 0.65 倍循环与 360–1440 宽切换，指板高度稳定。界面 52b6193。node outsidecheck.cjs --table 已通过，node handoff.cjs --test 已通过 19/19。
+
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+node handoff.cjs
+python -B -X utf8 skills/fretglass/scripts/run.py outside
+```
+
+成功会输出 Luft outside OK 和 Outside OK。逐音动作表在 `.local-work/luft/evidence/鲁夫特空港-153个手型外音.csv`，和 listen.wav 每 0.95 秒一项的序号一致。每次对比两套手型的真实接触范围，至少检查第 2 节第 9–15 拨小横按、第 35 节只抬小指、第 42 节 9 品移把与就近替代。下一步只有拿到同版实拍或更干净的录音再处理待核音。分轨同频不足以改谱。原始 TAB、整扫和钢琴居中不得改写。
 
 ## 2026-12-31 · 已交付鲁夫特减弦练习与钢琴居中
 

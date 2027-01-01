@@ -21,6 +21,21 @@ python -B -X utf8 skills/fretglass/scripts/run.py grips
 - `node gripaudit.cjs 新曲.config.json` 只预检，不发布。Luft 样本为 53 小节、74 处、34 型、109 扫、236 组、662 音，153 音在底形外。这些是结构计数。若出现不可换弦，先回查变调夹、音区和原谱，禁止删音移八度来过检。套用 `luft_practice.cjs` 调 `grip_engine.cjs` 的 makePractice，把歌曲自身节奏和手型交给它，复用 grip_view.js 与原始播放时钟。新歌需自己接页面与测试，不能直接覆盖旧曲数据。
 - `grips` 不带参数跑鲁夫特静态核对和真实浏览器。应出现 Luft grips OK、1089 attacks 和 mobile touch。用 gripcheck.cjs 的逐组断言验双图、留指、休止、试听和窄屏。自动计数不能当作听辨准确率。
 
+## 手型外音
+
+先看当前变调夹下的建议按法。手型外音只指这一个弦品落在完整手型之外，可能仍是和弦内音。不要按“音错了”自动删除，也不要把整扫时的留指套到临时手型。
+
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+python -B -X utf8 skills/fretglass/scripts/run.py outside
+```
+
+- 仅用于已缓存的鲁夫特旧版 P1，需 48631 网页、音频环境与 FFmpeg。命令依次执行 `luft_outside.py --check`、`griphear.py`、`node outsidecheck.cjs --table`。分轨与表格在 `.local-work/luft/evidence/`，保留在本地。已发布证据是 luft-outside.json。只做网页回归可直接用 `node outsidecheck.cjs`。
+- 复核。两声道分别取能量，六频带对齐保调 0.65 倍，核基音、泛音、前后能量、前一拨延续、邻音与八度、钢琴和其他分轨。YourMT3+ 的两个输入共用模型，慢放也来自同一份演奏。都不能当成额外独立投票。依 listen.csv 从头听 listen.wav 每对参考音与吉他片段，单独比较同一拨的每颗音。程序能产生试听材料，不能代替复听。112 个待核不等于 112 个错误。
+- 手型。按 strokeId 和 MIDI 关联旁证。以本次实际拨的弦品索引临时左手形状，模板见 luft_excursion_shapes.json。6→1 弦写品位和指号，最后可加 3-1 表示 3 弦上的指头一直横按到 1 弦，即使 1 弦还按着更高的音。空弦指号 0。单手最多跨四个相邻品位。核对每一拨所有同时音和按住未弹的弦，某指横按不可压掉空弦。原手型与临时形状作正反比较，另按实际前后拨弦分别比较。换指、横按范围变化和单纯同音都不能直接叫留指。
+- 页面。打开 [第 2 小节小指](http://127.0.0.1:48631/?song=luft&view=guitar&outside=2)，查看连着弹和从和弦两种提示。第 2 小节第 9–15 拨保留食指小横按、中指与无名指，小指交替。第 35 小节 [外音 134](http://127.0.0.1:48631/?song=luft&view=guitar&outside=134) 验证松小指露出横按。第 42 小节 [外音 151](http://127.0.0.1:48631/?song=luft&view=guitar&outside=151) 可用相对 4 弦 4 品和 5 弦 5 品就近换弦。实弹估计仍保留原来的 5 弦 9 品、4 弦空弦。听单音使用钢弦采样，循环使用吉他分轨。预备和回位不增加发声音符。
+- 换歌。先预检新曲配置，再为该曲生成独立证据和手型模板，按 `planExcursions(practice, templates)` 验证手型。必须替换来源、实际调弦、品位范围、拍速、录音时轴、手工特例和计数。新曲不得直接跑鲁夫特 outside 作为验收。
+
 ## 最短可复用流程
 
 在 D:\项目库\1. Tool\FretGlass 工作。服务已在线就复用。离线时在项目目录运行 node server.cjs --open。默认页保留钢琴，直接查吉他用 http://127.0.0.1:48631/?song=red 。

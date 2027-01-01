@@ -10,7 +10,7 @@ if sys.argv[1:2]==['take']:
  cmd=[audio,'-B','-X','utf8',root/'practice_take.py',*sys.argv[2:]]
  sys.exit(subprocess.call(cmd,cwd=root))
 parser=argparse.ArgumentParser()
-parser.add_argument('task',choices=['take','preflight','golden','dual','compare','layers','board','grips','redcheck','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
+parser.add_argument('task',choices=['take','preflight','golden','dual','compare','layers','board','grips','outside','redcheck','stagecheck','ensemble','inspect','piano','guitar','lesson','build','check','wave'])
 parser.add_argument('source',nargs='?')
 parser.add_argument('--start',type=float,default=0)
 parser.add_argument('--duration',type=float)
@@ -45,6 +45,12 @@ if task=='golden':
 if task=='redcheck':
  source=Path(args.source).resolve(strict=True) if args.source else None
  run(audio,'-X','utf8',root/'redcheck.py',*([source] if source else []))
+ sys.exit()
+if task=='outside':
+ if args.source:parser.error('outside verifies Luft P1 only. For a new song start with grips <config.json>.')
+ run(audio,'-B','-X','utf8',root/'luft_outside.py','--check')
+ run(audio,'-B','-X','utf8',root/'griphear.py')
+ run('node','outsidecheck.cjs','--table')
  sys.exit()
 if task=='grips':
  if args.source:

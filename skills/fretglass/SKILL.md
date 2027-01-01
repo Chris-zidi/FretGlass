@@ -23,6 +23,7 @@ description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴双手�
 ## 电吉他跟练
 
 - 弹唱转局部和弦，先看 references/guitar-board.md 的「整扫到双音」。默认整扫，再看完整半透明手型中拨哪几弦，最后看原版 TAB。`python -B -X utf8 skills/fretglass/scripts/run.py grips 新曲.config.json` 预检，无参数验证鲁夫特实页。原谱、建议按法、钢弦示范分开。
+- 手型外音先读 references/guitar-board.md 的「手型外音」。在鲁夫特旧版用 `python -B -X utf8 skills/fretglass/scripts/run.py outside` 复核音频、试听表和网页。听清音高不等于能确定弦品。多音按同一拨整体解，分开比较从和弦回位和实际下一拨，空弦松指，跨度大就移把。
 - 先读 references/guitar-board.md。只显示固定指板和连续 TAB，不再生成模拟吉他手。琴头左、琴身右、1 弦在上，按音频时间平滑切换逐弦轮廓，准时亮起弦品。下一音用虚线圈。
 - 最短路径为 board 谱子路径。音视频先 guitar 文件 --brief，再 board 生成的 Practice.mid。若同任务有 BTC 识别，会另存携带和弦标记的 Guitar.mid。保留原 MIDI，GP 弦品优先于 MIDI 建议。不要移植其他曲目的调、时间锚或推弦。
 - board 不传谱时验证 Red Swan。改动前端后用 build，再 board、stagecheck --brief，改动时钟或音频另跑 wave。详细日志保留在 .local-work/checks。默认只读摘要和差异。

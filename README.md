@@ -4,6 +4,8 @@
 
 [鲁夫特空港 · 弹唱整扫](http://127.0.0.1:48631/?song=luft&view=guitar&bar=1&listen=guide) · [半透明手型与实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=1) · [整扫到双音的复用方法](skills/fretglass/references/guitar-board.md)。有 Node.js 即可用 `node gripaudit.cjs` 核手型，实页验收用 `node gripcheck.cjs`。
 
+[鲁夫特手型外音 · 逐音练习](http://127.0.0.1:48631/?song=luft&view=guitar&outside=2)　从原和弦伸指再回位，或跟上一拨连弹。可听单音、循环分轨、查看存疑原因。复核步骤见 [手型外音](skills/fretglass/references/guitar-board.md)。
+
 只有 Git 仓库和 Node.js 时，先用 `node takeaudit.cjs` 核对萨蒂两版谱面与分手记录。原始音视频、模型和本机试听缓存不在仓库里。
 
 本地运行的钢琴 / 吉他练习器。在浏览器里打开即可使用：本地读谱、本地合成发声，不需要联网，也不会上传任何数据。
