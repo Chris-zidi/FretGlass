@@ -1,6 +1,8 @@
-## 2027-01-01 · 钢琴分手、音色和四和弦栏修复中
+## 2027-01-01 · 钢琴分手、音色和四和弦栏——接力验收完成（19/19）
 
 根目录 `D:\项目库\1. Tool\FretGlass`，分支 wip/red-swan-movable-do，接手时 68c4de0，工作区干净。先看 [录音直出手册](skills/fretglass/references/audio-led-piano.md) 和 [通用提示](skills/fretglass/references/prompts.md)。先运行 `node handoff.cjs`，再看 [SWEET MEMORIES](http://127.0.0.1:48631/?song=sweet-memories) 54.2 秒、慢慢喜欢你 182.49 秒。旧 motion.js/score.js 循环指号，livecheck 只检查 1–5，未检查可弹性。旧 barTheory 有四和弦文字，#bars 仍跟随可见小节数。playable.cjs 已接入 take_catalog.cjs，未改 takes 原件。先读 [可弹性手册](skills/fretglass/references/playable-piano.md)。新四和弦行已试 28 首，音源冷启动已试。正在修手腕路径与重渲染分手，检查 .local-work/soundaudit/finalremix.log。不得回退其他协作者曲库。《回遊する想い》已由 a6b61cf 收录，29 小节、344 音，之前全站测试快照 19/19。
+
+**接力验收（WorkBuddy，2027-01-01 15:20）**：`node handoff.cjs --test` 19/19 通过；`node chordrailcheck.cjs` 11 项全过；`node playable.cjs` 已跑 8 首主力曲（换手率约 10%，yukinohana 省 0 音、manman 省 122/1628）。固定案例实测达手册预期：SWEET MEMORIES 54.230s → 左手留 39、右手 58/61/63；慢慢喜欢你 182.486s → 15 音减为 6 音（左手 60/64/67 + 右手旋律壳 86/91/93）。浏览器实测 sweet-memories：状态栏「双手练习编配 · 合并或省去 69 音」、chordRail 4 格渲染正确、NOW 跟随、无 NaN 无 JS 错误。音源审计 soundaudit 全 18 曲 0 问题。**接力待办**：①manman 省 122 音偏多，抽查内声减音是否合理；②soundcheck 首次/再次播放同音色实测未落档；③队列 #4 blue-hour 转写未跑（源就绪）。
 
 ## 2027-01-01 · 眼鼻嘴（TAEYANG 纯钢琴伴奏版）已接入（19/19 通过）
 
