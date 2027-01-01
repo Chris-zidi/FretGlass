@@ -521,8 +521,57 @@ function glassHand(x,h,targets){
  }
 }
 
+import {createChordRail} from './chordrail.js'
+const chordRail=createChordRail(ui.bars,jump)
 const barMap=new Map()
 let shownBar=null
+function railCuts(b,stop){
+ // Gather real change times, then query the same active harmony used by the
+ // score. Older Chopin clips count three subdivisions per beat from firstPulse.
+ if(classic()){
+  const row=classicBar(b.bar)
+  const ticks=row.changes?.map(c=>c.at)??row.chordTimes??
+   (row.pulse||[]).filter((_,i)=>(i+(row.firstPulse??0))%3===0)
+  return [b.at,...ticks.filter(at=>at>b.at+.0005&&at<stop)].map(at=>{
+   const p=classicChordAt(b.bar,at)
+   return {at,chord:p.name,root:(p.root+shiftAt(at)+12)%12,suffix:p.suffix}
+  })
+ }
+ if(teaching){
+  const i=courseStart+b.bar-1
+  return [0,6].filter(j=>b.at+j*.325<stop).map(j=>{
+   const at=b.at+j*.325,chord=chordLabel(courseName(i,j))
+   return {at,chord,...parseChord(chord.replaceAll('♯','#').replaceAll('♭','b'))}
+  })
+ }
+ if(recording&&recordingSong==='first'){
+  // The video labels have 0.1 s precision. Snap near-bar labels to the bar
+  // edge rather than showing a fleeting duplicate from the preceding bar.
+  const cuts=[b.at,...firstChords.segments.map(s=>s[0]).filter(at=>at>b.at+.16&&at<stop-.16)]
+  return cuts.map((at,i)=>{
+   const raw=videoChordAt(at,cuts[i+1]??stop),p=raw&&parseChord(raw)
+   if(!p)return {at,chord:b.name,root:b.root,suffix:b.suffix}
+   return {at,chord:chordDisplay(p,shiftAt(at)),root:(p.root+shiftAt(at)+12)%12,suffix:p.suffix}
+  })
+ }
+ return [{at:b.at,chord:b.name,root:b.root,suffix:b.suffix}]
+}
+function railEvents(){
+ return barOrder.flatMap((b,i)=>{
+  const stop=barOrder[i+1]?.at??end
+  // Consecutive identical estimates within this measure represent one hold.
+  // Reset at every bar line, including two measures of the very same chord.
+  const cuts=railCuts(b,stop).filter((c,j,a)=>c.at<stop&&(!j||c.chord!==a[j-1].chord))
+  if(classic()&&cuts.length>1)b.text='本小节 '+cuts.map(c=>c.chord).join(' → ')+'。'
+  return cuts.map((item,j)=>{
+   const {root,suffix,at}=item,key=tonicAt(at)
+   const degree=Number.isFinite(root)?roman(root,suffix||'',key):''
+   const rankText=degree?degrees[(root-key+12)%12].replace('♭','降')+'级':''
+   const position=cuts.length>1?(j+1)+'/'+cuts.length:''
+   return {...item,bar:b.bar,stop:cuts[j+1]?.at??stop,degree,rankText,position,source:b.source}
+  })
+ })
+}
 function analyzeBars(){
  barMap.clear();shownBar=null
  frames.forEach((f,i)=>{
@@ -536,9 +585,11 @@ function analyzeBars(){
  if(ensemble)barOrder.forEach(bandHarmony)
  if(teaching)barOrder.forEach(courseHarmony)
  colorBars(barOrder)
+ chordRail.load(railEvents())
 }
 function barStrip(page,barWidth,W){
  ui.bars.replaceChildren()
+ ui.bars.style.setProperty('--measure-gutter',100*85/W+'%')
  page.forEach((b,i)=>{
   const bar=b.bar,button=document.createElement('button')
   button.style.left=100*(85+i*barWidth)/W+'%'
@@ -563,6 +614,7 @@ function barStrip(page,barWidth,W){
  shownBar=null;markRange()
 }
 function highlightBar(bar){
+ chordRail.sync(t,selectedBars)
  if(shownBar===bar)return
  shownBar=bar
  for(const el of ui.bars.children)el.classList.toggle('now',el.dataset.bar===String(bar))

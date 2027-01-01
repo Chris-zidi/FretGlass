@@ -1,10 +1,73 @@
 import zones from './piano-bank.json'
 import steel from './steel-bank.json' // SONiVOX Steel-str.Gt, same license.
 // SONiVOX Piano 1, extracted and repackaged from alphaTab. See SONIVOX-LICENSE.txt.
-// Salamander Grand Piano (Alexander Holm, CC-BY): 每小三度一个采样，懒加载解码后优先使用。
-let proZones=null
-window.__pianoPro=()=>proZones&&{zones:proZones.length,decoded:proZones.filter(z=>z.buffer||z.failed).length}
-fetch('piano-pro-bank.json').then(r=>r.ok?r.json():Promise.reject(r.status)).then(zs=>proZones=zs).catch(()=>{})
+// Salamander Grand Piano (Alexander Holm, CC-BY). Keep one timbre throughout a take,
+// including the first attack, the first visit to a new register and loop restarts.
+let proZones=null,proActive=false,pianoPending=null
+const proBank=fetch('piano-pro-bank.json').then(r=>r.ok?r.json():Promise.reject(r.status))
+ .then(zs=>{if(Array.isArray(zs)&&zs.length)proZones=zs}).catch(()=>{})
+window.__pianoPro=()=>proZones&&{zones:proZones.length,decoded:proZones.filter(z=>z.buffer).length,
+ failed:proZones.filter(z=>z.failed).length,pending:!!pianoPending,active:proActive}
+const zoneFor=m=>proZones?.find(z=>m>=z.min&&m<=z.max)
+function decodePiano(z){
+ if(!z.decoding)z.decoding=Promise.resolve().then(()=>{
+  const bytes=Uint8Array.from(atob(z.mp3),c=>c.charCodeAt(0))
+  return ctx.decodeAudioData(bytes.buffer)
+ }).then(b=>{b._pro=true;z.buffer=b}).catch(()=>{z.failed=true})
+ return z.decoding
+}
+function startScore(at){
+ if(!piano||luftDemo()){arm(at);return}
+ const source=strOpen&&strNotes().length?strNotes():null
+ const needed=new Set()
+ function add(n){if(n.m>=21&&n.m<=108)needed.add(n.m)}
+ if(source)source.forEach(add)
+ else for(const frame of frames)frame.hit.forEach(add)
+ const required=()=>[...new Set([...needed].map(zoneFor))]
+ if(proZones&&required().every(z=>z?.buffer)){
+  proActive=true;ui.mix.options[1].text='谱音对照';arm(at);return
+ }
+ // Freeze the playhead during the initial decode. A later pause, seek or song
+ // change invalidates this exact request, so it can never restart stale audio.
+ const request=pianoPending={}
+ const ready=proBank.then(async()=>{
+  if(!proZones||pianoPending!==request)return false
+  const list=required()
+  await Promise.all(list.filter(Boolean).map(decodePiano))
+  return list.every(z=>z?.buffer)
+ })
+ const timeout=new Promise(resolve=>{request.timer=setTimeout(()=>resolve(false),2500)})
+ play.textContent='Ⅱ 备音'
+ Promise.race([ready,timeout]).then(ok=>{
+  clearTimeout(request.timer)
+  if(pianoPending!==request)return
+  pianoPending=null
+  proActive=ok
+  play.textContent='Ⅱ 暂停'
+  ui.mix.options[1].text=ok?'谱音对照':'谱音对照 · 备用琴'
+  arm(at)
+ })
+}
+function cancelScoreStart(){
+ if(!pianoPending)return
+ clearTimeout(pianoPending.timer)
+ pianoPending=null
+ if(playing)play.textContent='Ⅱ 暂停'
+}
+function startSample(o,g,start,stopAt,elapsed=0){
+ o.connect(g).connect(levelNode)
+ o.start(start,elapsed);o.stop(stopAt);voices.push(o)
+ o.onended=()=>voices=voices.filter(x=>x!==o)
+ o.release=()=>{
+  const now=ctx.currentTime
+  if(now<=start){o.stop();return}
+  const gain=g.gain
+  if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(now)
+  else{const value=gain.value;gain.cancelScheduledValues(now);gain.setValueAtTime(value,now)}
+  gain.linearRampToValueAtTime(0,now+.014)
+  o.stop(Math.min(stopAt,now+.015))
+ }
+}
 function sampledSonivox(n,start,until,guitar=false){
  const zone=(guitar?steel:zones).find(z=>n.m>=z.min&&n.m<=z.max)
  if(!zone)return
@@ -18,39 +81,31 @@ function sampledSonivox(n,start,until,guitar=false){
  o.buffer=zone.buffer
  o.loop=true;o.loopStart=zone.start/zone.rate;o.loopEnd=zone.end/zone.rate
  o.playbackRate.value=2**((n.m-zone.root+zone.cents/100)/12)
- const gain=(guitar?.19:.34)*Math.min(1.35,(n.vel??75)/68)
+ const gain=.19*Math.min(1.35,(n.vel??75)/68)
  const tail=guitar?.09:Math.min(.42,Math.max(.13,.22+(n.e-(n.up??n.e))*.09))
  const stopAt=until+tail
  g.gain.setValueAtTime(gain,start)
  g.gain.exponentialRampToValueAtTime(Math.max(.0002,gain*Math.exp(-(guitar?2.3:1.15)*(until-start))),until)
  g.gain.exponentialRampToValueAtTime(.0001,stopAt)
- o.connect(g).connect(levelNode)
- o.start(start);o.stop(stopAt);voices.push(o)
- o.onended=()=>voices=voices.filter(x=>x!==o)
+ startSample(o,g,start,stopAt)
 }
 function sampledPiano(n,start,until){
- const zone=proZones&&proZones.find(z=>n.m>=z.min&&n.m<=z.max)
- if(!zone)return sampledSonivox(n,start,until)
- if(!zone.buffer){
-  // 解码期间用 SONiVOX 兜底，解码完成后自动切换
-  if(!zone.failed&&!zone.decoding){
-   zone.decoding=true
-   const bytes=Uint8Array.from(atob(zone.mp3),c=>c.charCodeAt(0))
-   ctx.decodeAudioData(bytes.buffer).then(b=>{b._pro=true;zone.buffer=b}).catch(()=>{zone.failed=true;zone.decoding=false})
-  }
-  return sampledSonivox(n,start,until)
- }
+ const zone=proActive&&zoneFor(n.m)
+ if(!zone?.buffer)return sampledSonivox(n,start,until)
  // Salamander 采样自带自然衰减与制音器尾音，不再叠加指数衰减；音符结束短淡出。
  const o=ctx.createBufferSource(),g=ctx.createGain()
  o.buffer=zone.buffer
  o.playbackRate.value=2**((n.m-zone.root)/12)
  const gain=.42*Math.min(1.35,(n.vel??75)/68)
  const tail=.18
- const stopAt=Math.min(until+tail,start+zone.buffer.duration/o.playbackRate.value)
- g.gain.setValueAtTime(gain,start)
+ // A resume within a held note must not fire the hammer all over again.
+ const elapsed=Math.max(0,(offset-n.t)/rate)*o.playbackRate.value
+ const stopAt=Math.min(until+tail,start+(zone.buffer.duration-elapsed)/o.playbackRate.value)
+ if(stopAt<=start)return
+ // Fade into the sustain when resuming. A fresh note keeps its natural attack.
+ g.gain.setValueAtTime(elapsed?0:gain,start)
+ if(elapsed)g.gain.linearRampToValueAtTime(gain,Math.min(start+.012,stopAt))
  g.gain.setValueAtTime(gain,Math.max(start,stopAt-.12))
  g.gain.linearRampToValueAtTime(.0001,stopAt)
- o.connect(g).connect(levelNode)
- o.start(start);o.stop(stopAt);voices.push(o)
- o.onended=()=>voices=voices.filter(x=>x!==o)
+ startSample(o,g,start,stopAt,elapsed)
 }

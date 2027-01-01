@@ -1,3 +1,7 @@
+## 2027-01-01 · 钢琴分手、音色和四和弦栏修复中
+
+根目录 `D:\项目库\1. Tool\FretGlass`，分支 wip/red-swan-movable-do，接手时 68c4de0，工作区干净。先看 [录音直出手册](skills/fretglass/references/audio-led-piano.md) 和 [通用提示](skills/fretglass/references/prompts.md)。先运行 `node handoff.cjs`，再看 [SWEET MEMORIES](http://127.0.0.1:48631/?song=sweet-memories) 54.2 秒、慢慢喜欢你 182.49 秒。旧 motion.js/score.js 循环指号，livecheck 只检查 1–5，未检查可弹性。旧 barTheory 有四和弦文字，#bars 仍跟随可见小节数。playable.cjs 已接入 take_catalog.cjs，未改 takes 原件。先读 [可弹性手册](skills/fretglass/references/playable-piano.md)。新四和弦行已试 28 首，音源冷启动已试。正在修手腕路径与重渲染分手，检查 .local-work/soundaudit/finalremix.log。不得回退其他协作者曲库。《回遊する想い》已由 a6b61cf 收录，29 小节、344 音，之前全站测试快照 19/19。
+
 ## 2027-01-01 · 眼鼻嘴（TAEYANG 纯钢琴伴奏版）已接入（19/19 通过）
 
 - 源：B 站 BV1UB4y1R71T（BIGBANG太阳《眼鼻嘴》纯钢琴伴奏全曲，232.478 s，mapianist 谱源），纯钢琴无人声适合弹唱。备选 BV1ibhVzfEe1（伴奏搬运）、BV1p64y1X736（官方伴奏原版编曲）仅检索未采用。

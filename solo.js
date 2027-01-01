@@ -4,8 +4,16 @@
 const appleMobile=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 // Tablets show the hand-isolation buttons inside the transport bar, where the shorter labels fit.
 const compactLabels=matchMedia('(hover:none) and (pointer:coarse)').matches
+// Fixed attenuation only for recordings whose decoded samples crossed full
+// scale. Keep the same trim in C and the original key. No dynamics processing.
+const recordingTrimDb=new Map([
+ ['sloboogie',2.7],['seria-gate-new',1.8],['hanamizuki-ac',1.4],
+ ['sweet-memories',1.6],['eyes-nose-lips',1.1]
+])
 function musicAudio(src){
  const a=src?new Audio(src):new Audio()
+ const take=typeof src==='string'&&/^\.local-work\/([^/]+)\/(?:performance\.m4a|piano-c\.mp3)$/.exec(src)
+ if(take&&recordingTrimDb.has(take[1]))a.volume=10**(-recordingTrimDb.get(take[1])/20)
  a.preservesPitch=true
  if('webkitPreservesPitch' in a)a.webkitPreservesPitch=true
  return a

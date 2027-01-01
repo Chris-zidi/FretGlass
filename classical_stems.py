@@ -1,6 +1,7 @@
 """Render local practice tracks for the full performances, using their own timelines."""
 import argparse
 import json
+import subprocess
 from pathlib import Path
 from split_hands import separate, shift_c
 
@@ -27,7 +28,12 @@ def render(song, force=False):
         shifted=src.with_name('piano-c.mp3')
         if force or not shifted.exists() or shifted.stat().st_mtime<max(src.stat().st_mtime,path.stat().st_mtime):
             shift_c(src,shifted,4,mods)
+    raw = path
+    if take.exists():
+        subprocess.run(['node', str(ROOT/'playable.cjs'), song], check=True, cwd=ROOT)
     for pitch in (False, True):
+        # A pitch split describes the recording. Hand masks follow the practice arrangement.
+        path = raw if pitch or not take.exists() else WORK/song/'practice-layout.json'
         for strict in (False, True):
             sides = ('low','high') if pitch else ('left','right')
             suffix = '-clean' if strict else ''

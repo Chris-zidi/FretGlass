@@ -1,4 +1,5 @@
 import lead from './lead.json'
+import {railStart} from './chordrail.js'
 const changes=lead.changes,revised=lead.rows.map(n=>n.t)
 const flat='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' ')
 const shade='#60e5cf',gold='#ffd375'
@@ -79,7 +80,7 @@ let chordPlan=[],planPage=-1
 function prepareProgression(){
  planPage=-1
  ui.progression.replaceChildren()
- chordPlan=red?changes.map(([at,root,name])=>({at,name,caption:{3:'V',8:'I',0:'iii',1:'IV',5:'新调 I'}[root]})):[]
+ chordPlan=red?changes.filter(([at])=>at<end).map(([at,root,name])=>({at,name,caption:{3:'V',8:'I',0:'iii',1:'IV',5:'新调 I'}[root]})):[]
  const markers=parts[+track.value]?.markers
  if(!red&&markers?.length)chordPlan=markers
  else if(!red){
@@ -87,8 +88,8 @@ function prepareProgression(){
   for(const f of frames){
    const written=f.hit.find(n=>n.label)?.label
    const name=labelled?written:identifyChord([...new Set(f.ns.map(n=>n.m%12))])?.[0]
-   if(name&&name!==chordPlan.at(-1)?.name)
-    chordPlan.push({at:f.at,name,written,caption:'第 '+f.bar+' 小节'+(written?'':' · 推测')})
+   if(name&&(name!==chordPlan.at(-1)?.name||f.bar!==chordPlan.at(-1)?.bar))
+    chordPlan.push({at:f.at,name,written,bar:f.bar,caption:'第 '+f.bar+' 小节'+(written?'':' · 推测')})
   }
  }
  ui.progression.hidden=!chordPlan.length
@@ -100,27 +101,32 @@ function prepareProgression(){
 }
 function showProgression(j){
  if(!chordPlan.length)return
- const page=Math.min(Math.max(0,chordPlan.length-8),Math.max(0,Math.floor(j/8))*8)
+ const page=railStart(j,chordPlan.length)
  if(planPage!==page){
   planPage=page
   ui.progression.replaceChildren()
-  const section=chordPlan.slice(page,page+8)
-  ui.progression.style.gridTemplateColumns='repeat('+section.length+',minmax(0,1fr))'
-  section.forEach(({at,name,caption},i)=>{
+  const section=chordPlan.slice(page,page+4)
+  for(let i=0;i<4;i++){
    const btn=document.createElement('button'),title=document.createElement('span')
-   title.textContent=caption
+   if(!section[i]){
+    btn.disabled=true;btn.textContent='—';btn.setAttribute('aria-label','结束')
+    ui.progression.append(btn);continue
+   }
+   const {at,name,caption}=section[i]
+   btn.dataset.at=at
+   title.textContent=red?at.toFixed(1)+'s · '+caption:caption
    if(hotel){title.dataset.bar=page+i+1;btn.setAttribute('aria-label',caption+' '+name)}
    btn.append(title,name)
    btn.disabled=chordPlan[page+i+1]?.at<=frames[0].at
    btn.title=btn.disabled?'前奏 · 起音前':name+' · 跳至 '+at.toFixed(2)+' 秒'
    btn.onclick=()=>jump(hotel?at:Math.max(frames[0].at,at))
    ui.progression.append(btn)
-  })
+  }
  }
  const btn=ui.progression.children[j-page]
  if(!btn)return
  const start=chordPlan[j].at,span=(chordPlan[j+1]?.at??end)-start
- btn.style.setProperty('--played',Math.min(100,100*(t-start)/span)+'%')
+ btn.style.setProperty('--played',Math.max(0,Math.min(100,100*(t-start)/Math.max(.001,span)))+'%')
 }
 function contextAt(notes,j){
  const event=chordPlan[j]
@@ -348,7 +354,13 @@ function study(){
   dest!==null?'沿 '+n.s+' 弦从 '+n.f+' 品滑到 '+dest+' 品，中途不重复拨弦。':''
  ui.phraseTip.textContent=video?(active.length&&soloGestureTip(n)||hotelHint(j)):
   hotel?(j===9||j===17?hotelHint(j):tip||hotelHint(j)):notes.length?tip||ui.info.textContent:'松弦，等下一次起音。'
- Array.from(ui.progression.children).forEach((b,k)=>b.classList.toggle('on',k+planPage===j))
+ Array.from(ui.progression.children).forEach((b,k)=>{
+  b.classList.toggle('on',k+planPage===j)
+  b.classList.toggle('past',k+planPage<j)
+  b.classList.toggle('next',k+planPage===j+1&&!!b.dataset.at)
+  if(k+planPage===j)b.setAttribute('aria-current','step')
+  else b.removeAttribute('aria-current')
+ })
  gripGuide(f,c,tuningForBoard(),notes)
  if(muted){
   ui.playedName.textContent='X'

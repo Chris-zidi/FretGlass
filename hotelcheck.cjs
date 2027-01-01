@@ -85,9 +85,10 @@ function checkPairs(){
   assert(lead.rows.filter(r=>r.bar===26).some(r=>r.slide&&r.slide.at(-1)[1]===9),'F# 段 e9→e18 滑弦揉弦缺失')
   assert(lead.rows.filter(r=>r.bar===32).some(r=>r.slide&&r.slide.at(-1)[1]===5),'尾奏第 8 小节 e9→e14 滑弦缺失')
   assert.equal(s.end,duration,'播放终点')
-  // 和弦条（每页 8 个，随播放翻页）
+  // 四格跟唱，保留第 4 格预告及独立小节时点。
   const prog=await p.locator('#progression button').count()
-  assert.equal(prog,8,'和弦条当前页数量')
+  assert.equal(prog,4,'和弦条当前页数量')
+  assert.deepEqual(await p.locator('#progression button').evaluateAll(rows=>rows.map(el=>+el.dataset.at)),starts.slice(0,4))
   assert.equal(lead.chords.length,33)
   assert.equal(lead.chords[0].name,'Bm');assert.equal(lead.chords[3].name,'E')
   const firstName=await p.locator('#progression button span').first().textContent()

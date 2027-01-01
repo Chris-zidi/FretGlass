@@ -97,22 +97,9 @@ function classicHarmony(b){
  b.root=(p.root+shiftAt(b.at)+12)%12
  b.name=p.name;b.suffix=p.suffix;b.degree=roman(b.root,b.suffix,tonicAt(b.at))
  b.source='和声分析'
- // Chord walk: up to 4 distinct chords from this bar onward (cross-bar), so
- // the progression is readable.
- const seq=[]
- for(let bar=b.bar;bar<b.bar+4;bar++){
-  const row=classicBar(bar)
-  if(!row)break
-  const changes=row.changes?.map(c=>c.name)??row.chords
-  for(const n of changes||[]){
-   const q=parseChord(n)
-   if(!q)continue
-   const nm=chordDisplay(q,shiftAt(row.at)).replaceAll('#','♯').replaceAll('b','♭')
-   if(nm!==seq.at(-1))seq.push(nm)
-  }
-  if(seq.length>=4)break
- }
- b.text=seq.length>1?seq.slice(0,4).join(' → ')+'。':isMoon()&&b.degree==='i'?'小调主和弦，听低音怎样落回主音。':functionHint(b)
+ // The four-position rail owns the look-ahead. This caption describes just
+ // the selected measure (its timed chord changes are attached in railEvents).
+ b.text=isMoon()&&b.degree==='i'?'小调主和弦，听低音怎样落回主音。':functionHint(b)
 }
 // These two lessons describe the recorded notes. Keep the names in the
 // text in step with the rendered staff and the selected practice key.

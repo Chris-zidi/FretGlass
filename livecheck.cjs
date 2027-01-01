@@ -16,7 +16,7 @@ const selected=requested.length?requested:Object.keys(songs)
 for(const id of selected)assert(Object.hasOwn(songs,id),'Unknown song '+id)
 
 async function verify(page,id){
- const [file,button]=songs[id],chart=require('./'+file+'.json')
+ const [file,button]=songs[id],chart=takes[id]||require('./'+file+'.json')
  const folder=id==='chopin'?'chopin-full':id
  const piano=folder+'/'+(chart.take?.original||'piano.mp3')
  const notes=[...chart.notes].sort((a,b)=>a.t-b.t)

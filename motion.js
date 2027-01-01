@@ -19,7 +19,36 @@ function keyboard(){
   if(!dark)x++
  }
 }
-function assignFingers(){
+// Plan both forearms before deciding on finger numbers. A lone note allows
+// several possible hand centres; use this freedom to bridge the next leap.
+function practiceSeats(){
+ const seats=new Map()
+ for(const h of [0,1]){
+  const knots=[]
+  for(const f of frames){
+   const xs=f.hit.filter(n=>n.h===h&&keys[n.m]).map(n=>keys[n.m].position.x)
+   if(!xs.length)continue
+   const lo=Math.min(...xs),hi=Math.max(...xs),mid=(lo+hi)/2
+   const slack=Math.max(0,Math.min(2.16,2.81-(hi-lo)/2))
+   knots.push({f,mid,x:mid,slack})
+  }
+  for(let pass=0;pass<5;pass++){
+   for(const [i,k] of knots.entries()){
+    const a=knots[i-1],b=knots[i+1]
+    const wa=a?1/Math.max(.08,k.f.at-a.f.at):0
+    const wb=b?1/Math.max(.08,b.f.at-k.f.at):0
+    const x=(k.mid+wa*(a?.x??0)+wb*(b?.x??0))/(1+wa+wb)
+    k.x=T.MathUtils.clamp(x,k.mid-k.slack,k.mid+k.slack)
+   }
+  }
+  for(const k of knots){
+   if(!seats.has(k.f))seats.set(k.f,[])
+   seats.get(k.f)[h]=k.x
+  }
+ }
+ return seats
+}
+function assignFingers(seats){
  // Optimize ordered finger combinations for each hand, retaining held notes when possible.
  for(let h=0;h<2;h++){
   const sign=h?1:-1
@@ -27,6 +56,7 @@ function assignFingers(){
   for(const [fi,f] of frames.entries()){
    const group=f.hit.filter(n=>n.h===h&&keys[n.m]).sort((a,b)=>sign*(a.m-b.m))
    if(!group.length)continue
+   const seat=seats?.get(f)?.[h]
    held=held.filter(n=>(n.touch??n.e)>f.at+.035&&!group.some(k=>k.m===n.m))
    const nearby=frames.slice(fi+1,fi+4).filter(q=>q.at-f.at<.16).flatMap(q=>q.hit).find(n=>n.h===h&&keys[n.m])
    const phrase=frames.slice(fi,fi+6).filter(q=>q.at-f.at<.85).flatMap(q=>q.hit).concat(held).filter(n=>n.h===h).map(n=>n.m*sign)
@@ -40,6 +70,10 @@ function assignFingers(){
     let offsets=a.map((i,j)=>keys[group[j].m].position.x-sign*spread[i])
     const mean=offsets.reduce((s,x)=>s+x,0)/a.length
     let cost=offsets.reduce((s,x)=>s+(x-mean)**2,0)+.35*(mean-(center??mean))**2
+    if(seat!=null){
+     cost+=2*(mean-seat)**2
+     for(const offset of offsets)cost+=6*Math.max(0,Math.abs(offset-seat)-1.7)**2
+    }
     a.forEach((i,j)=>{
      if(keys[group[j].m].userData.black&&(i===0||i===4))cost+=.52
      if(hi-lo>=10&&hi-lo<=13)cost+=1.8*(i-4*((group[j].m*sign-lo)/(hi-lo))**(teaching?1.32:1))**2
@@ -58,9 +92,8 @@ function assignFingers(){
    choose([],0)
    // Only use explicit finger numbers from the selected performance.
    if((classic()?.camera||isGenshin())&&group.every(n=>n.demoFinger))choice=group.map(n=>n.demoFinger-1)
-   // A one-hand hit with more than five notes (full-band stacks) cycles the five fingers.
-   if(choice.length&&choice.length<group.length)for(let i=choice.length;i<group.length;i++)choice.push((choice[i-5]+1)%5)
-   group.forEach((n,i)=>n.finger=i<choice.length?choice[i]+1:null)
+   if(choice.length!==group.length)throw Error('手型超限，请先重新分手或减音')
+   group.forEach((n,i)=>n.finger=choice[i]+1)
    for(const n of group)if(n.finger)recent.set(n.m,n)
    held=held.filter(n=>!group.some(k=>k.finger===n.finger||Math.abs(k.m-n.m)>13)).concat(group.filter(n=>n.finger))
    center=held.reduce((a,n)=>a+keys[n.m].position.x-sign*spread[n.finger-1],0)/held.length
@@ -82,14 +115,15 @@ function wristHeight(h){
  return (prepare+recoil+.19*rest-down)*phase-(next?next.press:0)*(1-phase)
 }
 function planMotion(){
- assignFingers()
+ const seats=classic()?.take?.layout?practiceSeats():null
+ assignFingers(seats)
  travel=[Array.from({length:5},()=>[]),Array.from({length:5},()=>[])]
  keyEvents=Array.from({length:109},()=>[])
  let active=[],centers=[null,null]
  plans=frames.map(f=>{
   active=active.filter(n=>{
    if((n.touch??n.e)<=f.at)return false
-   if(f.hit.some(k=>k.m===n.m||k.h===n.h&&(k.finger===n.finger||Math.abs(k.m-n.m)>13))){
+   if(f.hit.some(k=>k.m===n.m||seats&&k.h===n.h||k.h===n.h&&(k.finger===n.finger||Math.abs(k.m-n.m)>13))){
     n.release=f.at;return false
    }
    return true
@@ -103,7 +137,7 @@ function planMotion(){
   }
   for(let h=0;h<2;h++){
    const played=active.filter(n=>n.h===h&&n.finger)
-   if(played.length)centers[h]=played.reduce((a,n)=>a+keys[n.m].position.x-(h?1:-1)*spread[n.finger-1],0)/played.length
+   if(played.length)centers[h]=seats?.get(f)?.[h]??played.reduce((a,n)=>a+keys[n.m].position.x-(h?1:-1)*spread[n.finger-1],0)/played.length
   }
   return centers.slice()
  })
@@ -152,7 +186,8 @@ function planMotion(){
   const e=events.find(q=>q.t>n.t)
   if(e){
    const distance=Math.abs(e.x-keys[n.m].position.x+(n.h?1:-1)*spread[n.finger-1])
-   if(distance>2.4)n.up=Math.min(n.up,e.t-Math.min(.42,.045+.025*distance,.65*(e.t-n.t)))
+   if(seats&&distance>1.6)n.up=Math.min(n.up,e.t-Math.min(.51,.11+.032*distance,.81*(e.t-n.t)))
+   else if(distance>2.4)n.up=Math.min(n.up,e.t-Math.min(.42,.045+.025*distance,.65*(e.t-n.t)))
   }
   if(e&&e.frame.hit.some(q=>q.h===n.h&&q.finger!==n.finger)){
    const repeated=e.frame.hit.some(q=>q.h===n.h&&q.m===n.m)
@@ -181,7 +216,9 @@ function wristPath(h){
  if(!a&&!b)return v(h?6:-6,restY,1.91)
  if(!a||!b)return knot(a||b).clone()
  const p=knot(a),q=knot(b)
- const span=Math.min(b.t-a.t,.48,.17+.024*p.distanceTo(q))
+ const span=classic()?.take?.layout?
+  Math.min(.86*(b.t-a.t),.68,.21+.043*p.distanceTo(q)):
+  Math.min(b.t-a.t,.48,.17+.024*p.distanceTo(q))
  return p.clone().lerp(q,smooth(1-(b.t-t)/span))
 }
 function pairAt(line){
@@ -232,6 +269,9 @@ function handPose(h,wrist,breath){
   targets[i]=note?keyTarget(note,i):null
   pre[i]=1-(1-weights[i])**(1/9)
  }
+ // During a move the wrist already follows the score. Pulling it towards
+ // the previous note until the last frame causes a visible snap.
+ if(classic()?.take?.layout)for(let i=0;i<5;i++)pre[i]=smooth((weights[i]-.78)/.22)
  placeWrist(actor,wrist,targets,pre)
  for(let i=0;i<5;i++){
   const measure=actor.measure[i],root=wrist.clone().add(measure.offset)
@@ -308,6 +348,7 @@ function pianoMotion(){
  wrists[0].x-=separation;wrists[1].x+=separation
  const poses=wrists.map((w,h)=>handPose(h,w,restingMotion(h,now,dt)))
  spreadTips(rightHandDemo()?[{...poses[1],side:1}]:poses)
+ if(classic()?.take?.layout)relaxUnused(poses)
  for(const [h,{wrist,weights,targets,roll}] of poses.entries()){
   articulate(h+1,wrist,targets,weights.map(x=>+(x>=.99999)),roll)
   targets.forEach((p,i)=>h===0&&rightHandDemo()?tips[i].set(100,100,0):tips[h*5+i].copy(p))
@@ -360,4 +401,29 @@ function finishKey(m,dark,n){
    #include <opaque_fragment>`)
  }
  if(dark)m.material.defines={...m.material.defines,EBONY:1}
+}
+
+// Free fingers stay above the palm's own keys. When two hands share the
+// middle register, lift the idle pad rather than pushing it out sideways.
+function relaxUnused(poses){
+ for(const [h,{wrist,targets,weights}] of poses.entries()){
+  for(const [i,p] of targets.entries()){
+   const free=1-weights[i]
+   if(free<=0)continue
+   const {offset,reach}=actors[h+1].measure[i],root=wrist.clone().add(offset)
+   const edge=reach*(i===0?.58:.43)
+   p.x+=free*(T.MathUtils.clamp(p.x,root.x-edge,root.x+edge)-p.x)
+   p.y+=free*Math.max(0,root.y+reach*.52-p.y)
+  }
+ }
+ for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+  const a=poses[0],b=poses[1],u=a.targets[i],v=b.targets[j]
+  const gap=Math.hypot(u.x-v.x,u.y-v.y)
+  if(gap>.94)continue
+  const sign=a.weights[i]<b.weights[j]?1:-1
+  const free=1-(sign>0?a.weights[i]:b.weights[j])
+  const diff=Math.sqrt(.94**2-gap**2)
+  const pad=sign>0?u:v
+  pad.z+=free*Math.max(0,diff-sign*(u.z-v.z))
+ }
 }

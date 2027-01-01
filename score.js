@@ -1,3 +1,4 @@
+import {arrange as practiceLayout,groupsOf as layoutGroups} from './piano_layout.cjs'
 import small from './small.json'
 import firstNotes from './first.json'
 import firstLyrics from './first-lyrics.json'
@@ -67,6 +68,18 @@ function setup(){
   ns=ns.filter(n=>inMoonLayer(n,ui.moonLayer.value))
   if(ui.moonLayer.value==='arp')for(const n of ns)if(n.arp)Object.assign(n,n.arp,{suggested:null})
  }
+ // Imports can contain orchestral stacks. Resolve them before the solo filter.
+ if(piano&&!classic()?.take&&!rightHandDemo()){
+  const unsafe=layoutGroups(ns).some(g=>[0,1].some(h=>{
+   const a=g.filter(n=>n.h===h).map(n=>n.m)
+   return a.length>5||(!classic()&&!recording&&a.length&&Math.max(...a)-Math.min(...a)>12)
+  }))
+  if(unsafe){
+   const draft=practiceLayout({notes:ns})
+   ns=draft.notes
+   ui.status.textContent='双手练习编配 · 保留原始文件 · 合并或省去 '+draft.take.layout.omitted+' 音'
+  }
+ }
  if(piano&&ui.solo.selectedIndex)ns=ns.filter(n=>(n.h??Number(n.m>=60))===ui.solo.selectedIndex-1)
  strings=part.tuning?.length||6
  let tune=part.tuning?.length?part.tuning:[64,59,55,50,45,40]
@@ -98,9 +111,7 @@ function setup(){
  let previous=-1
  g.forEach((n,i)=>{let step=Math.max(previous+1,Math.min(5-g.length+i,Math.round((n.m-spans.get(n.bar+"-"+h))*.58)))
  previous=step
- // A hit wider than one hand (full-band transcriptions stack vocal/vibraphone
- // doublings) cycles the four fingers instead of leaving notes unassigned.
- n.finger=step>4?(w=>h?w:5-w)((((step-1)%4)+4)%4+1):h?step+1:5-step})
+ n.finger=h?step+1:5-step})
  }
  }
  if(classic()){
@@ -176,7 +187,11 @@ function lesson(f){
  ui.info.textContent=hotel&&!piano?hotelHint(hotelBar(t)):red&&!piano?['听 1 下行到 7，向琴头移动一品。','从 2 到 3 相隔两个半音，先慢放听清上行落点。','从高音弦转到低音弦，注意跨弦下行时的消音。','对照第一句，听 1 回到 7，再上行到 2。','先把速度降到一半。对比原声和谱音，留意尾音的滑动。'][f.bar-1]:help
  if(red&&f.hit.some(n=>n.review))ui.info.textContent="听辨候选 · 请用吉他分轨与谱音对照，◀ ▶ 逐音检查。"
 }
-function mute(){for(let o of voices)o.stop();voices=[];midiAllOff()}
+function mute(){
+ cancelScoreStart()
+ for(const o of voices)o.release?o.release():o.stop()
+ voices=[];midiAllOff()
+}
 let lyricShown=null
 function syncLyric(){
  const on=piano&&recording&&recordingSong==='first'
@@ -207,7 +222,7 @@ function update(force=false){
 function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute()
  t=Math.max(hotel?hotelPickup:classic()?.steps||classic()?.recording?0:frames[0].at,at)
  if(hotel&&hotelVoice>=0&&t<hotelStarts[24]){hotelVoice=-1;paintHotelVoice()}
- if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
+ if(playing&&!original())startScore(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
 function prepareAudio(){
  if(!ctx||ctx.state==='closed')ctx=new AudioContext()
@@ -280,7 +295,7 @@ ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed
 ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
 function tick(now){
  requestAnimationFrame(tick)
- if(playing){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
+ if(playing&&!pianoPending){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
  syncFilm()
  if(piano&&!luftAlt()){if(strOpen)strTick();else{presentHands();r.render(world,cam)}}
  readLevel()
@@ -331,7 +346,8 @@ ui.love.onclick=()=>{
 let dragBars=null,selectedBars=null
 function markRange(range=selectedBars){
  ui.rangeText.textContent=range?(dragBars?'选择 ':'循环 ')+'第 '+range.join('–')+' 小节':'拖选上方和弦条循环 · 单击跳转'
- for(const el of ui.bars.children)el.classList.toggle('picked',!!range&&+el.dataset.bar>=range[0]&&+el.dataset.bar<=range.at(-1))
+ for(const row of [ui.bars,chordRail.el])for(const el of row.children)
+  el.classList.toggle('picked',!!range&&+el.dataset.bar>=range[0]&&+el.dataset.bar<=range.at(-1))
 }
 function repeatBars(x,y){
  const lo=Math.min(x,y),hi=Math.max(x,y)
@@ -345,31 +361,34 @@ function repeatBars(x,y){
 }
 ui.repeatOne.onclick=()=>repeatBars(frames[index].bar,frames[index].bar)
 ui.repeatRange.onclick=()=>repeatBars(+ui.barFrom.value,+ui.barTo.value)
-ui.bars.onpointerdown=e=>{
- if(e.button!==0||!e.target.dataset.bar||dragBars)return
- const first=+e.target.dataset.bar
- dragBars={id:e.pointerId,first,last:first,x:e.clientX,playing}
- ui.bars.setPointerCapture(e.pointerId)
- if(playing)stop()
-}
-ui.bars.onpointermove=e=>{
- if(dragBars?.id!==e.pointerId)return
- const buttons=[...ui.bars.children]
- const target=buttons.find(el=>el.getBoundingClientRect().right>e.clientX)||buttons.at(-1)
- dragBars.last=+target.dataset.bar
- markRange([dragBars.first,dragBars.last].sort((a,b)=>a-b))
-}
-ui.bars.onpointerup=e=>{
- if(dragBars?.id!==e.pointerId)return
- ui.bars.onpointermove(e)
- const d=dragBars;dragBars=null
- if(d.first!==d.last||Math.abs(e.clientX-d.x)>6)repeatBars(d.first,d.last)
- else{jump(barMap.get(d.first).at);markRange();if(d.playing)play.click()}
-}
-ui.bars.onlostpointercapture=e=>{
- if(dragBars?.id!==e.pointerId)return
- const resume=dragBars.playing;dragBars=null;markRange()
- if(resume)play.click()
+for(const row of [ui.bars,chordRail.el]){
+ row.onpointerdown=e=>{
+  if(e.button!==0||!e.target.dataset.bar||dragBars)return
+  const first=+e.target.dataset.bar
+  const at=Number(e.target.dataset.at??barMap.get(first).at)
+  dragBars={id:e.pointerId,first,last:first,at,x:e.clientX,playing}
+  row.setPointerCapture(e.pointerId)
+  if(playing)stop()
+ }
+ row.onpointermove=e=>{
+  if(dragBars?.id!==e.pointerId)return
+  const buttons=[...row.children].filter(el=>el.dataset.bar)
+  const target=buttons.find(el=>el.getBoundingClientRect().right>e.clientX)||buttons.at(-1)
+  dragBars.last=+target.dataset.bar
+  markRange([dragBars.first,dragBars.last].sort((a,b)=>a-b))
+ }
+ row.onpointerup=e=>{
+  if(dragBars?.id!==e.pointerId)return
+  row.onpointermove(e)
+  const d=dragBars;dragBars=null
+  if(d.first!==d.last||Math.abs(e.clientX-d.x)>6)repeatBars(d.first,d.last)
+  else{jump(d.at);markRange();if(d.playing)play.click()}
+ }
+ row.onlostpointercapture=e=>{
+  if(dragBars?.id!==e.pointerId)return
+  const resume=dragBars.playing;dragBars=null;markRange()
+  if(resume)play.click()
+ }
 }
 
 const entrySong=new URLSearchParams(location.search).get('song')

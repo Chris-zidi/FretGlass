@@ -12,6 +12,13 @@ function placeWrist(actor,wrist,targets,weights){
   const delta=targets[i].clone().sub(offset).sub(wrist)
   const d=delta.length()
   if(d>reach*.994)wrist.addScaledVector(delta,(1-reach*.994/d)*weights[i])
+  // For a white-key thumb under a black-key chord, the palm may be too
+  // close to the pad. Give both thumb bones enough room to bend.
+  if(i===0&&targets[i].z<.6){
+   const min=Math.abs(2*actor.measure[i].lengths[0]-reach)+.035
+   const dy=Math.sqrt(Math.max(0,min*min-delta.x**2-delta.z**2))
+   if(dy>0&&delta.y<dy)wrist.y-=(dy-delta.y)*weights[i]
+  }
  }
 }
 function jointPath(k,i,root,tip,measure){
