@@ -55,3 +55,9 @@
 - [默认演奏 Olga Scheps](https://www.bilibili.com/video/BV1m4411k793/) 来自 [第二条短链](https://b23.tv/QPWHYtm)，另有[来源链接](https://youtu.be/KAPQd8tPFuQ)。本机 AAC 保留原流，去除片尾数字静音后 190.100 秒。第 19 节实际演奏与谱有差别，第 68 节低音保留疑点。
 - [另一份录音 Gymnopedie No. 1](https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1_(ISRC_USUAN1100787).mp3)，Kevin MacLeod (incompetech.com)，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。187.089 秒，MP3 320 kbps。原调原件、分手分离及 C 调练习衍生音频只在本机。它是另一位演奏者，有独立时间轴。
 - [Mutopia 37](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37) 公开 MIDI 与 [MuseTrainer MusicXML 固定版本](https://github.com/musetrainer/library/blob/9128876f6164d96997c877a2be843349a32bdabb/scores/Gymnopdie_No._1__Satie.mxl) 核对音高与反复。谱表不能确定演奏时由哪只手弹。命令见 [从零到验收](from-zero.md)。
+
+## 录音直出钢琴谱（无谱录音）· 2027-01
+
+- [火花 Sparkle · BV11Y4y1E7th](https://www.bilibili.com/video/BV11Y4y1E7th/)，Lazypianist 钢琴改编演奏，372.906 秒，B 大调，约 123 BPM 三连音网格。只作听写素材，音频与分轨留在本机 `.local-work/huohua/`、`.local-work/hands/huohua/`。同曲两个演唱伴奏（BV1rKCJBAEzi movie ver 8:48、BV1f7m6YzEeG Original ver 6:48）只存在用户工作区，未用于谱面。
+- [花水木 ハナミズキ · BV1KT411c7g3](https://www.bilibili.com/video/BV1KT411c7g3/)，転載自広橋真紀子 钢琴独奏，331.325 秒，E 大调，约 65.4 BPM 有 rubato，十六分网格 16 格/小节，87 小节。同曲候选还有 BV1dp411f7cP（CANACANA）、BV1k44y1874b（Synthesia 精扒谱）、BV194411t7j4，仅检索未采用。和声对照用公开和弦进行（chordog tabs/94813，原曲 E 调主歌 E–B–C♯m–E / A–E–F♯m7–B7、副歌 E–G♯7–C♯m），只核段落不照抄其节奏。音频与分轨在本机 `.local-work/hanamizuki/`、`.local-work/hands/hanamizuki/`。
+- 操作步骤与判读见 [录音直出钢琴谱](audio-led-piano.md)。曲谱是模型听写初稿，不是原版乐谱；自动检查通过不等于逐音核准。

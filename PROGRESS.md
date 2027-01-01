@@ -1,3 +1,11 @@
+## 2027-01-01 · 花水木 ハナミズキ（audio-led take）
+
+- B站 BV1KT411c7g3（広橋真紀子 钢琴独奏）331.325 秒。双模型转写 1567 音；十六分网格 16 格/小节、87 小节、878 组起音；E 大调。段落起点 1/5/6/14/17/25/33/49/65/77。相位 0.827（`--probe`：k=4 median 0.049 / share25 0.880）；start_bpm=100 的半拍轨道数字更好但丢拍 1.5–3.5 小节，已弃用。
+- 新增通用构建库 `audiotake.py`（beats / phase / tick 网格 / 时值 / 半小节和弦 / 踏板 / media / evidence），`hanamizuki_score.py` 只放常量（ticks 16、phase 0.827、end 331.325、fifths 4、tonic 4、18 段练习、59 条复核）。
+- 复核 59 条：39 个仅主模型音（左右声道另测作存在性佐证，不改分手）+ 22 个调外音（21 个 C 记 B♯、1 个 A♯4 下助音）。踏板 221 段来自主模型。
+- 已接入 `?song=hanamizuki`：原声、C 调（−4 半音）、left/right/low/high 及 clean/-c 共 16 条分手音轨、18 段练习。`classical.js` 拍点灯改为 16 格并按 pulse 长度/4 分组。livecheck / cursorcheck / handoff --test 19/19 通过。
+- 已知取舍：26 组（59 个起音）在 rubato 处并到同一格，13 个起音偏移 >100 ms。
+
 ## 2027-01-01 · 火花 Sparkle
 
 - B站 BV11Y4y1E7th（Lazypianist 钢琴改编）372.906 秒。双模型转写 2928 音；三连音网格 12 格/小节、187 小节、1646 组起音。B 大调。

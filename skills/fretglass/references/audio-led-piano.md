@@ -1,0 +1,194 @@
+# 录音直出钢琴谱 · audio-led take（无谱）
+
+只拿到一段钢琴独奏录音（B 站搬运/用户视频），没有可用的双谱表谱面时，走这条路：双模型听写 → 解出拍点网格 → 量化成双手谱与和弦 → 接进透明琴房播放器。
+产出是 `takes/<曲目ID>.json` + `.local-work/<ID>/`（录音、C 调副本、`beats.npy`）+ `.local-work/hands/<ID>/` 16 条练习音轨，页面入口 `http://127.0.0.1:48631/?song=<ID>`。
+
+它与 `references/from-zero.md` 的 `dual` → `preflight` 路线不同：那条输出 `practice.json` 供另一套练习页使用；这条直接写本项目的 `takes/` 谱，**每首独立时间轴**，不复用任何旧曲的相位、格数、小节数或调。
+
+已跑通的两首（后续模型照抄 `hanamizuki_score.py`，不要改 `takes/` 里的 JSON）：
+
+| | 火花 huohua | 花水木 hanamizuki |
+|---|---|---|
+| 素材 | BV11Y4y1E7th · Lazypianist 钢琴改编 | BV1KT411c7g3 · 広橋真紀子 钢琴独奏 |
+| 录音时长 | 372.906 s | 331.325 s |
+| 双模型缓存 | `.local-work/jobs/5ff872c11459c0e2c6f4` | `.local-work/jobs/d179ffc5ef12b3e839ce` |
+| 速度 | 约 123 BPM | 约 65.4 BPM，有 rubato |
+| 网格 | `ticks=12`（三连音八分），`phase=0.777` | `ticks=16`（十六分），`phase=0.827` |
+| 每拍格数 K | 3 | 4 |
+| 调 | B 大调 `fifths=5 tonic=11` | E 大调 `fifths=4 tonic=4` |
+| 成品 | 187 小节 / 2928 音 / 1646 组起音 / 踏板 242 / 待核 10 | 87 小节 / 1567 音 / 878 组起音 / 踏板 221 / 待核 59 |
+| 构建脚本 | `huohua_score.py`（首例，手写版） | `hanamizuki_score.py` + `audiotake.py`（模板） |
+
+---
+
+## 0 · 开工前
+
+1. 读 `HANDOFF.md` 第一屏，`node handoff.cjs` 看服务与本地素材；确认 `node server.cjs` 在 127.0.0.1:48631 在线。
+2. 选源：优先"真钢琴独奏、时长 4–7 分钟、有清晰低音"的搬运/演奏视频。同一首歌多个版本时先写进对话让用户确认，或选流传最广的钢琴改编（例：花水木先列出 BV1KT411c7g3 広橋真紀子、BV1dp411f7cP CANACANA、BV1k44y1874b Synthesia 精扒谱，再定第一个）。Synthesia/亮键视频可当对照，不当作主源。
+3. 定 ID：小写字母开头，只含小写字母、数字、短横线，≤49 位（`take_catalog.cjs` 会校验）。目录约定：
+   - 工作目录 `.local-work/<ID>/`，录音放 `.local-work/<ID>/recording/<ID>.m4a`
+   - `performance.m4a` 是 `recording/<ID>.m4a` 的逐字节副本（页面播放用），`piano.wav` 是 44.1 kHz 立体声 PCM
+   - 练习音轨 `.local-work/hands/<ID>/`（`classical_stems.render` 生成）
+4. 下载（B 站）：
+   ```powershell
+   yt-dlp -f "bestaudio[ext=m4a]/bestaudio" --no-playlist -o ".local-work/<ID>/recording/<ID>.%(ext)s" "https://www.bilibili.com/video/BV…/"
+   ffmpeg -nostdin -y -v error -i ".local-work/<ID>/recording/<ID>.m4a" -vn -ar 44100 -ac 2 -c:a pcm_s16le ".local-work/<ID>/piano.wav"
+   cp ".local-work/<ID>/recording/<ID>.m4a" ".local-work/<ID>/performance.m4a"
+   ffprobe -v error -show_entries format=duration -of default=nw=1 ".local-work/<ID>/recording/<ID>.m4a"   # 记下时长，写进 end
+   ```
+5. 找源：`yt-dlp "bilisearch…"` 会 412。用 curl 带 UA/Referer 调 `https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=…`（输出存到工作区文件再用 python 解析，`-o` 写 `/tmp` 在 Git Bash + Windows Python 下会找不到文件）。搜日语原名 + ピアノ/钢琴/伴奏。版权音频、视频、模型、`.local-work/` 永不入库。
+
+## 1 · 双模型听写
+
+```powershell
+python -B -X utf8 skills/fretglass/scripts/run.py dual ".local-work/<ID>/performance.m4a" --brief
+```
+
+- 输出最后一行是 `.local-work/jobs/<hash>/practice.json`，记下这个 job 目录（下文 `job`）。缓存命中会秒回。
+- job 内：`practice.json`（arrange.py `--practice` 的双手初稿：`m,t,e,h,vel,bar,beats,touch`，**h 是分手估计，可能有错**）、`.local-work/small.json`（ByteDance 主模型原始音与踏板 `small[1]`）、`.local-work/small.mid`（Transkun）。
+- 首次跑约 1 分钟（GPU）。`piano_amt` 缺包时改用 `..\hotel-california-chord-trainer\backend\.venv\Scripts\python.exe`，不要改共享环境。
+- 本机 2027-01 实测：火花 2928 音，花水木 1567 音，Transkun 支持率 97.5%（花水木 39 音未报）。
+
+## 2 · 节拍与相位（决定网格，最不能猜的一步）
+
+先复制一份 `hanamizuki_score.py` 成 `<ID>_score.py`，把 `id / folder / job / title / label / performer / attribution / url` 与 `end`（录音时长）改成新曲，其余常量先留空跑：
+
+```powershell
+.\.local-work\audio\Scripts\python.exe -X utf8 <ID>_score.py --beats      # librosa 节拍，写 beats.npy；打印 tempo / beats / span
+.\.local-work\audio\Scripts\python.exe -X utf8 <ID>_score.py --probe      # 每拍 K=2/3/4/6 格的相位与残差
+```
+
+`--beats` 用 `start_bpm`（配置项，默认 80）。若 tempo 打出 120–130 而乐曲听起来是慢歌，说明它锁在半拍上（花水木 start_bpm=80 得 65.4；start_bpm≥90 会得 129.2）。两种都能解拍点，见下面的反例。
+
+`--probe` 输出四行，字段含义：
+
+- `k` 每拍格数；`phase` 拍内相位（0..1，圆均值，即每拍第 0 格落在拍点的哪个比例处）；`median` 起音到最近格的偏差中位数（单位：格）；`share25` 偏差小于 1/4 格的起音占比。
+
+判读规则（照做）：
+
+1. `median ≤ 0.06` 且 `share25 ≥ 0.85` 的 k 才是候选。花水木实测：k=2 → 0.061/0.604，k=3 → 0.204/0.608，**k=4 → 0.049/0.880**，k=6 → 0.126/0.660 ⇒ 选 k=4、`ticks=16`、`phase=0.827`。火花：k=3 → 0.777（`ticks=12`）。
+2. 候选不止一个时，选"每拍格数"与速度相符的：慢歌抒情（60–80 BPM）多为十六分 k=4；中速流行分解（100–130 BPM）常为三连音 k=3；`k=2` 单独几乎不会胜出（十六分音落在两个八分中间，会拉低 share25）。
+3. 把选定的 `phase` 三位小数写进配置；`ticks = 4 * k`（本播放器只做 4/4，其他拍号要自己改 `audiotake.BEATS_PER_BAR`）。
+4. 网格漂移自检（必须人工看，不要只看上面的数字）：再按第 3 节的方法确认段落边界落在 4 的整数倍小节上。**反例（花水木）**：start_bpm=100 得到 129.2 BPM 的半拍节拍轨，k=2 时 median 0.035、share25 0.93、合并组 16，数字比方案 A 还好，但全曲只有 85 小节，且副歌起点落在第 17/31/64 小节（不是 17/33/65），说明中段稀疏处长音处**少算了 1.5–3.5 小节**，弃用。判据：同一首用两种节拍解出的格编号差 Δ 若在中段跳变（花水木 215–228 s 处 Δ 从 8 跳到 20），就是有一条轨道丢拍了；保留段落边界自洽（小节号差为 4/8/16）的那条。
+
+## 3 · 结构核对（写练习段落前）
+
+在项目根目录用 python 打印：每小节起音所在的格位、最低音、最高音、能量、半小节和弦（成品 JSON 出来后用 `takes/<ID>.json` 再看一遍）：
+
+- **调**：对成品音按 `m%12` 做时长×力度加权，与 Krumhansl 大/小调模板相关，取最高者写 `tonic`（C=0）与 `fifths`（E=4，B=5，C=0，G=1，D=2，A=3，F=-1，B♭=-2，E♭=-3，A♭=-4）。花水木 r=0.985 → E 大调。
+- **段落**：能量（RMS）与音数密度的台阶就是段落边界。花水木按材料分：1–4 引子 / 5 弱起 / 6–13 主歌 A / 14–16 过渡 / 17–24 副歌 / 25–32 间奏式变奏 / 33–48 副歌段 / 49–64 稀疏主歌 / 65–76 末次副歌 / 77–87 尾奏，起点全部是 4 的整数倍小节。与网络上的原曲和弦进行（花水木：主歌 E–B–C♯m–E / A–E–F♯m7–B7，副歌 E–G♯7–C♯m–…）对照可快速确认小节线没有整体错拍。
+- **小节数**：`bars = ceil(最大格号 / ticks)`。最后一条经常不满小节（花水木第 87 小节只有 4 格，是终止和弦），正常。
+- 底噪/尾音：`END` 取整个文件时长。若尾部留白很长也无妨（踏板与音符会在 `END` 截断）；若尾奏后还有掌声/解说，先用 ffmpeg 剪出干净的新录音覆盖 `recording/<ID>.m4a`，删掉旧的 `performance.m4a`、`piano.wav`、`piano-c.mp3`，改 `end` 重跑 `--beats` 与 `--media`。双模型缓存按文件路径+大小+修改时间取键，换文件会重算（同一个 job 也可手动改 `job` 指到新缓存）。
+
+## 4 · 写谱面：`<ID>_score.py` + `audiotake.py`
+
+`audiotake.py`（根目录）是通用构建库；`<ID>_score.py` 只放常量和 `audiotake.cli(CFG, __doc__)`。必填项：
+
+| 字段 | 含义 | 例 |
+|---|---|---|
+| `id, folder, job` | 曲目 ID、工作目录、双模型 job 目录 | `'hanamizuki', '.local-work/hanamizuki', '.local-work/jobs/d179ffc5ef12b3e839ce'` |
+| `title, label` | 页面标题、顶栏按钮文字 | `'ハナミズキ · 花水木'`, `'花水木'` |
+| `performer, attribution` | 状态栏署名、版权行 | `'広橋真紀子 钢琴独奏 · 录音听写初稿'` |
+| `url` | 素材直链（`take_catalog` 要求 http/https） | `https://www.bilibili.com/video/BV…/` |
+| `ticks, phase, end` | 每小节格数、相位、录音时长（秒，三位小数） | `16, 0.827, 331.325` |
+| `fifths, tonic` | 调号与主音 pc | `4, 4` |
+| `chords_per_bar` | 每小节和弦数：2=半小节（推荐）、4=逐拍 | `2` |
+| `lessons` | `[[起始小节, 标题, 练法], …]` | 见 `hanamizuki_score.LESSONS` |
+| `review` | `[[小节, 起音秒, MIDI, 'keep'/'omit', '理由'], …]` | 见 `hanamizuki_score.REVIEW` |
+| `start_bpm` | `--beats` 的 librosa 起点速度 | `80` |
+
+命令（`python` 一律用 `.\.local-work\audio\Scripts\python.exe`，有 librosa/numpy）：
+
+```powershell
+.\.local-work\audio\Scripts\python.exe -X utf8 <ID>_score.py            # 生成/更新 takes/<ID>.json
+.\.local-work\audio\Scripts\python.exe -X utf8 <ID>_score.py --check    # 只比对，不重写（验收/交接用）
+.\.local-work\audio\Scripts\python.exe -X utf8 <ID>_score.py --evidence # 列出 Transkun 未报的音（写 review 用）
+.\.local-work\audio\Scripts\python.exe -X utf8 <ID>_score.py --media    # 生成 piano-c.mp3 + 16 条分手音轨（只读录音）
+```
+
+`build()` 做了什么（读懂再改常数）：
+
+- 起音 → 格：`tick = round(K * beatpos(t) - phase + 1)`，再整体平移让第一条起音落在格 0；同一格的起音取平均时间作为该格时刻 `T[k]`，空格线性插值，末尾补足到 `bars*ticks`。
+- 时值与松键：每只手的音一直按到**同手下一组起音**或**小节线**（最多一小节）；`touch = min(e, t+3.65, max(t+0.08, next_t - gap))`，`gap` 按同手前后两组音程跨度取 0.026 / 0.055 / 0.13（跨度 ≥9 / >12 半音）。`beats` 是该音时值（四分音符计）。
+- 和弦：每 `chords_per_bar` 分之一的音符做 12 维音级向量（每音权重 `min(max(e-t,0.05),0.7)+0.12`，低音额外 +0.03/+0.012 提示），与 8 种和弦模板（`'' m maj7 m7 7 m7b5 sus4 add9`）匹配，空段沿用前一格，首格空则用后一格。`chordTimes` 是该格实际起拍秒数。
+- 踏板：直接取 `small.json` 的第 2 元素 `[start, start+dur]`，短于 0.12 s 的丢掉，截到 `end`。
+- 断言（不过就修配置，别删断言）：`0<t<touch≤e≤end`；同手同音不重叠；`pulse` 严格递增且长度 = ticks；`chordTimes` 递增；`review` 中 `keep` 必须存在于成品、`omit` 必须不存在（要删音就在 `build()` 前按 review 过滤，`audiotake.py` 目前未实现自动删除，先如实 `keep` 并在理由中写明疑点）。
+
+## 5 · 复核：写 `review`（`--evidence` 的输出必须条条有交代）
+
+1. `--evidence` 给的是"主模型报了、Transkun 没有同音 ±70 ms 候选"的音。数量应少于总音数 5%。花水木 39/1567。
+2. 左右声道佐证（可选但推荐）：
+   ```powershell
+   # 复制 .local-work/hanamizuki/side_channels.py 到新工作目录，改 src 路径
+   & "..\hotel-california-chord-trainer\backend\.venv\Scripts\python.exe" -X utf8 .local-work/<ID>/side_channels.py
+   ```
+   生成 `.local-work/<ID>/channel0.json`、`channel1.json`（左/右声道各跑一遍 ByteDance）。注意：左右声道对**分手**没有区分力（火花实测 both 2112 / onlyLeft 157 / onlyRight 172 / neither 487，与 h 无关），只用来给音的存在性投票，不得据此改 `h`。
+3. 调外音也必须进 `review`：把 `m%12` 不在调内的音全列出来。花水木共 22 个：21 个是 C（E 大调里记 B♯：G♯7 的三音/导音，或 E、C♯m 的导音，含 C2/C3/C4/C5 多个八度叠置），1 个 A♯4（B–A♯–C♯ 半音下助音）。这些不是错音，`keep` 并写清功能。
+4. 理由写"为什么保留"：`仅主模型检出，Transkun 未报；左声道模型同报，当前和声 E 的和弦音，保留` 这类一句话即可。删音（`omit`）只在三种情况下才做：与前后拍明显重复的踏板残响倍频、同音高 70 ms 内的双击、与同拍其他声部直接撞半音且无任何模型支持。拿不准就 `keep`，待核计数本来就该诚实地显示在状态栏。
+5. 写完跑 `--check`，再确认状态栏"N 处待核"与 `len(review)` 一致。注意：`review` 里的秒数是**成品起音时间**（`T[k]` 四位进位后三位小数），与 `--evidence` 打印的原始 `practice.json` 秒数可能差 1–3 ms；被并到同一格的音要按成品时间写（`hanamizuki_score.REVIEW` 就是这样逐条对的）。
+
+## 6 · 练习段落 `lessons`
+
+- 12–18 段，首段取引子，随后每进一个段落/换织体处起一段（副歌进入、留白小节、八度颤音、尾奏、终止和弦）。
+- 每条都要能在成品里逐音对上：写清"哪只手、第几拍、什么音、练法"。先从 `takes/<ID>.json` 打印目标小节的 `pos`（0–15 或 0–11）与音名再落笔，不要凭印象。花水木的 18 条全部按这个方法写，逐条核对过。
+- 音名用 `♯`/`♭`（`lessonPitches` 会在 C 调模式下自动移调）；休止小节要明说"第一拍完全休止，别补满"。文字给学生看，不写模型术语。
+
+## 7 · 媒体、构建、页面
+
+```powershell
+.\.local-work\audio\Scripts\python.exe -X utf8 <ID>_score.py --media   # 读 recording/<ID>.m4a；生成 piano-c.mp3、.local-work/hands/<ID>/ 16 个 mp3
+Remove-Item .local-work\hands\<ID>\*.wav                                 # 清 1 GB 左右中间 WAV（保留 mp3）
+node build.cjs                                                           # 重新打包 player.portable.js（内含 takes/*.json 目录）
+```
+
+- `piano-c.mp3` 的移调量 = `-tonic if tonic<=6 else 12-tonic`（E→C 降 4 个半音：rubberband `pitch=0.7937…`；B→C 升 1 个半音：`1.059463094`）。页面用它给"C 调"按钮与学生版。
+- 分手音轨由 `classical_stems.render(<ID>)` 生成：`left/right/low/high` × `''/-clean` × `''/-c`，共 16 个 mp3；它读 `takes/<ID>.json` 的 `tonic` 算移调量，所以**先有 take 再 `--media`**。
+- 拍点灯：`classical.js` 的 `pulseLights` 共 16 格，`groupSize = 每小节 pulse 长度 / 4`（12 格 → 每拍 3 格、16 格 → 每拍 4 格、8 格 → 每拍 2 格）。新增 `ticks` 不为 8/12/16 的曲目时先改这里。改完必须 `node build.cjs`，`node handoff.cjs --test` 会回归其他曲目。
+
+## 8 · 验收（全部要绿，结果要回读）
+
+```powershell
+node livecheck.cjs <ID>          # 原声、分手音轨、C 调、刷新、切歌；应打印 "<ID> · N bars, M notes, T s · recording, hands, C, reload & switch OK"
+node cursorcheck.cjs <ID>        # 谱面光标与音频同步（seek、0.75x），px 差应 < 0.05
+node handoff.cjs --test          # 19 项浏览器回归（含火花 huohua、其他旧曲）
+```
+
+- 改过 `classical.js` 时还要确认 `livecheck.cjs huohua` 仍通过、拍点灯 12 格与 16 格都对。
+- 用 `.local-work/shot.cjs <ID> <秒> .local-work/<ID>/pageX.png` 截图人眼复核：顶栏按钮、状态栏（小节数/待核数）、拍号、拍点灯、和弦、练习提示、双手五线谱与首调数字、踏板。
+- 听感只能靠人：至少由使用者听首尾、副歌进入和 2–3 个疑点小节。自动检查通过≠音高与分手全对。
+
+## 9 · 收尾
+
+1. 更新 `HANDOFF.md`（顶部新增本曲条目：素材、job、参数、构建命令、入口、验收结果）、`PROGRESS.md`（本曲小节）、`DESIGN-SYSTEM.md`（拍点/时值变化才写）、`skills/fretglass/references/sources.md`（素材链接、版本、限制）。
+2. 提交前 `git status` 确认只含脱敏项目文件：**不得**提交 `player.js`、`player.web.js`、`.local-work/`、录音、模型、日志。要提交的是 `<ID>_score.py`、`takes/<ID>.json`、`player.portable.js`（重新构建）、`classical.js`（如有改动）、文档。用户约定：改动前先提交/打标签；提交后再 `git push origin wip/red-swan-movable-do`。
+3. 交接只写：命令、覆盖范围、疑点、下一条动作。
+
+---
+
+## 排错表
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `--beats` 后 `--probe` 四个 k 的 `median` 都 > 0.15 | 拍号不是 4/4，或录音有大量装饰音/自由节奏 | 换 `start_bpm`（60/80/90）重跑 `--beats`；仍不行就改用起音累计计数（参考 `.local-work/huohua/ticks_probe.py` 思路），把结果存成 `beats.npy` 均可，后续只读这个文件 |
+| 段落起点不落在 4 的倍数小节 | 节拍轨丢拍/多拍，或小节线整体错一拍 | 看格号差 Δ 是否跳变；换 start_bpm 重跑，选段落自洽的那条；若整首只差一个固定拍，调 `phase` 加/减 0.25 |
+| `assert tick[0] == 0` 失败 | 第一条起音被算到格 -1 | 检查 `phase` 是否写错（应 0.xx 且由 `--probe` 给出）；`read_ticks` 已整体平移，正常不会触发 |
+| `AssertionError` 带 dict（音符不变量） | `touch/e` 越界或同手同音重叠 | 打印该音，核对是否 `end` 写短了（取录音完整时长）或录音起点前有前奏噪声导致 `t<0` |
+| `review` 断言失败 `(bar,t,m,choice)` | review 里的秒数/小节/MIDI 与成品对不上（常见是被并格后时间变了） | 用 `--evidence` 或成品 JSON 重取该音的实际 `t`，或改小节号；`omit` 条目必须真的被删掉 |
+| `ModuleNotFoundError: librosa` | 用了系统 python | 换成 `.\.local-work\audio\Scripts\python.exe` |
+| `ModuleNotFoundError: piano_transcription_inference` | 跑 `side_channels.py` 的环境不对 | 用 `..\hotel-california-chord-trainer\backend\.venv\Scripts\python.exe` |
+| `yt-dlp bilisearch` / 搜索接口 412 | B 站风控 | 用 curl + 浏览器 UA + `Referer: https://search.bilibili.com/` + `Cookie: buvid3=0` 调搜索 API |
+| `livecheck` 报拍点灯数量不符 | `pulseLights` 仍按 12 格或 `ticks` 不是 8/12/16 | 改 `classical.js` 的 `groupSize = pulse 长度/4`，`node build.cjs` 后重跑 |
+| `classical_stems.render` 报错找不到 `piano-c.mp3` | 没先 `--media` 或 tonic 写错 | 先跑 `--media`；`tonic` 用音级数（C=0…B=11） |
+| 页面打开后无声音/404 | 媒体未生成或 `performance.m4a` 不在 `.local-work/<ID>/` | `ls .local-work/<ID>/ .local-work/hands/<ID>/`，缺文件重跑 `--media` |
+
+## 已知局限（写进 HANDOFF，不要假装没有）
+
+- 速度弹性大处（rubato、长音、装饰音）节拍轨会在局部压缩：火花 1646 组起音里 2 组把相邻起音并到一格；花水木 878 组里 26 组（59 个起音，最大跨度 0.24 s）被并到一格，导致 13 个起音相对模型原始时间偏移 > 100 ms（p99 = 106 ms，其余 90% 在 34 ms 内）。这是量化取舍，不是错音；可在交接里列为后续改进点（按局部相位重排格号）。
+- 分手来自 `arrange.py` 的代价分割，是**估计**；左右声道模型对分手无区分力。页面状态栏已注明"指法为建议"。
+- 和弦为音级模板自动估计，副歌密集处会把七音、九音当和弦音名称（如 `D#m7` 实为 `B/D#`），只作和声提示，`chords_per_bar=2` 比逐拍稳。
+- 踏板是 ByteDance 模型的整曲估计，不是逐次踩放。
+- `audiotake.py` 只支持 4/4；其他拍号要改 `BEATS_PER_BAR` 与 `bar_chords` 的分组。
+
+## 给下一个（更小）模型的提示词模板
+
+> 在 FretGlass 项目根目录 `D:\项目库\1. Tool\FretGlass` 做《曲名》的录音直出钢琴谱。先读 `skills/fretglass/references/audio-led-piano.md`，照第 0–9 节做，不要跳步。素材是 B 站 BV……（或用户给的文件），ID 用 `xxx`。每首歌重新跑 `run.py dual`、`--beats`、`--probe` 自己解 `ticks/phase/fifths/tonic`，禁止照抄火花或花水木的常数。建 `<ID>_score.py`（照抄 `hanamizuki_score.py`）→ `--evidence` 写 `review` → 写 `lessons` → `--media` → `node build.cjs` → `livecheck.cjs` / `cursorcheck.cjs` / `handoff.cjs --test` 全绿 → 截图人眼复核 → 更新 HANDOFF/PROGRESS/sources → 提交并 push。遇到排错表的条目按表处理；表里没有的先在对话里说清楚现象再动手，不要改断言、不要动旧曲的 `takes/`。

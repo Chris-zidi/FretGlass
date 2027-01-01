@@ -31,6 +31,10 @@ description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴双手�
 ## 钢琴练习难点
 每首钢琴曲先读 references/piano-practice.md。左右手首调简谱同时发声同列，高音在上，低音在下。固定音用字母。用户偏爱《Small Happiness》的对齐，质量优先用 dual 文件路径生成 practice.json，preflight 分手JSON路径输出难点摘要，golden 校验用户认可版本。网页自动预警，重点是双手分工转移、同手旋律与伴奏分层、交替和八度。输出候选并安排三小节练习，不以起音密度断言旋律。
 
+## 无谱录音直出钢琴谱（audiotake）
+
+只有钢琴独奏录音、没有可用双谱表谱时走这条：双模型 → 解拍点网格 → `takes/<ID>.json` → 透明琴房页面（原声双手、C 调、16 条分手音轨、练习下拉）。先读 references/audio-led-piano.md，按第 0–9 节逐步做，照抄 hanamizuki_score.py 改常量，通用逻辑都在根目录 audiotake.py。已跑通 huohua（三连音 12 格、B 大调、187 小节）和 hanamizuki（十六分 16 格、E 大调、87 小节）。每首必须自己跑 `run.py dual`、`--beats`、`--probe` 解出 ticks/phase/fifths/tonic/小节数，禁止复用旧曲常数；网格正确性看段落起点是否落在 4 的整数倍小节，不只看残差。`--evidence` 的每个音与调外音都要进 review；`--media` 之后 `node build.cjs`，再 `node livecheck.cjs <ID>`、`node cursorcheck.cjs <ID>`、`node handoff.cjs --test` 全绿才算接入。拍点灯由 classical.js 按 pulse 长度/4 分组（12→3、16→4、8→2），其他格数要先改它。
+
 ### 录音版五线谱与多乐器合奏复核
 
 - 先运行 `node handoff.cjs`。录音曲目的谱面指针与踏板按小节或分屏段内的真实秒数走，谱符避让只移动字形。回归用 `node cursorcheck.cjs`，单曲可追加 moonlight、chopin、bach、genshin、date 或 luft。保留实际变拍，不把每个起音排成等距。
