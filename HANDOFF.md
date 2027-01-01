@@ -1,3 +1,17 @@
+## 2027-01-01 · 三连跑：花水木伴奏（弹唱）、Departures、未白镇（19/19 通过）
+
+用户要求：花水木要的是**弹唱伴奏**不是独奏（选源规则升级见手册 0b 节），另加两首。三个 take 同日接入：
+
+- **花水木伴奏 hanamizuki-ac**（?song=hanamizuki-ac）：B 站 BV1UF411F7Am **p02 纯伴奏版**（DGX-670 钢琴伴奏，无人声，106.741 秒）。D 大调（弹唱调，与広橋独奏版 E 大调不同），16 格/小节，quarter ≈70.8 BPM，phase 0.851。30 小节 581 音 230 组起音，17 处待核。谱面只有伴奏（旋律在音频里不存在，用户自己唱）。**1:47 是示范伴奏短版，循环弹唱用**。
+- **Departures departures**（?song=departures）：B 站 BV1WU4y1v7iN【ピアノ伴奏】（无人声钢琴伴奏，256.859 秒）。D 大调主调，16 格/小节，phase 0.763，rubato 大。73 小节 1966 音 671 组起音，135 处待核。**和声结构：主歌含原曲标志性的 Gm/Bb 借用群（调外是编曲本身）；49–56 转调枢纽（A#m7b5/G#m7b5）；57–71 整段转 A 大调（G#/D# 是调内音，不要当错音）；72–73 回落 D 收束**。Transkun 支持率 73%（伴奏混音含弦乐层，纯钢琴模型召回低，tol 放宽无效——音色问题非对齐问题）。
+- **未白镇 littleroot**（?song=littleroot）：B 站 BV1rcU5zUEvB 宙斯乐谱钢琴演奏（154.947 秒）。F 大调，**8 格/小节（八分网格）**，quarter ≈110 BPM，phase 0.868（残差中位 0.022，全库最干净的网格）。67 小节 1024 音 481 组起音，27 处待核。A7（V/V）的 C# 是规律功能音；Bm7b5 的 B natural 少量核对。
+
+**规则升级（写进手册 §5）**：review 改为**和弦组级判定**——按 (bar,t) 分组，组内多数有 Transkun 支持则整组可信；只收"整组无支持且组≤3音""vel<50 弱音""孤立调外音"三类。整组和弦调外（借用和弦）与系统性转调不逐条，lessons 说明。依据：三首组级统计 full 214/230、559/671、478/481。
+
+**audiotake.py 修复**：模型同刻同手同音重复导致 build 断言失败（Departures t=76.94 m=90），加 (tick,pitch,hand) 去重取 vel 最大者。
+
+验收：livecheck ×3、cursorcheck ×3（seek ≤0.013px）、handoff --test 19/19、截图三页 0 JS 错误。媒体：C 调副本 + 16 条分手音轨已渲染（wav 已清）。
+
 ## 2027-01-01 · 《花水木 ハナミズキ》谱音初稿已接入（19/19 通过）
 
 根目录 `D:\项目库\1. Tool\FretGlass`，分支 wip/red-swan-movable-do，基线 a6b61cf。**新路线文档**：[录音直出钢琴谱](skills/fretglass/references/audio-led-piano.md)（无谱钢琴独奏的第 0–9 步、判读表与排错表），通用构建库根目录 `audiotake.py`，本曲配置 `hanamizuki_score.py`。素材：B站 BV1KT411c7g3（広橋真紀子 钢琴独奏，331.325 秒）。本地 `.local-work/hanamizuki/recording/hanamizuki.m4a`，工作目录 `.local-work/hanamizuki/`。双模型缓存 `.local-work/jobs/d179ffc5ef12b3e839ce`（ByteDance + Transkun，左右声道在 `.local-work/hanamizuki/channel{0,1}.json`，仅作存在性佐证，对分手无区分力）。全曲 87 小节、1567 音、878 组起音、221 段踏板、18 段练习、59 处待核，E 大调（tonic 4 / fifths 4），4/4，十六分网格 16 pulses/小节（约 65.4 BPM，有 rubato，由 librosa 节拍 + 起音相位 0.827 解出；段落起点 1/5/6/14/17/25/33/49/65/77 全为 4 的整数倍）。已接 [花水木](http://127.0.0.1:48631/?song=hanamizuki)。构建：`.\.local-work\audio\Scripts\python.exe -B -X utf8 hanamizuki_score.py --check`，`--media` 生成 piano-c.mp3（E→C 降 4 半音）并调 classical_stems.render('hanamizuki')，`--evidence` 列 Transkun 未报的音。分手音轨 16 个 mp3 在 `.local-work/hands/hanamizuki/`（中间 WAV 已删）。`classical.js` 拍点灯改为 16 格并按 pulse 长度/4 分组（12→3、16→4、8→2，修正火花原先按 2 分组）。`node livecheck.cjs hanamizuki`、`node cursorcheck.cjs hanamizuki`、`node livecheck.cjs huohua`、`node handoff.cjs --test` 19/19 通过。待核 59 条 = 39 个仅主模型音（多数有左/右声道佐证或为和弦音）+ 22 个调外音（21 个 C 记 B♯、1 个 A♯4 下助音，去重后并入）。已知量化取舍：26 组（59 个起音）在 rubato 处被并到同一格，13 个起音较模型原始时间偏移 >100 ms（p99 106 ms，90% 在 34 ms 内），后续可按局部相位重排。素材与版本限制见 sources.md。

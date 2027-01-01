@@ -11,6 +11,9 @@
 
 电吉他动态指板参考 [抖抖抖賴米 · AI 即兴伴奏 solo 跟练谱](https://www.douyin.com/video/7718791002501487845)。已看跟练界面的和弦、参考指型、分弦轮廓、亮点与 TAB 的动态关系。仅借鉴读谱设计，歌曲、音视频与曲谱数据各自独立。
 
+- [BV1UF411F7Am p02](https://www.bilibili.com/video/BV1UF411F7Am?p=2) 花水木 DGX-670 纯钢琴伴奏（无人声，106.7 秒示范伴奏）→ hanamizuki-ac。多 P 视频 p01 弹唱版（带人声）不采用；伴奏版选源与判别规则见 [从零到验收](audio-led-piano.md) §0b。
+- [BV1WU4y1v7iN](https://www.bilibili.com/video/BV1WU4y1v7iN/) Departures【ピアノ伴奏】（无人声钢琴伴奏，256.9 秒）→ departures。备选：BV1vbCABGE8t 无和声伴奏（全乐队，转写谱噪声大）、BV1Nt411c7d2 ニコカラ（13 分钟合集需切分）。
+- [BV1rcU5zUEvB](https://www.bilibili.com/video/BV1rcU5zUEvB/) 未白镇 Littleroot Town 宙斯乐谱钢琴演奏（154.9 秒）→ littleroot。
 ## 同版核对与练习分轨 · 2026-12-27
 - 森林小屋是用户的简称。视频 https://www.bilibili.com/video/BV1rm421W7jp/ 的标题为《森の小さなレストラン》。参考 https://chordwiki.org/wiki/%E6%A3%AE%E3%81%AE%E5%B0%8F%E3%81%95%E3%81%AA%E3%83%AC%E3%82%B9%E3%83%88%E3%83%A9%E3%83%B3 。用和声与拍号辅助核对，练习版小节和 6/8 拍点按当前音频锚定，不照抄其他版本的时间。forest_grid.py、forest_score.py、forest_audio.py，先读 HANDOFF.md。
 - First Love 弹唱 https://www.bilibili.com/video/BV1iAyfzHEpy/ 以画面亮键转录，区别于上面的教学版。第 72 节右手接 B3，分手属练习建议。核对 firstcheck.cjs。

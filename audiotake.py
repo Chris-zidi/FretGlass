@@ -151,7 +151,13 @@ def build(cfg):
     raw, ons, tick, T, nbars = read_ticks(cfg)
     ticks, k = cfg['ticks'], cfg['ticks'] // BEATS_PER_BAR
     tick_of = {float(t): int(i) for t, i in zip(ons, tick)}
-    notes = [dict(tick=tick_of[float(n['t'])], m=n['m'], h=n['h'], vel=n['vel']) for n in raw]
+    # Same (tick, pitch, hand) twice: model artefact, keep the louder one.
+    dedup = {}
+    for n in raw:
+        key = (tick_of[float(n['t'])], n['m'], n['h'])
+        if key not in dedup or n['vel'] > dedup[key]['vel']:
+            dedup[key] = n
+    notes = [dict(tick=k[0], m=k[1], h=k[2], vel=n['vel']) for k, n in dedup.items()]
 
     # Each hand's attack rings to its next attack, the bar line, or one bar on.
     by_hand = {0: {}, 1: {}}
