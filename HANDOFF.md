@@ -1,3 +1,7 @@
+## 2026-12-31 · 鲁夫特 153 个手型外音动态教学（进行中）
+
+根目录 `D:\项目库\1. Tool\FretGlass`，分支 `wip/red-swan-movable-do`，基线 0de2f51。先看 [接手提示](skills/fretglass/references/prompts.md)，执行 `node gripaudit.cjs luft_grips.config.json` 应见 153 个 outside、662 个音。起点为 [实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=2)。实际是 97 组多音拨弦。已用 griphear.py 生成 153 个参考音与 0.65 倍速分轨配对，在 .local-work/luft/evidence/listen.wav 按 listen.csv 逐个复听。grip_excursions.cjs 给出连续动作和临时指型。luft-outside.json 已产出，41 个音证据较强，112 个音有重叠等疑点，无足够替换依据。复跑 `.\.local-work\audio\Scripts\python.exe -B -X utf8 luft_outside.py --check`，再跑同解释器的 griphear.py。正在接 excursion_view.js 到实弹估计页面。原始 TAB、整扫和钢琴居中不得改写。
+
 ## 2026-12-31 · 已交付鲁夫特减弦练习与钢琴居中
 
 先读 [通用和专项提示词](skills/fretglass/references/prompts.md) 与 [整扫到双音](skills/fretglass/references/guitar-board.md)。分支 `wip/red-swan-movable-do`，基线 8a0c844，钢琴 686fd3e，吉他 c9b3988。直接验证 [森林小屋双手](http://127.0.0.1:48631/?song=forest)、[弹唱整扫示范](http://127.0.0.1:48631/?song=luft&view=guitar&bar=1&listen=guide)、[实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=1)。
