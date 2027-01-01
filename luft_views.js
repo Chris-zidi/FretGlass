@@ -2,11 +2,15 @@
 import luftGuitar from './luft-guitar.json'
 import luftPractice from './luft_practice.cjs'
 import {mountCoach,coachMode,updateCoach} from './grip_view.js'
+import {buildLessons,mountExcursions,excursionFrame,renderExcursion,paintMovement} from './excursion_view.js'
+import outsideReview from './luft-outside.json'
+const luftLessons=buildLessons(luftPractice,outsideReview)
 let luftPane,luftExercise='full',luftPart='actual'
 const luftTrack=()=>luftExercise==='partial'?luftPart:luftExercise
 const luftAttacks=()=>luftPractice.tracks[luftTrack()]
 const luftStrokes=luftPractice.tracks.original
 function setLuftExercise(mode,part){
+ if(luftRepeat)exitLuftRepeat()
  luftExercise=['full','partial','original'].includes(mode)?mode:'full'
  if(['3','2','actual'].includes(part))luftPart=part
  if(luftAlt()&&luftMode==='guitar'){
@@ -55,9 +59,23 @@ function mountLuft(guitar){
  }
  root.addEventListener('click',event=>{
   const hit=event.target.closest('button[data-at]')
-  if(hit)jump(Number(event.target.closest('[data-at]').dataset.at))
+  if(hit){
+   const at=Number(event.target.closest('[data-at]').dataset.at)
+   const spot=event.target.closest('.gxTab')
+   if(spot){
+    const s=Array.from(hit.children).indexOf(spot.parentElement)-1
+    const target=luftLessons.entries.find(r=>r.n.t===at&&r.n.s===s)
+    if(target)return chooseOutside(target.id)
+   }
+   jump(at)
+  }
  })
- return {guitar,root,cells,coach:guitar?mountCoach(root,setLuftExercise):null,roll:$('.lvRoll'),zone:$('.lvZone'),top:$('.lvTop').children}
+ const view={guitar,root,cells,coach:guitar?mountCoach(root,setLuftExercise):null,roll:$('.lvRoll'),zone:$('.lvZone'),top:$('.lvTop').children}
+ if(guitar)view.gx=mountExcursions(view,luftLessons,{
+  seek:chooseOutside,loop:repeatOutside,hear:previewLuftNote,pinned:()=>luftRepeat?.id,time:()=>t,
+  repaint:()=>{view.stamp='';drawLuftView('guitar',t)}
+ })
+ return view
 }
 function luftPage(view,first,count){
  const {guitar,roll}=view,bars=luftLive.bars,labels=guitar?['1弦','2弦','3弦','4弦','5弦','6弦']:['底鼓','军鼓','通鼓','踩镲 / 沙锤','吊镲']
@@ -97,6 +115,7 @@ function luftPage(view,first,count){
      const dot=document.createElement('b')
      dot.textContent=guitar?hit.f:''
      dot.dataset.at=hit.t
+     if(hit.outside){dot.classList.add('gxTab');dot.title='手型外音 · 点此看落指'}
      if(!guitar)dot.style.setProperty('--size',Math.min(18,7+hit.vel/12)+'px')
      cell.append(dot)
      view.dots.push({dot,at:hit.t,until:guitar?hit.e:hit.t+.074})
@@ -121,6 +140,8 @@ function drawLuftView(mode,seconds){
   v.track=track;v.first=-1
   v.rows=luftAttacks().flatMap(g=>g.notes)
   coachMode(v,luftPractice,luftExercise,luftPart)
+  v.gx.el.hidden=track!=='actual'
+  if(v.gx.path)v.gx.path.replaceChildren()
  }
  const count=stage.clientWidth<720?1:2,first=i-i%count
  if(first!==v.first||count!==v.count){luftPage(v,first,count);v.first=first;v.count=count}
@@ -136,7 +157,8 @@ function drawLuftView(mode,seconds){
  const slot=(i-first)*12+Math.min(11,Math.round(step)),target=v.slots[slot]
  if(v.active!==target){v.active?.classList.remove('lvNow');target.classList.add('lvNow');v.active=target}
  v.line.style.left=100*((i-first)*12+.5+step*(i-first===v.size/12-1?11.5/12:1))/v.size+'%'
- const stamp=[i,chord,index,active,guitar?'':Math.floor(step)].join('/')
+ const lesson=guitar&&track==='actual'?excursionFrame(v.gx,index,seconds):null
+ const stamp=[i,chord,index,active,guitar?'':Math.floor(step),lesson?.stamp].join('/')
  if(v.stamp===stamp)return
  v.stamp=stamp
  const [bar,title,key,hint]=v.top
@@ -150,22 +172,28 @@ function drawLuftView(mode,seconds){
  if(guided){
   const sounding=active?group.notes.filter(n=>seconds<n.e):[]
   updateCoach(v,luftPractice,shape,sounding,track)
+  const task=lesson?renderExcursion(v,lesson):null
+  const detail=task&&task.entry.group.i===index&&active
   const rest=b.at>=luftStrokes.at(-1).e
   title.dataset.concert='原谱'
   hint.textContent=rest?(track==='actual'?'吉他休止':'原吉他休止 · 可选伴奏'):
    track==='full'?(b.chords.length===1?'第 1、4 拍下扫':'换和弦时下扫'):
    track==='actual'?'原谱音高 · 建议换弦':'原谱节奏 · 建议配音'
-  const start=Math.max(0,Math.max(...shape.notes.map(n=>n.f))-3)
+  const framePoints=detail?task.plan.points:shape.notes
+  const start=Math.max(0,Math.max(...framePoints.map(n=>n.f))-3)
   v.zone.hidden=rest&&track==='actual'
   v.zone.style.left=(100*start/14)+'%'
   for(const {dot,s,f,m} of v.cells){
+   if(dot.title)dot.removeAttribute('title')
    const match=n=>n.s===s&&n.f===f
    const played=sounding.find(match),home=shape.notes.find(match)
-   const on=home&&shape.hold.some(h=>h.finger===home.finger)
+   const on=detail?task.change.hold.some(match):!task&&home&&shape.hold.some(h=>h.finger===home.finger)
    dot.className=played?'lvPlayed'+(played.outside?' lvOutside':''):home?'lvGhost':''
    if(on)dot.classList.add('lvHold')
+   if(detail&&on&&!played)dot.classList.add('lvGhost')
    dot.textContent=dot.className?digits[(m+luftPractice.capo-tonic)%12]:''
   }
+  if(lesson)paintMovement(v,task,detail)
   return
  }
  delete title.dataset.concert

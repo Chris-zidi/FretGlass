@@ -207,12 +207,15 @@ function jump(at){resetPedalVoice();if(B&&(at<A||at>=B))resetLoop();mute()
  if(hotel&&hotelVoice>=0&&t<hotelStarts[24]){hotelVoice=-1;paintHotelVoice()}
  if(playing&&!original())arm(t);syncAudio();last=performance.now();update(true)}
 function stop(){resetPedalVoice();backing.pause();playing=false;play.textContent='▶ 播放';mute()}
-play.onclick=()=>{
- if(learn.on)learnExit()
- if(playing){stop();update(true);return}
+function prepareAudio(){
  if(!ctx||ctx.state==='closed')ctx=new AudioContext()
  if(!levelNode||levelNode.context!==ctx){levelNode=ctx.createAnalyser();levelNode.fftSize=1024;levelNode.connect(ctx.destination)}
  ctx.resume().catch(()=>{if(!original()){stop();ui.status.textContent='音频设备未就绪，请重新点击播放'}})
+}
+play.onclick=()=>{
+ if(learn.on)learnExit()
+ if(playing){stop();update(true);return}
+ prepareAudio()
  playing=true;play.textContent='Ⅱ 暂停';resetChordFx();jump(t>=end||B&&t>=B?A:t)
 }
 seek.oninput=()=>jump(+seek.value)
@@ -269,7 +272,7 @@ ui.slower.onclick=()=>changeRate(-1)
 ui.faster.onclick=()=>changeRate(1)
 ui.prev.onclick=()=>{if(luftAlt())stepLuft(-1);else if(strOpen)jump(strNotes().findLast(n=>n.t<t-.002)?.t??strNotes()[0].t);else if(learn.on)learnNav(-1);else jump(frames[Math.max(0,index-1)].at)}
 ui.next.onclick=()=>{if(luftAlt())stepLuft(1);else if(strOpen)ui.nextPart.click();else if(learn.on)learnNav(1);else jump(frames[Math.min(index+1,frames.length-1)].at)}
-function resetLoop(){selectedBars=null;A=B=0;ui.a.textContent='A';ui.b.textContent='B';markRange()}
+function resetLoop(){if(luftRepeat)exitLuftRepeat(false);selectedBars=null;A=B=0;ui.a.textContent='A';ui.b.textContent='B';markRange()}
 ui.clear.onclick=()=>{resetLoop();if(playing&&!original())jump(t)}
 ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed(2)}
 ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
@@ -388,8 +391,11 @@ else if(['moonlight','chopin','bach','genshin','date','luft'].includes(entrySong
  const bar=barMap.get(Number(q.get('bar')))
  if(bar)jump(bar.at)
  if(entrySong==='luft'&&q.get('view')==='guitar'){
-  setLuftExercise(q.get('mode'),q.get('strings'))
+  const outside=Number(q.get('outside'))-1
+  const drill=Number.isInteger(outside)&&!!luftLessons.entries[outside]
+  setLuftExercise(drill?'partial':q.get('mode'),drill?'actual':q.get('strings'))
   listenLuft('guitar')
+  if(drill)chooseOutside(outside)
   if(q.get('listen')==='guide'){ui.luftListen.value='guide';listenLuft()}
  }
 }

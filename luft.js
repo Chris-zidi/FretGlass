@@ -10,7 +10,7 @@ function syncLuftMode(){
  ui.luftStage.hidden=!alt
  document.body.classList.toggle('luftSong',enabled)
  document.body.classList.toggle('luftAlt',alt)
- if(!enabled)return
+ if(!enabled){exitLuftRepeat(false);return}
  ui.luftListen.querySelector('[value=guide]').hidden=luftMode!=='guitar'
  for(const btn of luftTabs)btn.setAttribute('aria-pressed',btn.dataset.luft===luftMode)
  // Only the piano has a section-by-section C practice recording.
@@ -23,6 +23,7 @@ function syncLuftSource(hand){
 }
 function listenLuft(mode){
  if(!isLuft())return
+ if(luftRepeat){exitLuftRepeat(false);resetLoop()}
  if(learn.on)learnExit()
  const at=t
  backing.pause()
@@ -58,4 +59,67 @@ function playLuftStroke(group){
   if(start>=until||ctx.currentTime>=until)continue
   sampledSonivox(n,start,until,true)
  }
+}
+
+// Audition an off-shape note with a bit of context on each side. The old loop,
+// source and tempo belong to the player and are restored when the drill ends.
+let luftRepeat=null
+function exitLuftRepeat(restore=true){
+ const saved=luftRepeat
+ if(!saved)return
+ luftRepeat=null
+ ui.speed.value=saved.speed
+ ui.speed.setAttribute('aria-valuetext',(+saved.speed).toFixed(2)+'×')
+ document.getElementById('normalRate').textContent=(+saved.speed).toFixed(2)+'×'
+ if(!isLuft()||luftMode!=='guitar')return
+ if(restore){
+  A=saved.a;B=saved.b;selectedBars=saved.range
+  ui.a.textContent=saved.labelA;ui.b.textContent=saved.labelB
+  ui.luftListen.value=saved.audio
+  listenLuft()
+ }else if(original())applyRate()
+}
+function chooseOutside(id){
+ const target=luftLessons.entries[id]
+ if(!target||!luftPane?.gx)return
+ luftPane.gx.id=id
+ luftPane.stamp=''
+ if(luftRepeat){repeatOutside(id,true);return}
+ jump(target.n.t)
+}
+function repeatOutside(id,replace=false){
+ if(luftRepeat&&!replace){
+  const {at,running}=luftRepeat
+  if(!running&&playing)stop()
+  t=at
+  exitLuftRepeat()
+  if(running&&!playing)play.click()
+  return
+ }
+ if(!luftRepeat){
+  const saved={at:t,running:playing,a:A,b:B,range:selectedBars,labelA:ui.a.textContent,labelB:ui.b.textContent,
+   speed:ui.speed.value,audio:ui.luftListen.value}
+  resetLoop()
+  ui.luftListen.value='guitar'
+  listenLuft()
+  luftRepeat=saved
+ }
+ const target=luftLessons.entries[id]
+ luftRepeat.id=id
+ A=Math.max(0,target.n.t-.56)
+ B=Math.min(end,target.n.e+.6)
+ ui.a.textContent='A '+A.toFixed(2);ui.b.textContent='B '+B.toFixed(2)
+ ui.speed.value='.65'
+ changeRate(0)
+ jump(A)
+ if(!playing)play.click()
+}
+
+// Reference pitch only, never described as an isolated stem note.
+function previewLuftNote(note){
+ if(playing){stop();update(true)}
+ prepareAudio()
+ mute()
+ const start=ctx.currentTime+.015
+ sampledSonivox(note,start,start+.75,true)
 }

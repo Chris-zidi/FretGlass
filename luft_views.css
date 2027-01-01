@@ -135,3 +135,85 @@
  .lvGuitar .lvTop strong{font-size:12px}
  .lvGuitar .lvTop em{white-space:normal;text-align:right}
 }
+
+/* Hand-shape excursions. Fixed height across grip changes, including rests. */
+.gxTools,.gxTools>div,.gxPanel,.gxDiagrams{display:flex;align-items:center;gap:6px}
+.gxTools{border-block:1px solid #2c464d;min-height:44px;flex-wrap:wrap;padding:4px 0}
+.gxTools strong{color:var(--mint);margin-right:4px}
+.gxTools :is(button,select){height:32px;font-size:13px;padding:0 9px;background:#0b1b24;border:1px solid #34515b;color:#d7e6e6;border-radius:6px;cursor:pointer}
+.gxTools button[data-gx=prev],.gxTools button[data-gx=next]{width:34px;font-size:21px}
+.gxTools button:disabled{opacity:.4;cursor:default}
+.gxTools [aria-pressed=true]{background:#17463f;color:#8ff5dc;border-color:#418d7e}
+.gxTools [data-gx=loop]{color:#ffdb96}
+.gxProof{color:var(--mint);font-size:12px;margin-left:auto}
+.gxProof[data-state=review]{color:#ffd895}
+.gxPanel{padding:6px 0;gap:16px;min-height:132px}
+.gxDiagrams{flex:0 0 43%;max-width:500px;align-self:stretch;justify-content:space-evenly}
+.gxCard{display:grid;justify-items:center;align-content:center;flex:1 1 0;min-width:0;align-self:stretch;padding:2px;border:1px solid transparent;border-radius:8px;transition:border-color .1s,background .1s}
+.gxCard span{font-size:12px;color:#c5dfe1;white-space:nowrap}
+.gxCard .gcBox{width:100%;max-width:132px;height:auto;aspect-ratio:138/96;margin-top:5px}
+.gx[data-phase=before] .gxCard:first-child,.gx[data-phase=land] .gxCard:nth-child(2),.gx[data-phase=after] .gxCard:last-child{background:#19433e94;border-color:#49a08f}
+.gxCard:nth-child(2) span,.gxText>div:nth-child(2){color:var(--gold)}
+.gxCard .gxChosen{stroke:#fcfbcb;stroke-width:1.4}
+.gxText{flex:1;display:grid;gap:5px;font-size:clamp(12px,1.05vw,15px);line-height:1.45}
+.gxText div{display:flex;align-items:baseline;gap:8px}
+.gxText b{flex:none;text-align:center;line-height:21px;width:22px;border-radius:5px;color:#81ebd4;background:#1c4441}
+.gxText div:nth-child(2) b{background:#553e21;color:#ffdb96}
+.gxText small{font-size:12px;color:var(--muted)}
+.lvGuitar .lvNeck b.gxFocus:not(:empty){outline:2px solid #fff7cf;outline-offset:3px}
+.lvGuitar .lvSlot .gxTab{border-bottom:2px solid #6cd8c5}
+.gxPath{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--mint);overflow:visible}
+.gxTravel{stroke:var(--mint);fill:none;stroke-dasharray:4 4;stroke-width:1.6;vector-effect:non-scaling-stroke;animation:gxTrace .45s linear 1}
+@keyframes gxTrace{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.gxTravel{animation:none}}
+@media(pointer:coarse){.gxTools :is(button,select){min-height:40px;min-width:40px}}
+@media(max-width:980px){
+ .gxTools strong{display:none}
+ .gxProof{width:100%;text-align:center}
+ .gxPanel{gap:6px}
+ .gxDiagrams{flex-basis:44%;gap:0}
+ .gxText{font-size:12px}
+ .gxCard span{font-size:11px}
+ .gxText small{font-size:11px}
+}
+@media(max-width:750px){
+ .gxTools{justify-content:center;gap:4px}
+ .gxTools :is(button,select){padding:0 6px;font-size:12px}
+ .gxPanel{display:grid;grid-template-columns:100%}
+ .gxDiagrams{width:100%;justify-self:center;max-width:420px}
+ .gxCard span{font-size:10px}
+ .gxText{min-height:110px;gap:2px;align-content:center}
+ .gxText div{gap:5px}
+ .gxText b{line-height:18px;width:18px}
+ .gxText small{font-size:10px}
+}
+
+/* Keep the TAB and fretboard still when the three diagrams take over. */
+.gc:has(.gx:not([hidden])){--gx-height:136px}
+.gc:has(.gx:not([hidden])) .gcGuide,.gxPanel{height:var(--gx-height);min-height:var(--gx-height);box-sizing:content-box;padding:5px 0;border-top:0}
+.gc .gx{background:transparent;margin:0;padding:0;color:inherit}
+.gc .gxTools strong{font-size:15px;font-weight:650;white-space:nowrap}
+.gxTools [data-gx=hear]{color:var(--mint)}
+.gxTools [data-gx=hear]:active{background:#275456}
+.gxTools .gxProof{font-size:11px;line-height:16px}
+.gxText{overflow-wrap:anywhere}
+.gxCard span{line-height:18px}
+@media(max-width:1100px){
+ .gxTools strong{display:none}
+ .gxProof{width:100%;text-align:center}
+}
+@media(max-width:960px){
+ .gc:has(.gx:not([hidden])){--gx-height:184px}
+}
+@media(max-width:750px){
+ .gc:has(.gx:not([hidden])){--gx-height:250px}
+ .gxPanel{grid-template-rows:110px 134px}
+ .gxDiagrams{height:110px}
+ .gxText{align-self:stretch}
+ .gxCard{padding:0}
+ .gxCard .gcBox{margin-top:2px;max-width:122px}
+}
+@media(max-width:390px){
+ .gxTools div:first-of-type{flex-basis:100%;justify-content:center}
+ .gxTools :is(button,select){padding:0 4px}
+}

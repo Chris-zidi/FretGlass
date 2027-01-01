@@ -2,7 +2,7 @@
 // The main board remains horizontal, 1st string on top, with movable-do dots.
 const fingers=['','食指','中指','无名指','小指']
 const pretty=s=>s.replaceAll('b','♭').replaceAll('#','♯')
-function diagram(target,shape,held){
+export function diagram(target,shape,held){
  target.replaceChildren()
  if(!shape)return
  const notes=shape.notes
@@ -28,7 +28,7 @@ function diagram(target,shape,held){
  }
  for(let finger=1;finger<=4;finger++){
   const ns=notes.filter(n=>n.finger===finger)
-  if(ns.length>1)draw('path',{d:'M'+x(ns[0].s)+' '+y(ns[0].f)+'H'+x(ns.at(-1).s),stroke:'#548e85','stroke-width':8})
+  if(ns.length>1||ns[0]?.barTo)draw('path',{d:'M'+x(ns[0].s)+' '+y(ns[0].f)+'H'+x(ns[0].barTo??ns.at(-1).s),stroke:'#548e85','stroke-width':8})
  }
  for(const n of notes.filter(n=>n.f)){
   const cx=x(n.s),cy=y(n.f)
@@ -52,7 +52,7 @@ export function mountCoach(root,select){
  root.prepend(coach)
  coach.addEventListener('click',event=>{
   const btn=event.target.closest('button')
-  if(btn)select(btn.dataset.practice||'partial',btn.dataset.strings)
+  if(btn?.matches('[data-practice],[data-strings]'))select(btn.dataset.practice||'partial',btn.dataset.strings)
  })
  return coach
 }
@@ -62,7 +62,7 @@ export function coachMode(view,practice,mode,part){
  el.querySelector('.gcStrings').hidden=mode!=='partial'
  el.querySelector('.gcGuide').hidden=!guided
  el.querySelector('.gcCapo').textContent=guided?'变调夹 '+practice.capo+' 品 · 从夹子起算 0 品':'标准调弦 · 不夹 · 实际品位'
- for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.practice?b.dataset.practice===mode:b.dataset.strings===part)
+ for(const b of el.querySelectorAll('.gcOptions button'))b.setAttribute('aria-pressed',b.dataset.practice?b.dataset.practice===mode:b.dataset.strings===part)
  view.root.dataset.practice=mode
  view.shape=null
  view.root.querySelector('.lvLegend').textContent=guided?
