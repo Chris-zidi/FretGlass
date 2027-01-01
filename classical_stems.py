@@ -14,6 +14,20 @@ def render(song, force=False):
     src = WORK / song / ('isolated.wav' if song=='date' else 'piano.wav')
     path = ROOT / (song+'.json' if song in ('bach','genshin','date','luft') else song+'-live.json')
     take=ROOT/'takes'/(song+'.json')
+    if song=='first':
+        # Match the same practice layout as score.js, including the modulation.
+        src = WORK / 'first-viz' / 'first.m4a'
+        raw = ROOT / 'first.json'
+        layout = WORK / 'first' / 'practice-layout.json'
+        payload = subprocess.check_output(['node','-e',
+            "process.stdout.write(JSON.stringify(require('./first_practice.cjs')))"],cwd=ROOT)
+        if not layout.exists() or layout.read_bytes()!=payload:
+            layout.write_bytes(payload)
+        for pitch in (False, True):
+            for clean in (False, True):
+                separate(src, raw if pitch else layout, WORK/'hands'/song,
+                         6, pitch, clean, [(0,6),(195.177,5)])
+        return
     if take.exists():
         path=take
         tonic=json.loads(path.read_bytes())['tonic']

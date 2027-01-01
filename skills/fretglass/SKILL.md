@@ -3,7 +3,9 @@ name: fretglass
 description: 给音频、视频、谱子扒谱，生成 FretGlass 钢琴双手和动态吉他指板、分轨合奏、乐理与节奏教学，排查琴谱音画同步时使用。
 ---
 
-钢琴先读 references/playable-piano.md。先保证人能连续弹，保留原声与候选，另算双手练习分配。按最难落点、跨手和首播音色复测。
+复核其他人的钢琴谱先看 references/inherited-piano.md。用 scripts/run.py inherit --clips 出逐曲清单，再 node inheritlive.cjs 验证实际网页，按范围改练习层。
+
+钢琴第一原则见 references/simple-piano.md。低音先查重新起音，内声先查是否必弹。禁止用和弦补音、整组多数放行或为了简化一律删八度。先做一小句最简分手，再读 references/playable-piano.md。先保证人能连续弹，保留原声与候选，另算双手练习分配。按最难落点、跨手和首播音色复测。
 
 交接或起草指令时打开 references/prompts.md，复制通用段和对应专项即可。只有 Git 仓库时用 node takeaudit.cjs 验萨蒂静态谱，不能据此声称试听过。新曲、换录音先读 references/from-zero.md，按输入选一条路径。已有工程先看 HANDOFF.md 第一屏和 node handoff.cjs。不要扫整库或把长谱面放进对话。
 - 双谱表 MusicXML 或双轨 MIDI 加演奏优先用 `python -B -X utf8 skills/fretglass/scripts/run.py take 曲目ID --score "谱.mxl" --audio "演奏.wav" --clips`。ID 用小写英文开头。先看 take-review.json 和 texture.json，听 0.65 倍速疑点与首尾，复核分手，编辑本地 recipe.json。

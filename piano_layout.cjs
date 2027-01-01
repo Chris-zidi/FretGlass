@@ -102,14 +102,23 @@ function extend(prev,candidate,at){
 }
 function pinned(group,edit){
  const keys=[...edit.left,...edit.right]
+ if(keys.length>new Set(group.map(n=>n.m)).size)throw Error('Extra practice keys at '+edit.t)
  if(!keys.length||!edit.reason?.trim()||keys.some((m,i)=>!Number.isInteger(m)||m<21||m>108||(i&&m<=keys[i-1])))
   throw Error('Invalid practice keys at '+edit.t)
+ const base=group.reduce((a,b)=>a.e<=b.e?a:b)
  const pair=[edit.left,edit.right].map(list=>list.map(m=>{
   const source=group.find(n=>n.m===m)
-  if(source)return source
+  if(source){
+   // In explicitly marked bass/chord alternation, all voices release as
+   // one gesture. The original pedal and other legato phrases are untouched.
+   if(edit.liftTogether&&source.e>base.e)
+    return {...source,e:base.e,beats:base.beats,touch:Math.min(source.touch,base.touch)}
+   return source
+  }
+  if(!edit.proof?.some(p=>p.m===m&&Number.isFinite(p.at)&&Math.abs(p.at-edit.t)<=.070001&&p.heard?.trim()))
+   throw Error('Missing evidence for '+m+' at '+edit.t)
   // Auditioned pitches absent from the candidate list use the shortest
   // attack here, never an unrelated sustained tail.
-  const base=group.reduce((a,b)=>a.e<=b.e?a:b)
   return {...base,m,h:null,vel:Math.min(...group.map(n=>n.vel))}
  }))
  if(!pair.every(playable))throw Error('Unplayable practice edit at '+edit.t)

@@ -1,3 +1,21 @@
+## 2027-01-02 01:55 · 核音阶段已验收
+
+先看 [逐曲复核](skills/fretglass/references/inherited-piano.md) 与 [通用提示词](skills/fretglass/references/prompts.md)。上文档所述媒体均已生成。实测 20/20 网页回归，20 份钢琴谱 11,989 组实际触键无重复指、交叉、跨度或缺键，Lilac 三声部另核。八个空小节均听过。范围仅筛查加代表段慢听，不代表整曲音准。First Love 的 26 处静态时长跨度已与真实释放对照。禁止基于风险分数批量删音。
+
+新方向为 Departures 力度复现与共用练习钢琴力度，尚未交付。发现旧 Departures 单独临时脚本塑形未接入 --check，另外两份同分和弦需冻结历史显示。
+
+## 2027-01-02 01:49 · 其他 AI 的钢琴录音批次
+
+根目录 D:\项目库\1. Tool\FretGlass，wip/red-swan-movable-do，基线 2f72ad7。先 node handoff.cjs，读 [不加音](skills/fretglass/references/simple-piano.md) 与 [接力提示](skills/fretglass/references/prompts.md)。只复核交接批次。python -B -X utf8 skills/fretglass/scripts/run.py inherit --clips 后 node inheritlive.cjs。先看 .local-work/practice-audit/summary.json 与 contacts.json。19 份接力钢琴谱 + First Love + Lilac 三声部。原曲、候选、简编不可混写，不改 Kaiyu、Satie 或其他自制谱。
+
+已实听每份一个风险位置和 8 个空小节。First Love 原始 1222 不改，first_practice.cjs 第 39 小节换手，第 72 小节省去最低重复 C♯1，练习 1221 个音。node firstcheck.cjs 实测网页 577 组。单手媒体运行 classical_stems.py first。待验其余网页接触点和最终回归。此前 20/20 是 First Love 调整前的基线。
+
+## 2027-01-02 · Blue Hour 与低音核验
+
+D:\项目库\1. Tool\FretGlass，wip/red-swan-movable-do，基线 2f72ad7。[先读不加音原则](skills/fretglass/references/simple-piano.md)。先 node handoff.cjs，再 node quality.cjs blue-hour。入口 http://127.0.0.1:48631/?song=blue-hour 。第 3 小节 9.909/10.487 与第 9 小节重复句应只有右手 B3 E4 G4。候选 1015 条，55 处落点有练习选择，练习共 911 键，另有 6 处原候选待核。禁止把质量检查 0 当成准确率。
+
+正在更新 8 首分手音轨并补证据命令。上次工作完成时额外七首分手尚未确认同步。此前审计只报单手四键恰好八度，现改为四键及以上均复核，统计口径改变。
+
 ## 2027-01-01 21:50 · 全库 quality.cjs 复核 + 7 首 practice 移腕修复（前任 AI）
 
 用高级 AI 这轮新增的 `quality.cjs`（静态可弹性审计）重审全部 22 首 take：**ERROR 全 0**；REVIEW 合计 761 → 740（jump 149→128，octave 603 不变，empty 8，tail 1）。修复方式：给动画谱加 `practice` 钉死分组（只改教学编配的双手分配，不动录音候选音；遵循「音区合理性」约束，参考基线每手 5%~95% 分位 ±3 半音，不允许为消指标把高音塞左手/低音塞右手）。

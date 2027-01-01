@@ -1,4 +1,4 @@
-// First Love 弹唱可视化回归：?song=first 入口、1222 音 / 94 小节、视频和弦与级数、转调 F#→G、
+// First Love 弹唱可视化回归：?song=first 入口、1222 原始亮键、1221 练习音 / 94 小节、视频和弦与级数、转调 F#→G、
 // 双语歌词、原调/C 调（+6 → +5）音频与谱面、分手试听（含分段移调分轨）、切回 Small Happiness。
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 const notes=require('./first.json'),chords=require('./first-chords.json'),lyrics=require('./first-lyrics.json')
@@ -24,7 +24,26 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   // 1. 数据与首屏
   let s=await info()
   assert.equal(s.first,true)
-  assert.equal(s.notes,notes.length,'音符数');assert.equal(notes.length,1222)
+  assert.equal(notes.length,1222,'original video')
+  assert.equal(s.notes,1221,'practice omits one doubled low C#')
+  const current=await p.evaluate(times=>{
+   const slider=document.querySelector('#seek')
+   return times.map(t=>{
+    slider.value=t+.01
+    slider.dispatchEvent(new Event('input'))
+    const {contacts}=window.__fretFirst()
+    return [0,1].map(h=>contacts.filter(n=>n[1]===h).map(n=>n[0]).sort((a,b)=>a-b))
+   })
+  },[...new Set(notes.map(n=>n.t))])
+  const times=[...new Set(notes.map(n=>n.t))]
+  assert.equal(current.length,577)
+  for(const [i,[l,r]] of current.entries()){
+   for(const side of [l,r])assert(side.length<=5&&(!side.length||side.at(-1)-side[0]<=12),'span at '+times[i])
+   assert(Math.max(...l)<Math.min(...r),'crossing at '+times[i])
+  }
+  assert.deepEqual(current[times.indexOf(104.533)],[[61],[68,75]])
+  assert.deepEqual(current[times.indexOf(192.511)],[[37,49],[59,63,66]])
+  await seek(0)
   assert.equal(s.bars,94,'小节数');assert.equal(s.end,263.018,'播放终点到曲末')
   assert.deepEqual(s.keys,['0:6','195.177:7'],'F#→G 调性分段')
   assert.equal(s.videoChords,94,'每小节都采用视频和弦标注')
@@ -131,9 +150,9 @@ const BASE=process.env.FRET_URL||'http://127.0.0.1:48631/'
   assert.equal(await p.textContent('#keyName'),'1 = B♭')
   assert.equal(await p.locator('#bars button').count(),2)
   await p.click('#firstSong');await p.waitForTimeout(350)
-  s=await info();assert.equal(s.first,true);assert.equal(s.notes,1222);assert.equal(s.inC,false);assert.equal(s.keyText,'1 = F♯')
+  s=await info();assert.equal(s.first,true);assert.equal(s.notes,1221);assert.equal(s.inC,false);assert.equal(s.keyText,'1 = F♯')
   assert.equal(await p.isVisible('#lyricBar'),true)
   assert.deepEqual(errors,[])
-  console.log('firstcheck ok: 1222 notes / 94 bars / 94 video chords / 131 chord segments / 32 lyric lines / F#→G / C +6 then +5 / hand stems')
+  console.log('firstcheck ok: 1222 source, 1221 practice, 577 contacts / 94 bars / 94 video chords / 131 chord segments / 32 lyric lines / F#→G / C +6 then +5 / hand stems')
  }finally{await b.close()}
 })()

@@ -255,11 +255,37 @@ def build(cfg):
         # groups, by recording time, so a stale edit cannot hit another note.
         pins = []
         attacks = {n['t'] for n in out}
+        proof = dict(cfg.get('proof', {}))
+        corroboration = None
         for t, left, right, reason in cfg['practice']:
             if t not in attacks or not reason.strip() or not (left or right):
                 raise ValueError(f'Invalid practice group {t}')
             attacks.remove(t)
-            pins.append(dict(t=t, left=left, right=right, reason=reason))
+            originals = {n['m'] for n in out if n['t'] == t}
+            pin = dict(t=t, left=left, right=right, reason=reason)
+            if t in cfg.get('lift_together', ()):
+                pin['liftTogether'] = True
+            if len(left) + len(right) > len(originals):
+                raise ValueError(f'Practice must not thicken an attack at {t}')
+            for m in sorted(set(left + right) - originals):
+                explanation = proof.pop((t, m), '')
+                if not explanation.strip():
+                    raise ValueError(f'No observation for replacement at {t}, MIDI {m}')
+                if corroboration is None:
+                    import mido
+                    at, corroboration = 0., []
+                    for msg in mido.MidiFile(str(ROOT / cfg['job'] / '.local-work' / 'small.mid')):
+                        at += msg.time
+                        if msg.type == 'note_on' and msg.velocity:
+                            corroboration.append((round(at, 4), msg.note))
+                near = [s for s, key in corroboration if key == m and abs(s-t) <= .070]
+                if not near:
+                    raise ValueError(f'No matching Transkun attack for {m} near {t}. Keep it open.')
+                pin.setdefault('proof', []).append(dict(m=m, at=min(near, key=lambda s: abs(s-t)),
+                                                         heard=explanation))
+            pins.append(pin)
+        if proof:
+            raise ValueError(f'Unused practice proof: {list(proof)}')
         chart['practice'] = pins
     return chart
 

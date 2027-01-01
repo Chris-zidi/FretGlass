@@ -48,6 +48,32 @@ phrase(23.536, 50, 24.159, 24.766, [62, 66], [62, 66, 69])
 for t in (38.424, 39.002):
     PRACTICE.append((t, [], [59, 64, 67], '第 3 小节再现，两次原声与 Transkun 都支持 B3 E4 G4'))
 
+# Mixed string lines are not a single pianist's hands. Keep the phrase,
+# not every layer. These are practice choices, not claims of studio fingering.
+PRACTICE.extend([
+    (30.133, [], [74], '右手从 C6 回 D5，先不叠弦乐及弱低音'),
+    (58.114, [62], [74, 83], '弦乐进入，保留 D 与上方 B，左手不追叠层'),
+    (58.509, [62], [84], 'C6 短经过音，原声新起峰与 Transkun 相符，替换重复 B5'),
+    (58.693, [62], [86], '原声 D4 和 D6 轮廓清楚，七键合奏缩成两条线'),
+    (70.516, [57], [78, 81, 84], '去弱 C5 八度，保留 F♯5、A5、C6'),
+    (74.609, [66], [74, 84], '叠奏按上下两线，右手取 D5 和 C6，省半音簇'),
+    (94.737, [54], [], '低音过渡先留 F♯3，连续叠层不重击'),
+    (129.945, [55], [], '左手只落原声和 Transkun 俱有的 G3，不补满和弦'),
+    (86.670, [55], [67, 71], '弦乐叠层，取 G3 与上方 G4、B4，不叠三层 E'),
+    (112.040, [62, 66], [], '右手高音收尾，左手接 D4、F♯4，不追持续 A4'),
+    (123.664, [], [65, 72], 'C5 主线突出，简化为 F4、C5，不压低八度'),
+])
+
+# Every replacement outside the original candidate set must match a raw
+# model attack plus an explicit observation. None increases the group size.
+PROOF = {
+    (11.672, 64): 'E4 频带重新增强，下一次和弦重复。取 C4 E4 两音',
+    (12.264, 64): '同句第二次 E4 出现，省低八度 E3 层',
+    (17.655, 66): 'F♯4 的主峰明显，保留上声部，省底层 F♯3',
+    (38.424, 67): 'G4 起音与第 3 小节相同，低 G3 弱',
+    (58.509, 84): 'C6 新峰约 -40 dB，前窗低于 -70 dB，接 D6',
+}
+
 CHANGES = {
     1: [(0, 'G'), (6, 'Bm/F#'), (12, 'Em7')],
     2: [(0, 'Em7'), (2, 'D'), (8, 'C'), (14, 'Em/B')],
@@ -64,7 +90,8 @@ CFG = dict(
     performer='原声 OST · 开头低音与和弦分练', attribution='岩崎太整《Blue Hour》(2022) First Love 初恋 OST · 录音分手推定',
     url='https://www.bilibili.com/video/BV1pg4y1174o/',
     ticks=16, phase=0.885, end=166.603, fifths=1, tonic=7, start_bpm=50,
-    chords_per_bar=2, changes=CHANGES, practice=PRACTICE, lessons=LESSONS, review=REVIEW,
+    lift_together={t for t, _, _, _ in PRACTICE if t <= 24.766 or t in (38.424, 39.002)},
+    chords_per_bar=2, changes=CHANGES, practice=PRACTICE, proof=PROOF, lessons=LESSONS, review=REVIEW,
 )
 
 if __name__ == '__main__':

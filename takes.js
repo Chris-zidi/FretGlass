@@ -27,7 +27,7 @@ function showTake(item){
   ui.takeCredit.hidden=false
   ui.takeCredit.textContent=info.attribution
  }
- const arrangement=info.layout?' · 双手练习编配'+(info.layout.omitted?' · 合并或省去 '+info.layout.omitted+' 音':''):''
+ const arrangement=info.layout?.mode==='band'?' · 乐队简编':info.layout?.reviewed?' · 分手简编 · '+info.layout.reviewed+' 组练习指引':info.layout?' · 双手练习编配'+(info.layout.omitted?' · 合并或省去 '+info.layout.omitted+' 音':''):''
  ui.status.textContent=info.performer+arrangement+' · '+item.bars.length+' 小节 · '+(info.hasHands?'视频手型参考，指法为建议':'指法为建议')+' · 和声与踏板估算'+(info.review?' · '+info.review+' 处待核':'')+(info.omitted?' · 按录音省去 '+info.omitted+' 个弱音':'')
 }
 function mapTakeTime(a,b,sec){

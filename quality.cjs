@@ -14,7 +14,7 @@ const actions={
  note:'核对键号、分手、时值和起落点', duplicate:'同键重复，先核对前音松键',
  fingers:'单手超过五键，分给另一手或缩编', span:'单手超出八度，复核分手或滚奏',
  cross:'两手音区交叉，核对分手和松键', jump:'慢放检查移腕时间，试换手或提前松键',
- octave:'密集叠八度，核对伴奏叠层，先练外声', live:'检查实际练习页与本地媒体'
+ dense:'单手四键以上，逐一确认新起音和教学必要性', octave:'密集叠八度，核对伴奏叠层，先练外声', live:'检查实际练习页与本地媒体'
 }
 function audit(chart){
  const {bars,starts,duration,notes,take}=chart
@@ -82,7 +82,7 @@ function audit(chart){
    const span=side.at(-1).m-side[0].m
    if(new Set(side.map(n=>n.m)).size>5)error('fingers',bar,t,hand[h]+' '+keys(side))
    if(span>12)reach('span',bar,t,hand[h]+' '+keys(side)+'，'+span+' 半音')
-   if(side.length>=4&&span===12)review('octave',bar,t,hand[h]+' '+keys(side))
+   if(side.length>=4)review(span===12?'octave':'dense',bar,t,hand[h]+' '+keys(side))
    // Lower bound on lateral travel in white-key widths. Allow each endpoint
    // the planner's freedom to pivot around a single note or narrow chord.
    const lo=pos(side[0].m),hi=pos(side.at(-1).m),x=(lo+hi)/2
@@ -100,6 +100,22 @@ function audit(chart){
 
 // The rail script has a fixed shortlist by default. --all includes this take.
 // The sound bank regression uses Sweet Memories, not the requested recording.
+function checkMedia(id,chart){
+ const fs=require('node:fs'),path=require('node:path')
+ const base=path.join(__dirname,'.local-work')
+ const layout=path.join(base,id,'practice-layout.json')
+ const fix='运行 classical_stems.py '+id+' 后再验收'
+ if(!fs.existsSync(layout))return '缺少单手练习谱，'+fix
+ const disk=JSON.parse(fs.readFileSync(layout,'utf8'))
+ const playback=notes=>notes.map(n=>[n.t,n.e,n.touch,n.h,n.m])
+ if(JSON.stringify(playback(disk.notes))!==JSON.stringify(playback(chart.notes))||chart.tonic!==disk.tonic)
+  return '左右手轨仍用旧分配，'+fix
+ for(const side of ['left','right'])for(const variant of ['','-c','-clean','-clean-c']){
+  const name=side+variant+'.mp3',file=path.join(base,'hands',id,name)
+  if(!fs.existsSync(file)||!fs.statSync(file).size||fs.statSync(file).mtimeMs<fs.statSync(layout).mtimeMs)
+   return name+' 缺失或早于分手谱，'+fix
+ }
+}
 function live(id,json){
  const results=[]
  for(const [file,arg] of [['livecheck.cjs',id],['cursorcheck.cjs',id],
@@ -129,6 +145,10 @@ function main(args){
   const catalog=require('./take_catalog.cjs')
   if(!Object.hasOwn(catalog,id))return fail('未收录该练习谱 '+id,2)
   const chart=catalog[id],issues=audit(chart)
+  if(browser&&(chart.practice||chart.take.layout?.mode==='band')){
+   const warning=checkMedia(id,chart)
+   if(warning)issues.push({level:'ERROR',code:'live',detail:warning,action:actions.live})
+  }
   const checks=browser&&!issues.some(i=>i.level==='ERROR')?live(id,json):[]
   for(const c of checks)if(!c.ok)issues.push({level:'ERROR',code:'live',bar:null,at:null,detail:c.command,action:actions.live})
   const errors=issues.filter(i=>i.level==='ERROR').length,reviews=issues.length-errors
@@ -153,5 +173,5 @@ function main(args){
   return errors?1:0
  }catch(e){return fail(e.message,1)}
 }
-module.exports={audit}
+module.exports={audit,checkMedia}
 if(require.main===module)process.exitCode=main(process.argv.slice(2))

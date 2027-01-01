@@ -1,6 +1,6 @@
 import {arrange as practiceLayout,groupsOf as layoutGroups} from './piano_layout.cjs'
 import small from './small.json'
-import firstNotes from './first.json'
+import firstNotes from './first_practice.cjs'
 import firstLyrics from './first-lyrics.json'
 const FIRST_DURATION=263.018   // audio length of the First Love cover (bars 1-94, 90 bpm)
 let parts=[],frames=[],t=0,index=-1,end=0,playing=false,ctx,voices=[],A=0,B=0,last=0
@@ -330,7 +330,7 @@ function openFirst(){
  parts=[{notes:firstNotes,name:'双谱表'}]
  track.replaceChildren(new Option('双谱表','0'))
  ui.song.textContent='First Love · 宇多田ヒカル'
- ui.status.textContent='视频亮键转谱 · 90 BPM · F♯ → G · 原视频按音区着色，分手为练习建议 · 第 72 小节可分解弹奏'
+ ui.status.textContent='视频亮键转谱 · 90 BPM · F♯ → G · 原视频按音区着色，分手为练习建议 · 第 72 小节省最低重复八度'
  setup()
 }
 ui.firstSong.onclick=openFirst
@@ -392,7 +392,7 @@ for(const row of [ui.bars,chordRail.el]){
 }
 
 const entrySong=new URLSearchParams(location.search).get('song')
-window.__fretFirst=()=>({first:!!recording&&recordingSong==='first',inC,key:pcLabel(tonic()),keyText:ui.keyName.textContent,homeKey:ui.homeKey.textContent,
+window.__fretFirst=()=>({contacts:frames[index]?.ns.filter(n=>n.t<=t&&n.up>t).map(n=>[n.m,n.h,n.finger]),first:!!recording&&recordingSong==='first',inC,key:pcLabel(tonic()),keyText:ui.keyName.textContent,homeKey:ui.homeKey.textContent,
  notes:frames.reduce((n,f)=>n+f.hit.length,0),bars:barOrder.length,end,keys:keyModules.map(k=>k.join(':')),
  videoChords:barOrder.filter(b=>b.source==='视频和弦').length,lyricCount:firstLyrics.length,lyric:ui.lyricBar.hidden?null:ui.lyricJp.textContent+' / '+ui.lyricCn.textContent,
  firstBars:barOrder.slice(0,3).map(b=>b.name+' '+b.degree),lastBars:barOrder.slice(-2).map(b=>b.name+' '+b.degree)})

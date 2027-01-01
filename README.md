@@ -1,5 +1,9 @@
 # FretGlass · 透明琴房
 
+[其他助手的练习谱复核与接力命令](skills/fretglass/references/inherited-piano.md) 包含逐曲秒数与复听建议。
+
+钢琴录音转练习谱请先看 [不乱加音与易学分手](skills/fretglass/references/simple-piano.md)，内含可复制的接手提示词和 Blue Hour 反例。用 `node simplecheck.cjs` 验证，再执行 `node quality.cjs blue-hour`。
+
 **AI 接手**　[复制通用或专项提示词](skills/fretglass/references/prompts.md) · [当前进度与下一步](HANDOFF.md) · [从素材到验收](skills/fretglass/references/from-zero.md)
 
 [鲁夫特空港 · 弹唱整扫](http://127.0.0.1:48631/?song=luft&view=guitar&bar=1&listen=guide) · [半透明手型与实弹估计](http://127.0.0.1:48631/?song=luft&view=guitar&mode=partial&bar=1) · [整扫到双音的复用方法](skills/fretglass/references/guitar-board.md)。有 Node.js 即可用 `node gripaudit.cjs` 核手型，实页验收用 `node gripcheck.cjs`。
