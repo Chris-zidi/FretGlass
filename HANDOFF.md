@@ -1,3 +1,13 @@
+## 2027-01-01 · Maiden's Longing 环佩凭栏望千帆 已接入（19/19 通过）
+
+- 源：B 站 BV1ev4y1M7Kw（Peirato 编配、B 站 UP 真钢琴演奏，74.582 s）。原曲是 HOYO-MiX《神岩阅世之行》EP 的璃月云来海白天 BGM（独奏乐器古筝，无官方钢琴版），「钢琴版」即同人改编。备选：BV1vo4y1U7Hr（钢琴演奏版）、BV1MZ4y1Z75X（Peirato 原编配 Synthesia，仅对照）；BV1CS4y1z7bD 是原琴/freepiano 游戏音源，排除。
+- **maidens-longing**（?song=maidens-longing）：E 大调（tonic 4 / fifths 4；外部三重印证——原曲古筝 1=E、poppiano 4♯、MuseScore E/C♯m），quarter ≈114.8 BPM，十六分网格 16 格/小节（k=4，phase 0.754）。33 小节 233 音 122 组起音，31 处待核。结构：1–5 引子 / 6–15 主歌（E4–F♯4–G♯4–B4 上行动机两次） / 16 过渡（D4 借用降七级，有 Transkun 支持不进 review） / 17–25 高音副歌（C♯6/D♯6 线） / 26–28 重现 / 29–33 尾声。段落起点 1/6/17/26/29 非 4 的倍数——与原曲录音段落时间（35s/54s/60s）逐一吻合，是曲目本身乐句结构，不是丢拍。
+- **网格判别新案例（沉淀进手册 §2）**：probe 四个 k 全不达标（k=4 share25 0.811 差 4 分）时，用「拍内起音位置直方图 + IOI 分位数」实锤：56.79 拍轨内起音聚在 pos 0/4 → 56.79 是半拍层，真拍点 114.84；melody 步进 0.50s = 四分、和弦每 ~2.0s = 小节、fill 0.13–0.15s = 十六分，与 MuseScore 18 小节/37s 反推的 quarter≈116 一致。k=6 share25 最高是细网格假象（median 更差、24 格拍点灯不支持），弃用。
+- **K-S 五声假象（沉淀进手册 §3）**：五声音阶直方图的 K-S 峰值落在 G♯ 大调（r=0.911），是假象——五声集合 {E,G♯,A,B,C♯} 是 E 大调子集，调性以外部资料+终止式判定，不照抄 K-S 峰。
+- review 44/233=18.9% 无支持 → 组级判定（§5），31 条：27 弱音 vel<50（多为左手弱踏板音，声道佐证多）、2 条 B♯ 导音（bar 12/31 的 G♯7 三音，C 记谱）、3 条整组无支持 Aadd9 和弦音。结尾 bar 32 全休止 + bar 33 落 B+G♯（sus 色彩，原曲是循环 BGM 的自然收束）。
+- 验收：livecheck OK（33 bars/233 notes/74.582s）、cursorcheck 0.014px、handoff --test 19/19、截图 0 JS 错误。媒体：piano-c.mp3（E→C 降 4 半音）+ 16 条分手音轨已渲染（wav 已清）。
+- 工作目录 `.local-work/maidens-longing/`，job `.local-work/jobs/a0f25e369e14befc9d9c`，声道佐证 `.local-work/maidens-longing/channel{0,1}.json`。构建脚本 `maidens_longing_score.py`。
+
 ## 2027-01-01 · スローなブギにしてくれ（I want you）已接入
 
 - 源：B 站 BV1MB4y1578h 南佳孝原版录音（193.050 s，全乐队+人声）。B 站原版 MV（BV1sSZ4YqEfM）是充电专属视频；YouTube 昭和カラオケ消音版（5tCueV7bIbg）与 yt-dlp 全客户端均被 Google bot 检测拦截，CDP 拉真实 Chrome 也被 sorry 页拦（干净实例无登录态）。用户选择直接扒原曲。
