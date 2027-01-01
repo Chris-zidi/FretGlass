@@ -80,7 +80,7 @@ def read_ticks(cfg):
     """Quantise every onset to a tick.  Returns raw notes, tick, tick times, bars."""
     beats = np.load(str(ROOT / cfg['folder'] / 'beats.npy'))
     raw, ons = onsets_of(ROOT / cfg['job'])
-    ticks, k = cfg['ticks'], cfg['ticks'] // BEATS_PER_BAR
+    ticks, k = cfg['ticks'], cfg['ticks'] // cfg.get('beats_per_bar', BEATS_PER_BAR)
     tick = np.round(k * beat_positions(beats, ons) - cfg['phase'] + 1).astype(int)
     tick = tick - tick[0]
     assert tick[0] == 0, 'grid must start on the first attack'
@@ -149,7 +149,7 @@ def bar_chords(notes, bars, ticks, per_bar):
 # --------------------------------------------------------------------------- chart
 def build(cfg):
     raw, ons, tick, T, nbars = read_ticks(cfg)
-    ticks, k = cfg['ticks'], cfg['ticks'] // BEATS_PER_BAR
+    ticks, k = cfg['ticks'], cfg['ticks'] // cfg.get('beats_per_bar', BEATS_PER_BAR)
     tick_of = {float(t): int(i) for t, i in zip(ons, tick)}
     # Same (tick, pitch, hand) twice: model artefact, keep the louder one.
     dedup = {}
@@ -171,7 +171,8 @@ def build(cfg):
             nxt = keys[i + 1] if i + 1 < len(keys) else None
             bar_end = (q // ticks + 1) * ticks
             end_tick = min(nxt if nxt is not None else bar_end, q + ticks, bar_end)
-            t, e = float(T[q]), float(T[end_tick])
+            # The grid can extrapolate past the recording; a release cannot outlast it.
+            t, e = float(T[q]), min(float(T[end_tick]), float(cfg['end']))
             pitches = [x['m'] for x in ns]
             if nxt is None:
                 gap = 0.026
@@ -198,7 +199,7 @@ def build(cfg):
         ch = chords[b]
         step = ticks // per_bar
         times = [round(float(T[base + i * step]), 3) for i in range(len(ch))]
-        bars.append(dict(bar=b + 1, at=at, meter='4/4', pulse=pulse, chords=ch, chordTimes=times))
+        bars.append(dict(bar=b + 1, at=at, meter=cfg.get('meter', '4/4'), pulse=pulse, chords=ch, chordTimes=times))
 
     # Pedal from the primary (ByteDance) model; the second entry is its pedal list.
     small = json.loads((ROOT / cfg['job'] / '.local-work' / 'small.json').read_bytes())

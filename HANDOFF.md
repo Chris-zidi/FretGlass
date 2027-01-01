@@ -1,3 +1,11 @@
+## 2027-01-01 · 新增三首：未来へ / 月光 / Truth（全部接入，待核数已如实标）
+
+- **kiroro-mirai-he**（?song=kiroro-mirai-he）：BV1KE421u7Bd KTV 纯伴奏（333.159 s），F 大调（直方图 + Chordify F/77 三证），76.0 BPM 16 格 k=4（median 0.031，KTV 鼓点极稳），105 小节 4840 音 35 待核（40.5% Transkun 组级+和弦相容）。Chordify 和弦逐个对上（F-Dm7-B♭-Gm7-C / Am-Dm / B♭m 借用 23、39 / B♭7 属七 47-48）。LESSONS 7 段。
+- **debussy-clair-de-lune**（?song=debussy-clair-de-lune）：BV1QK4y1T7to 罗曼耶卓独奏（318.997 s），**D♭ 大调 9/8 拍**（直方图恰为 D♭ 七声），拍=八分 114.84 BPM，beats_per_bar=9/ticks=18（新参数），65 小节 1471 音 74 待核（94.9% 逐条判定）。**首例非 4/4**：audiotake 加 `beats_per_bar`/`meter` 参数（默认 4/4 不动）；rubato 大，网格与和声估算只作参考（LESSONS 已注明置信度低的段落）。
+- **yuna-truth**（?song=yuna-truth）：BV1St411H7Bs 原版 MV 剪至 267.2s（250s 后是片尾附片、全离调——两源 KTV/MV 同位置一致，按手册剪辑重跑）。F 大调（tonic=5）84.72 BPM 16 格，**1-20 小节 F 大调 → 21-24 C# 属准备 → 25 起整曲升 F# 大调**，92 小节 1634 音。Transkun 17.1%（人声+弦乐混合），组级+和弦相容 55 待核全为调外音（含 F# 段在 F 调视角下的固有标法；75-82 小节桥段置信度低，LESSONS 已注明）。先前「純K用」伴奏（BV1kXNSeEEMj）60s 后过薄已弃。
+- **新沉淀**（audio-led-piano.md）：①CFG `beats_per_bar`/`meter` 参数化（9/8）②review 支持判定用未量化原始 t（量化漂移虚增待核：月光 281→74）③KTV/MV 后段附片的识别与剪辑处置（Truth）。
+- 验收：三首浏览器全绿（无 NaN 无 JS 错、播放推进、力度标点+四和弦栏自动渲染；Truth tonic 修正后级数正确 F1级/C5级）。**`node handoff.cjs --test` 19/19、livecheck 27/27 全过**。月光 9/8 首例修了 `classical.js` 的 `pulseLights` 动态格数（24 格按 `row.pulse.length` 隐藏、9/8 按 6 音一组；date 回归保持）；Truth 尾音释放时值超出音频末尾导致 `duration=267.5` 而音频 267.215 → `audiotake.py` 的 `e` 以 `cfg['end']` 为上限（对其它曲目无影响），`yuna_truth_score.py` `end=267.215` 后重建。
+
 ## 2027-01-01 · 钢琴分手、音色和四和弦栏——接力验收完成（19/19）
 
 根目录 `D:\项目库\1. Tool\FretGlass`，分支 wip/red-swan-movable-do，接手时 68c4de0，工作区干净。先看 [录音直出手册](skills/fretglass/references/audio-led-piano.md) 和 [通用提示](skills/fretglass/references/prompts.md)。先运行 `node handoff.cjs`，再看 [SWEET MEMORIES](http://127.0.0.1:48631/?song=sweet-memories) 54.2 秒、慢慢喜欢你 182.49 秒。旧 motion.js/score.js 循环指号，livecheck 只检查 1–5，未检查可弹性。旧 barTheory 有四和弦文字，#bars 仍跟随可见小节数。playable.cjs 已接入 take_catalog.cjs，未改 takes 原件。先读 [可弹性手册](skills/fretglass/references/playable-piano.md)。新四和弦行已试 28 首，音源冷启动已试。正在修手腕路径与重渲染分手，检查 .local-work/soundaudit/finalremix.log。不得回退其他协作者曲库。《回遊する想い》已由 a6b61cf 收录，29 小节、344 音，之前全站测试快照 19/19。
@@ -24,6 +32,9 @@
 6. `wo-ba-wo-zui-zui` 你把我灌醉（黄大炜，键盘都市感音色）— **已完成**（A 大调 77 小节 1326 音含整曲升 B♭ 尾段，验收全绿，见下方条目）
 7. 功能：Departures 力度系统与实体力度标点 — **已完成**（00b764b：谱面 p/pp/mp/mf/f 符号 + 渐变箭头，含单小节内渐变检测；数据端旋律对比 ×1.9、伴奏调轻 ×0.78，见下方条目）
 8. 换源：`sloboogie` 换 GLIM SPANKY 版 — **卡在音频**：B 站仅有官方コメント動画（BV1QK4y1X7n6，192s，1 分钟后是讲话非演奏）；B 站无完整版搬运；YouTube 拉流全部失败（方法问题已写入用户级 SKILL.md「待沉淀问题」，等更强模型沉淀方法）
+9. `kiroro-mirai-he` 未来へ（Kiroro，KTV 伴奏版弹唱用）— **已完成**（F 大调 105 小节 4840 音 35 待核，见下方条目）
+10. `debussy-clair-de-lune` 德彪西《月光》Clair de Lune — **已完成**（D♭ 大调 9/8 拍 65 小节 1471 音 74 待核，见下方条目；首例非 4/4 参数化）
+11. `yuna-truth` Truth（伊藤由奈，弹唱用）— **已完成**（F 大调 92 小节 1634 音 55 待核，25 起整曲升 F#，见下方条目）
 
 ## 2027-01-01 · 你把我灌醉 已接入（验收全绿）
 

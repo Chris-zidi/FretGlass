@@ -73,7 +73,7 @@ const nocturneLessons=[
  [32,'自由华彩','先用半速分组找换指点，再逐步连起来。这里采用练习时值。'],
  [33,'回到主音','在主和弦上放松，留出最后的余韵。']
 ]
-const pulseLights=Array.from({length:16},(_,i)=>{
+const pulseLights=Array.from({length:24},(_,i)=>{
  const el=document.createElement('i');el.textContent=i%4?'':1+i/4
  ui.classicPulse.append(el);return el
 })
@@ -129,7 +129,7 @@ function classicSync(bar){
   })
   ui.classicPulse.setAttribute('aria-label',group===2?'三组，每组两个八分音符':'两组，每组三个八分音符')
  }
- if(isDateSong()){
+ if(data.take||isDateSong()){
   pulseLights.forEach((el,i)=>el.hidden=i>=row.pulse.length)
  }
  ui.classicMeter.textContent=row.meter|| (isMoon()?'2/2':data===bachLive?'4/4':isGenshin()?'3/4':bar===32?'华彩':data.id==='trill'?'颤音':pulse<0?'弱起':'12/8')
@@ -154,10 +154,10 @@ function openClassical(data){
  ui.classicPulse.setAttribute('aria-label',data.groups?'华彩报数进度':videoScore&&!luft?'每拍两个八分音':'每组三个音')
  ui.solo.selectedIndex=0;mode.selectedIndex=1
  const pulses=data.take?data.bars[0].pulse?.length:0
- const groupSize=pulses?Math.round(pulses/4):videoScore&&!luft?2:3
+ const groupSize=pulses?(pulses===18?6:Math.round(pulses/4)):videoScore&&!luft?2:3
  if(pulses)ui.classicPulse.setAttribute('aria-label','每拍 '+groupSize+' 个音')
  pulseLights.forEach((el,i)=>{
-  el.hidden=videoScore&&i>=(data.take?data.bars[0].pulse.length:bach?8:6)
+  el.hidden=(videoScore&&i>=(data.take?data.bars[0].pulse.length:bach?8:6))||(pulses>0&&i>=pulses)
   el.classList.toggle('beat',!data.groups&&i%groupSize===0)
   el.textContent=data.groups?i+1:i%groupSize?'':moon?['1','+','2','+'][i/3]:1+i/groupSize
  })
