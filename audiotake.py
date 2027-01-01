@@ -247,11 +247,16 @@ def media(cfg):
                         '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le', str(folder / 'piano.wav')], check=True)
     shift = -cfg['tonic'] if cfg['tonic'] <= 6 else 12 - cfg['tonic']
     c_copy = folder / 'piano-c.mp3'
-    if shift and not c_copy.exists():
-        subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-i', str(src), '-vn',
-                        '-ar', '44100', '-ac', '2', '-af',
-                        f'rubberband=pitch={2 ** (shift / 12):.9f}:transients=crisp:pitchq=quality',
-                        '-b:a', '192k', str(c_copy)], check=True)
+    if not c_copy.exists():
+        if shift:
+            subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-i', str(src), '-vn',
+                            '-ar', '44100', '-ac', '2', '-af',
+                            f'rubberband=pitch={2 ** (shift / 12):.9f}:transients=crisp:pitchq=quality',
+                            '-b:a', '192k', str(c_copy)], check=True)
+        else:
+            # C-major take: shift is 0, but the player still expects piano-c.mp3.
+            subprocess.run(['ffmpeg', '-nostdin', '-y', '-v', 'error', '-i', str(src), '-vn',
+                            '-ar', '44100', '-ac', '2', '-b:a', '192k', str(c_copy)], check=True)
     from classical_stems import render
     render(cfg['id'])
 

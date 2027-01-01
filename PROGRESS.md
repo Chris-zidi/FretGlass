@@ -1,3 +1,9 @@
+## 2027-01-01 · 眼鼻嘴
+
+- eyes-nose-lips：BV1UB4y1R71T 纯钢琴伴奏 → 69 小节 1619 音，C 大调（Hooktheory 72 BPM/Key C 印证），16 格/小节（quarter≈72.8，phase 0.806）。
+- 组级判定 145 条（31% 无支持，系统性内声部漏检如实保留）；60–69 小节整曲升 C♯ 转调与原曲一致。
+- audiotake.py 修复 tonic=0 时 piano-c.mp3 不渲染的分支（首个 C 大调 take）；HANDOFF/PROGRESS/sources 同步。
+
 ## 2027-01-01 · SWEET MEMORIES
 
 - sweet-memories：BV1xy4y1M7ys 幾田りら电台完整版（混音源）→ 69 小节 1666 音，E♭ 大调（K-S 假峰 A 大调，三证改判），**首个 12/8 摇摆 k=3 网格流行曲**（拍内直方图 0/⅓/½/⅚ 实锤；68.9 BPM 与 Chordify 68 完全一致）。

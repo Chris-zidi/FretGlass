@@ -1,10 +1,18 @@
+## 2027-01-01 · 眼鼻嘴（TAEYANG 纯钢琴伴奏版）已接入（19/19 通过）
+
+- 源：B 站 BV1UB4y1R71T（BIGBANG太阳《眼鼻嘴》纯钢琴伴奏全曲，232.478 s，mapianist 谱源），纯钢琴无人声适合弹唱。备选 BV1ibhVzfEe1（伴奏搬运）、BV1p64y1X736（官方伴奏原版编曲）仅检索未采用。
+- **eyes-nose-lips**（?song=eyes-nose-lips）：C 大调（tonic 0 / fifths 0；K-S 峰 C 0.826 与 Hooktheory/Chordify 官方 Key C、72 BPM、副歌 Fm–C–E–Am–C/G–F 完全一致；pianocheats 确认结尾整曲升 C♯），quarter ≈72.8 BPM，十六分网格 16 格/小节（k=4，median 0.050 / share25 0.897 / share40 0.965）。69 小节 1619 音，145 处待核（组级判定：503/1621=31% 无支持，Transkun 系统性漏内声部/八度低音如 G3×33、C4×22，如实保留）。
+- 结构：1–3 前奏 C→Fm（bVI 借用）/ 4–16 主歌 C–Em–Am–E7–Fmaj7（E 为 V/vi）/ 17–41 副歌 iv–I 往返（F 大↔F 小是情绪开关）/ 42–50 副歌 3 / 51–59 桥段 Am7→Fadd9→Fm7→A♭maj7→C7 / 61–69 整曲升 C♯ 转调段（F♯m/A 收尾，A 是三音非错音）。
+- 验收：livecheck OK、cursorcheck 0.014px、handoff --test 19/19、截图 0 JS 错误。**首 个 tonic=0 take 踩坑：audiotake 的 shift=0 分支跳过 piano-c.mp3 渲染导致 handoff 报缺媒体——已修（shift=0 时直接编码一份原调 mp3）**。
+- 工作目录 `.local-work/eyes-nose-lips/`，job `.local-work/jobs/f7479463998b05031da3`。构建脚本 `eyes_nose_lips_score.py`。
+
 ## 2027-01-01 · 待办目标队列（Chris 交代，逐条做完再勾）
 
 完整表见用户级 skill `C:\Users\23805\.workbuddy\skills\fretglass-audio-led-piano\SKILL.md`「当前目标队列」。摘要：
 
 1. `yukinohana` 雪の華（中岛美嘉，纯钢琴伴奏）— **已完成**（B 大调 99 小节 1507 音，验收全绿，见下方条目）
-2. `sweet-memories` SWEET MEMORIES（幾田りら ikura 钢琴版）
-3. `eyes-nose-lips` 눈,코,입 眼鼻嘴（TAEYANG，钢琴伴奏弹唱）
+2. `sweet-memories` SWEET MEMORIES（幾田りら ikura）— **已完成**（E♭ 大调 12/8 摇摆 69 小节 1666 音，验收全绿，见下方条目）
+3. `eyes-nose-lips` 眼鼻嘴（TAEYANG，钢琴伴奏弹唱）— **进行中**，源 BV1UB4y1R71T（233s 纯钢琴伴奏全曲）
 4. `blue-hour` Blue Hour（岩崎太整，First Love 初恋 OST，弦乐+键盘多系统分析，参考 lilac）
 5. `manman-xihuan-ni` 慢慢喜欢你（莫文蔚，钢琴伴奏弹唱）
 6. `wo-ba-wo-zui-zui` 你把我灌醉（黄大炜，键盘都市感音色）
