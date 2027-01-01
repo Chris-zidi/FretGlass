@@ -372,7 +372,47 @@ function pianoScore(){
     '<rect x="'+L.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="8" fill="none" stroke="'+col+'" stroke-width="1.3" stroke-dasharray="5 4"/>'+
     '<text class="chordName" x="'+pick.c.x.toFixed(1)+'" y="'+pick.c.y.toFixed(1)+'" font-size="11" font-weight="700" fill="'+col+'" stroke="#0b1016" stroke-width="2.8" paint-order="stroke" stroke-linejoin="round">'+label+'</text></g>'
   })
-  svg+=boxSvg+dyadSvg
+  // Dynamics: bar-average velocity -> p/pp/mp/mf/f symbols plus crescendo/decrescendo hairpins.
+  // Charts without velocity data (classical scores) silently skip the whole block.
+  const dynOf=v=>v<50?'pp':v<60?'p':v<68?'mp':v<76?'mf':v<84?'f':'ff'
+  const dynVals=page.map(b=>{
+   const vs=b.frames.flatMap(f=>f.hit).map(n=>n.vel).filter(Number.isFinite)
+   return vs.length?vs.reduce((a,c)=>a+c,0)/vs.length:null
+  })
+  const dynX=i=>85+(page[i].order-start)*barWidth+9+String(page[i].bar).length*3.3
+  let dynSvg=''
+  page.forEach((b,i)=>{
+   const v=dynVals[i]
+   if(v==null)return
+   const sym=dynOf(v),prev=i?dynVals[i-1]:null
+   if(prev!=null&&dynOf(prev)===sym)return
+   const w=sym.length*7,x=dynX(i)+4+w/2,y=-82
+   dynSvg+='<text class="dynMark" data-bar="'+b.bar+'" data-dyn="'+sym+'" x="'+x.toFixed(1)+'" y="'+y+'" font-size="13" font-style="italic" font-weight="600" font-family="Georgia,serif" fill="#9fd8ff" text-anchor="middle">'+sym+'</text>'
+   occupied.push({x0:x-w/2-1,x1:x+w/2+1,y0:y-13,y1:y+3})
+  })
+  for(let i=0;i<page.length-1;i++){
+   const a=dynVals[i],b=dynVals[i+1]
+   if(a==null||b==null)continue
+   const d=b-a
+   if(Math.abs(d)<4)continue
+   const [lx,rx]=d>0?[dynX(i)+20,dynX(i+1)-14]:[dynX(i+1)-14,dynX(i)+20],y=-74,dy=7
+   dynSvg+='<g class="hairpin" data-bar="'+page[i].bar+'" data-dir="'+(d>0?'cresc':'decresc')+'"><path d="M'+lx.toFixed(1)+' '+y+'L'+rx.toFixed(1)+' '+(y-dy)+'M'+lx.toFixed(1)+' '+y+'L'+rx.toFixed(1)+' '+(y+dy)+'" stroke="#9fd8ff" stroke-width="1.4" fill="none" opacity=".85"/></g>'
+  }
+  // Single-bar pages (takes) never show bar-to-bar hairpins, so also compare the
+  // two halves of the current bar: a phrase that swells inside one bar gets its wedge.
+  for(const b of page){
+   const half=Math.floor(b.frames.length/2)
+   if(half<2)continue
+   const mean=fs2=>{const vs=fs2.flatMap(f=>f.hit).map(n=>n.vel).filter(Number.isFinite);return vs.length?vs.reduce((a,c)=>a+c,0)/vs.length:null}
+   const a=mean(b.frames.slice(0,half)),c=mean(b.frames.slice(half))
+   if(a==null||c==null)continue
+   const d=c-a
+   if(Math.abs(d)<4)continue
+   const barLeft=85+(b.order-start)*barWidth
+   const [lx,rx]=d>0?[barLeft+30,barLeft+barWidth-16]:[barLeft+barWidth-16,barLeft+30],y=-74,dy=10
+   dynSvg+='<g class="hairpin" data-bar="'+b.bar+'" data-dir="'+(d>0?'cresc':'decresc')+'" data-scope="bar"><path d="M'+lx.toFixed(1)+' '+y+'L'+rx.toFixed(1)+' '+(y-dy)+'M'+lx.toFixed(1)+' '+y+'L'+rx.toFixed(1)+' '+(y+dy)+'" stroke="#9fd8ff" stroke-width="1.4" fill="none" opacity=".85"/></g>'
+  }
+  svg+=boxSvg+dynSvg+dyadSvg
   if(rightHandDemo()){
    // The teacher's real attack intervals are more useful than an empty bass staff.
    const ms=rows.map((f,j)=>Math.round(1000*((frames[firstFrame+j+1]?.at??f.at)-f.at)))
