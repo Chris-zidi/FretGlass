@@ -115,7 +115,7 @@ python -B -X utf8 skills/fretglass/scripts/run.py dual ".local-work/<ID>/perform
 | `performer, attribution` | 状态栏署名、版权行 | `'広橋真紀子 钢琴独奏 · 录音听写初稿'` |
 | `url` | 素材直链（`take_catalog` 要求 http/https） | `https://www.bilibili.com/video/BV…/` |
 | `ticks, phase, end` | 每小节格数、相位、录音时长（秒，三位小数） | `16, 0.827, 331.325` |
-| `fifths, tonic` | 调号与主音 pc | `4, 4` |
+| `fifths, tonic` | 调号与主音 pc；**|fifths|≤5**——7 个升降号（C♯ 大调/C♭ 大调）会让 staff 调号第 7 个符号 y 坐标算出 NaN、livecheck 报 "notation out of sync"，改写等价调（C♯→D♭ 大调 `fifths=-5 tonic=1`，5 个降号，练习谱标准做法）。2027-01-01 心做し实测 | `4, 4` |
 | `chords_per_bar` | 每小节和弦数：2=半小节（推荐）、4=逐拍 | `2` |
 | `lessons` | `[[起始小节, 标题, 练法], …]` | 见 `hanamizuki_score.LESSONS` |
 | `review` | `[[小节, 起音秒, MIDI, 'keep'/'omit', '理由'], …]` | 见 `hanamizuki_score.REVIEW` |

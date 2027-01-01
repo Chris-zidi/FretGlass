@@ -1,3 +1,12 @@
+## 2027-01-01 · 心做し（majiko 版钢琴声部）已接入（19/19 通过）
+
+- 源：B 站 BV1ot42147Kp（飞鱼_P 用 Roland JUNO-DS88 实录 majiko 版乐队排练的钢琴声部，277.717 s，附谱）。蝶々P 原曲（GUMI Vocaloid），majiko 翻唱为著名编曲；本源纯钢琴无人声，正是用户要的弹唱伴奏。「majiko 纯伴奏」BV1v8t5eoEA5 已失效（-404），BV1vxt5e8ELF（和声版伴奏）与 BV1cF411P7iF（原曲 OFF VOCAL）仅检索未采用。
+- **kokorozuki**（?song=kokorozuki）：C♯ 大调三证定案（直方图音级 {C♯,D♯,E♯(F),F♯,G♯,A♯,B♯(C)} 全中、和弦根音群 A♯m7/C♯/F♯/G♯/D♯m7b5/F♯m、外部 Chordify 官方 LIVE 频道和弦一致）——但 **fifths=7 让 staff 调号第 7 个升号 y=NaN、livecheck 反复 fail**，改写等价 D♭ 大调（fifths=-5, tonic=1）后全绿。quarter ≈83.35 BPM（外部 ChordU 83.65），十六分网格 16 格/小节（k=4，median 0.045 / share25 0.954）。94 小节 1592 音，52 处待核。
+- 支持率 74.6%（405/1595 无支持，电钢琴密集织体）→ §5 组级判定 51 条（弱音/整组小可疑/借用和弦音）；另收 1 条组级豁免漏标的 bar 94 G♯6（八度误报疑点，keep 标注建议对照音频）。
+- 结构：1–8 前奏固定音型（A♯m7→C♯sus4「低音落—琶音应」）/ 9–16 主歌 A 加厚 / 17–28 主歌 B（bar 25 属准备）/ 29–36 副歌 1（F♯add9 落下）/ 37–47 间奏稀疏摇摆（bar 41 C4 还原记号）/ 48–60 副歌 2 双手八度（F6 顶点）/ 61 桥段大留白 + bar 69 全休止 / 70–87 最终副歌最厚织体 / 88–94 尾奏回前奏收 C♯。
+- 验收：livecheck OK（94 bars/1592 notes/277.717s）、cursorcheck 0.015px、handoff --test 19/19、截图 0 JS 错误。媒体：piano-c.mp3（D♭→C 降半音）+ 16 条分手音轨已渲染。
+- 工作目录 `.local-work/kokorozuki/`，job `.local-work/jobs/7bdce3fee60911cc807c`。构建脚本 `kokorozuki_score.py`。
+
 ## 2027-01-01 · 金风玉露 已接入（19/19 通过）
 
 - 源：B 站 BV15V4y1X7s2（钢铁女侠V 真钢琴独奏，103.398 s）。陈致逸《天涯明月刀》七夕主题配乐；原版 2015 民乐初版，2016 ReMastered 实录版以钢琴+竖琴为核心对话声部。**变奏家族**：金风玉露/ReMastered/爱意（金风玉露变奏）/风月缠绵（Bossa）/星河良宵/夜雨迟（夜语迟，也很想很想你 OST）是同一段旋律的多个官方名字，用户报的名字可能只对应其中一个变体——先理清家族再确认目标版本。
