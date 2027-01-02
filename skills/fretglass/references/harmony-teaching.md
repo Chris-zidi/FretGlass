@@ -66,7 +66,7 @@
 
 1. 改任何 `piano.js / harmony.js / chordrail.js / motion.js / stage.css` 后必须 `node build.cjs`（产物 `player.portable.js` 入库）。
 2. `node chordrailcheck.cjs`：11 组（8 首 + 3 个吉他入口）全过；检查含：卡片无 `scrollWidth/scrollHeight` 溢出、内音两层格式 `^[1-7♭♯\s]+$` 与 `^[A-G♭♯\s]+$` 且无八度数字、无重复、徽章点击弹 `#chordInfo`（类型、和弦对、音对、含义、Esc/关闭）、`接下来 · X` 提示不剧透和弦名、`#chordTones` 解决段含谱面实音、`__fretResolveKeys` 非空。
-3. `node viewcheck.cjs`：五线谱开关、分隔栏拖动（保存/恢复/双击复位）、键顶绿光 + `#glowToggle` 开关、卡片 `.lit` 格子闪绿。
+3. `node viewcheck.cjs`：五线谱开关、分隔栏拖动（保存/恢复/双击复位）、键顶绿光 + `#glowToggle` 开关、卡片 `.lit` 格子黄光晕。
 4. `node chordrailcheck.cjs --deep` 全 take 通过；`node handoff.cjs --test` 22 项全过。
 5. 截图 1440 与 390 宽核对：四卡独立、两层内音清晰、徽章/接下来不溢出、谱面无力度符号；紧凑模式核对吸顶与侧面音程标签。
 
