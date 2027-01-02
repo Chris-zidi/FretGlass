@@ -69,11 +69,13 @@ export function createChordRail(before, activate){
    button._formSegs=null
    const complete=item.tonePcs?.length===item.pcs?.length&&item.pcs.every(pc=>item.tonePcs.includes(pc))
    if(complete&&item.formulaSegs?.length){
+    // 音程颜色：小三=青绿、大三=橙金、纯四=蓝、纯五=紫——长度再加颜色，一眼区分。
+    const IVC={'小三':'#5fd4c0','大三':'#ffbd6e','纯四':'#7fb2ff','纯五':'#a88cff','大六':'#e88fd0','小七':'#f29ec1','大七':'#f29ec1','大二':'#9fb4cc','小二':'#9fb4cc','纯一':'#9fb4cc'}
     const bars=document.createElement('span');bars.className='bars';bars.style.setProperty('--n',item.pcs.length)
     item.formulaSegs.forEach((sg,k)=>{
      const cell=document.createElement('i');cell.style.gridRow='1';cell.style.gridColumn=(k+1)+' / '+(k+3)
      cell.title=sg.label+'（'+sg.semitones+' 半音）'
-     const b=document.createElement('b');b.style.setProperty('--w',sg.semitones);b.style.setProperty('--iv',sg.label);cell.append(b)
+     const b=document.createElement('b');b.style.setProperty('--w',sg.semitones);b.style.setProperty('--ivc',IVC[sg.label]||'#5d7891');cell.append(b)
      bars.append(cell)
     })
     tones.append(bars)
@@ -105,7 +107,7 @@ export function createChordRail(before, activate){
   // 和弦外音：散开的小标签，只写音名 + 它是干嘛的，不写首调数字。
   const outPcs=item.outsidePcs||[]
   if(outPcs.length){
-   const shortType=tp=>({'过渡音':'过渡','邻音':'邻音','先现音':'先现','倚音':'倚音','半音装饰':'半音','装饰外音':'装饰'}[tp]||'外音')
+   const shortType=tp=>({'过渡音':'路过','邻音':'绕回','先现音':'抢跑','倚音':'倚落','半音装饰':'半音贴','装饰外音':'彩音'}[tp]||'外音')
    outs.replaceChildren()
    item.outsideLabels.forEach((f,w)=>{
     const b=document.createElement('b')
