@@ -108,13 +108,15 @@ export function createChordRail(before, activate){
   }
   const item=slots[current],fraction=Math.min(1,Math.max(0,(time-item.at)/(item.stop-item.at)))
   buttons[current-from].lastElementChild.style.transform='scaleX('+fraction.toFixed(5)+')'
-  // 内音激发：弹到某个内音时，当前卡片上对应的那一格跟着闪一下绿光。
-  // 只取打击闪光（光晕 >.55），持续常亮的解决光不算。
+  // 内音激发：弹到某个内音时，当前和弦卡上对应的那一格冒出亮黄光晕。
+  // 只取打击闪光（光晕 >.55），持续常亮的解决光不算；其它卡片一律不亮。
   const struck=window.__fretGlow?.().filter(x=>x.glow>.55)
   const lit=struck&&struck.length?new Set(struck.map(x=>((x.m%12)+12)%12)):null
+  const nowBtn=buttons[current-from]
   for(const b of buttons){
    if(!b._toneCells)continue
-   for(const cell of b._toneCells)cell.classList.toggle('lit',!!lit&&lit.has(+cell.dataset.pc))
+   const on=b===nowBtn&&lit
+   for(const cell of b._toneCells)cell.classList.toggle('lit',!!on&&lit.has(+cell.dataset.pc))
   }
   return item
  }

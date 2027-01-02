@@ -249,9 +249,11 @@ nav .tempo #normalRate{width:4.2em}
  font:600 14px/1.35 "Microsoft YaHei",sans-serif;font-style:normal;white-space:normal;text-align:center;letter-spacing:.01em}
 #chordRail em.tones:empty{display:none}
 #chordRail em.tones .deg,#chordRail em.tones .fix{display:grid;flex:0 0 auto;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));align-items:center;justify-items:center;width:100%;gap:0 4px}
-#chordRail em.tones .deg b,#chordRail em.tones .fix i{transition:color .3s,text-shadow .3s}
-/* 内音激发：弹到该内音时对应格子闪绿 */
-#chordRail em.tones .deg b.lit,#chordRail em.tones .fix i.lit{color:#7cffd2!important;text-shadow:0 0 9px #35e6a8,0 0 3px #7cffd2;transition:none}
+#chordRail em.tones .deg b,#chordRail em.tones .fix i{transition:text-shadow .3s}
+/* 内音激发：当前和弦卡上对应格子冒亮黄光晕（字色不变，光晕要大、要亮） */
+#chordRail em.tones .deg b.lit,#chordRail em.tones .fix i.lit{
+ text-shadow:0 0 3px #fff3c4,0 0 8px #ffe08a,0 0 16px #ffcf5e,0 0 28px #ffb84d,0 0 40px #ffab3d;
+ filter:brightness(1.25);transition:none}
 #chordRail em.tones .deg b{font:700 16.5px/1.35 "Microsoft YaHei",sans-serif;color:#ffe3a6}
 #chordRail em.tones .fix i{font:500 14.5px/1.35 "Microsoft YaHei",sans-serif;font-style:normal;color:#b7c7d9}
 #chordRail em.tones .deg b.bass{color:#8fd3ff}
