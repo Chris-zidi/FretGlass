@@ -4,13 +4,22 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 const URL='http://127.0.0.1:48631/'
 // Same Wi-Fi reachability: mDNS alias fretglass.local plus a direct private-IPv4 request.
 async function networkAudit(){
- const local=Object.values(os.networkInterfaces()).flat().filter(n=>n&&n.family==='IPv4'&&!n.internal&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))
+ const local=Object.entries(os.networkInterfaces()).flatMap(([name,ips])=>
+  (ips||[]).filter(n=>n.family==='IPv4'&&!n.internal&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))
+   .map(n=>({name,address:n.address})))
  if(!local.length){console.log('[network] 无局域网 IPv4，跳过别名检查');return}
+ // The OS multicast default may be a tunnel. Prefer the same Wi-Fi
+ // interface as mdns-alias.cjs for this test socket only.
+ const wifi=local.find(n=>/wi-?fi|wlan|wireless|无线/i.test(n.name))
  const answer=await new Promise(resolve=>{
-  const m=require('multicast-dns')(),timer=setTimeout(()=>{m.destroy();resolve(null)},3500)
+  const socket=require('node:dgram').createSocket({type:'udp4',reuseAddr:true})
+  const m=require('multicast-dns')({socket}),timer=setTimeout(()=>{m.destroy();resolve(null)},3500)
   m.on('response',r=>{for(const a of r.answers||[])if(a.name==='fretglass.local'&&a.type==='A'){clearTimeout(timer);m.destroy();resolve(a.data)}})
-  m.on('error',()=>{})
-  m.query({questions:[{name:'fretglass.local',type:'A'}]})
+  m.on('error',e=>console.error('mDNS',e.message))
+  m.once('ready',()=>{
+   if(wifi)socket.setMulticastInterface(wifi.address)
+   m.query({questions:[{name:'fretglass.local',type:'A'}]})
+  })
  })
  assert(answer&&local.some(n=>n.address===answer),'mDNS 未广播 fretglass.local 或指向了非本机局域网地址：'+answer)
  const body=await new Promise((resolve,reject)=>{
@@ -18,7 +27,7 @@ async function networkAudit(){
  })
  assert.equal(body.status,200,'局域网直连失败')
  assert(body.body.includes('FretGlass'),'局域网直连页面异常')
- console.log(`[network] fretglass.local -> ${answer}，http://fretglass.local:48631/ 与 http://${answer}:48631/ 返回 200`)
+ console.log(`[network] mDNS fretglass.local -> ${answer}，http://${answer}:48631/ 返回 200`)
 }
 const IPAD_UA='Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 const profiles=[[820,1180,'10.9 竖屏'],[1180,820,'10.9 横屏'],[768,1024,'9.7 竖屏'],[1024,768,'9.7 横屏']]
