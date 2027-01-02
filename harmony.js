@@ -298,6 +298,77 @@ function bestVoiceMoves(prev,cur){
  rec(0,0,0)
  return {pairs:best?best.pairs:[],unusedAdded:added.filter(a=>!best?.pairs.some(p=>p[1]===a))}
 }
+// Every chord has a tonal purpose: where it wants to go and why. This runs for
+// ALL transitions (not just the special ones gated by chordConnection.show) so
+// every card can carry a small "趋势" label under it.
+function chordTendency(prev,cur){
+ if(!prev||!cur||!prev.pcs?.length||!cur.pcs?.length||prev.chord===cur.chord)return null
+ const key=tonicAt(cur.at)
+ const dOf=pc=>((pc-key)%12+12)%12
+ const d1=Number.isFinite(prev.root)?dOf(prev.root):-1,d2=Number.isFinite(cur.root)?dOf(cur.root):-1
+ if(d1<0||d2<0)return null
+ const degCn=d=>degrees[d].replace('♭','降')
+ const rel=(d2-d1+12)%12
+ const ps=chordSuffix(prev.suffix)
+ const minorQuality=/^(m(?!aj)|min)/.test(ps)
+ const domQuality=!minorQuality&&!/^sus|^maj/.test(ps)&&(/^$/.test(ps)||/^7|^9|^11|^13|^dim|^°|^m7b5|^aug/.test(ps))
+ const funcOf=d=>({'0':'主功能，安定',[2]:'预备属，常推向属和弦',[4]:'中介色彩，连接主与属',[5]:'下属功能，准备收束',[7]:'属功能，倾向解决到主',[9]:'关系小调色彩，柔化或转向',[11]:'导气孔，倾向回主'}[d]||'色彩音级')
+ let short='',text=''
+ if(/^[♭#]/.test(String(prev.degree||''))){
+  // 带变音记号的级（借用/副属家族）：乐理目的写在变音级上
+  short=degCn(d1)+'级 → '+degCn(d2)+'级'
+  text='带变音的'+degCn(d1)+'级和弦是外来色彩：它通常倾向回到调内——这里进行到'+degCn(d2)+'级'+(d2===0?'（主和弦），色彩归位。':'，形成一次借色后的落点。')
+ }else if(rel===7&&d1===7){
+  short='属 → '+degCn(d2)+'级'
+  text='属和弦按五度关系进行到'+degCn(d2)+'级'+(d2===0?'（主）：V–I 是全曲最根本的收束引力。':'，属的张力顺势交给下一个和弦。')
+ }else if(d1===7&&d2===9){
+  short='属 → 六级（阻碍）'
+  text='属和弦本该回主，却转向六级：期待落空的阻碍终止，情绪被温柔地接住。'
+ }else if(d1===9&&(d2===2||d2===5)){
+  short='六级 → '+degCn(d2)+'级'
+  text='六级作为属的预备，常把进行让给二/四级——这里是'+degCn(d2)+'级，形成向属推进的惯性。'
+ }else if(d1===2&&d2===7){
+  short='二级 → 属'
+  text='二级（预备属）进行到属和弦：ii–V 是最标准的推进链，紧张正在累积。'
+ }else if(d1===2&&d2===0){
+  short='二级 → 主（柔收）'
+  text='二级直接落回主和弦：跳过属的柔顺收束，像提前到家。'
+ }else if(d1===5&&d2===0){
+  short='下属 → 主'
+  text='下属和弦收束到主：没有属的强牵引，形成温和的变格落点。'
+ }else if(d1===5&&d2===7){
+  short='下属 → 属'
+  text='下属推向属：经典的 IV–V 动力，收束感在两级之间接力。'
+ }else if(d1===0&&(d2===5||d2===9)){
+  short='主 → '+degCn(d2)+'级（展开）'
+  text='主和弦离开安定位置，向'+degCn(d2)+'级展开：音乐开始呼吸，进入新的和声行程。'
+ }else if(d1===4&&d2===9){
+  short='三级 → 六级'
+  text='三级转向六级：从明亮转入关系小调的柔和内收。'
+ }else if(rel===5){
+  short='四度推进 → '+degCn(d2)+'级'
+  text='根音上行四度（强进行）：和声动力最足的一步，直接推向'+degCn(d2)+'级。'
+ }else if(rel===2){
+  short='二度承接 → '+degCn(d2)+'级'
+  text='根音上行二度：级进式承接，平滑地把乐句交给'+degCn(d2)+'级。'
+ }else if(rel===10){
+  short='二度下行 → '+degCn(d2)+'级'
+  text='根音下行二度：缓步下行的承接，情绪稍稍沉下来落到'+degCn(d2)+'级。'
+ }else if(rel===8||rel===9){
+  short='三度下移 → '+degCn(d2)+'级'
+  text='根音下行三度：色彩柔化、张力放缓，落到'+degCn(d2)+'级。'
+ }else if(rel===3||rel===4){
+  short='三度上移 → '+degCn(d2)+'级'
+  text='根音上行三度：拓宽色彩空间，抬升到'+degCn(d2)+'级。'
+ }else if(rel===6){
+  short='三全音跳进 → '+degCn(d2)+'级'
+  text='根音三全音跳进：突变的色彩转折，制造意外感后落到'+degCn(d2)+'级。'
+ }else{
+  short=degCn(d1)+'级 → '+degCn(d2)+'级'
+  text=funcOf(d1)+'：这里从'+degCn(d1)+'级走到'+degCn(d2)+'级，'+funcOf(d2)+'。'
+ }
+ return {short,text}
+}
 // Compare two consecutive chord spans and keep only harmony knowledge worth
 // learning: functional degree motion, tendency-tone resolutions, borrowed
 // colours and turning points. Ordinary diatonic motion stays silent.
@@ -433,12 +504,13 @@ function chordConnection(prev,cur){
  const degreeLabel=sameRoot?sameRootLabel:moveLabel
  const shortText=show?[degreeLabel,badge,...events.slice(0,2).map(e=>e.short)].filter(Boolean).join(' · '):''
  const detail=show?[badge?'【'+badge+'】':'',degreeLabel?degreeLabel+'：'+prev.chord+' → '+cur.chord:prev.chord+' → '+cur.chord,typeText,...events.map(e=>e.text),resolveTo,cadence,meaning].filter(Boolean).join(' · '):''
- return {prev:prev.chord,cur:cur.chord,show,degreeLabel,moveLabel,badge,resolved,typeText,typeChange,events,meaning,shortText,detail,resolveTo,cadence}
+ return {prev:prev.chord,cur:cur.chord,show,degreeLabel,moveLabel,badge,resolved,typeText,typeChange,events,meaning,shortText,detail,resolveTo,cadence,tendency:chordTendency(prev,cur)}
 }
 
 // Whole-song context for every visible connection: where it sits, how often
 // this exact device shows up in the piece, and whether it lands on a long note.
-// Called once after all spans get their links (see piano.js).
+// Called once after all spans get their links (see piano.js). Ordinary
+// transitions also get a lightweight context line (for the 趋势 dialog).
 function annotateLinks(spans){
  if(!Array.isArray(spans)||!spans.length||typeof spans[0]?.at!=='number')return spans
  const totalBars=spans.at(-1)?.bar||spans.length
@@ -447,13 +519,15 @@ function annotateLinks(spans){
  for(const s of spans)if(s.link?.show&&s.link?.badge)counts[s.link.badge]=(counts[s.link.badge]||0)+1
  for(const s of spans){
   const link=s.link
-  if(!link?.show||!link?.badge)continue
-  seen[link.badge]=(seen[link.badge]||0)+1
-  const dur=s.stop-s.at
-  const spot=dur>=4?'落在长音上，是收束的位置':dur>=2?'停留较长，语气明显':'行进途中，顺手一转'
-  link.context=link.badge==='同根换色'?
-   '全曲语境：第 '+s.bar+' 小节（共 '+totalBars+' 小节）· '+spot:
-   '全曲语境：第 '+s.bar+' 小节（共 '+totalBars+' 小节）· 全曲第 '+seen[link.badge]+' 次「'+link.badge+'」（共 '+counts[link.badge]+' 次）· '+spot
+  if(!link)continue
+  if(link.show&&link.badge){
+   seen[link.badge]=(seen[link.badge]||0)+1
+   const dur=s.stop-s.at
+   const spot=dur>=4?'落在长音上，是收束的位置':dur>=2?'停留较长，语气明显':'行进途中，顺手一转'
+   link.context='全曲语境：第 '+s.bar+' 小节（共 '+totalBars+' 小节）· 全曲第 '+seen[link.badge]+' 次「'+link.badge+'」（共 '+counts[link.badge]+' 次）· '+spot
+  }else if(link.tendency){
+   link.context='全曲语境：第 '+s.bar+' 小节（共 '+totalBars+' 小节）· '+link.prev+' → '+link.cur+' · '+link.tendency.text
+  }
  }
  return spans
 }

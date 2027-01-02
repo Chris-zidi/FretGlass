@@ -603,6 +603,10 @@ function railEvents(){
 }
 function analyzeBars(){
  barMap.clear();shownBar=null;shownTonesKey=''
+ // 全曲音符时间序列：外音类型要看这个音在旋律前后走了什么路。
+ const melodySeq=[]
+ for(const f of frames)for(const n of f.hit)melodySeq.push({t:f.at,m:n.m})
+ melodySeq.sort((a,b)=>a.t-b.t||a.m-b.m)
  frames.forEach((f,i)=>{
   if(!barMap.has(f.bar))barMap.set(f.bar,{bar:f.bar,at:f.at,notes:[],frames:[],order:barMap.size,first:i})
   const b=barMap.get(f.bar)
@@ -615,7 +619,7 @@ function analyzeBars(){
  if(teaching)barOrder.forEach(courseHarmony)
  colorBars(barOrder)
  const events=railEvents()
- const withNotes=events.map(item=>{
+ const withNotes=events.map((item,i)=>{
   const parsed=parseChord(String(item.chord||'').replaceAll('♯','#').replaceAll('♭','b'))
   const root=Number.isFinite(item.root)?item.root:(parsed?parsed.root:-1)
   const suffix=item.suffix??(parsed?parsed.suffix:'')
@@ -642,6 +646,34 @@ function analyzeBars(){
   const toneBassIndex=slashBass&&present.has(bassPc)?tonePcs.indexOf(bassPc):-1
   const toneLabels=tonePcs.map(pc=>{const i=base.pcs.indexOf(pc);return i>=0?base.names[i]:pcLabel(pc,item.at)})
   const outsideLabels=outsidePcs.map(pc=>pcLabel(pc,item.at))
+  // 外音分类：每个外音按它在旋律里的走法归类（过渡/邻音/先现/倚音/半音装饰）。
+  const nx=events[i+1]||null
+  let nextPcs=null
+  if(nx){
+   const np=parseChord(String(nx.chord||'').replaceAll('♯','#').replaceAll('♭','b'))
+   nextPcs=chordToneInfo(nx.chord,Number.isFinite(nx.root)?nx.root:(np?np.root:-1),nx.suffix??(np?np.suffix:''),null).pcs
+  }
+  const outsideTypes=outsidePcs.map(pc=>{
+   const isCh=m=>pcSet.has(((m%12)+12)%12)
+   const occ=melodySeq.findIndex(x=>x.t>=item.at-.002&&x.t<item.stop-.002&&((x.m%12)+12)%12===pc)
+   let type=null
+   if(occ>=0){
+    const m=melodySeq[occ].m
+    let p=occ-1,q=occ+1
+    while(p>=0&&melodySeq[p].m===m)p--
+    while(q<melodySeq.length&&melodySeq[q].m===m)q++
+    const prevN=p>=0?melodySeq[p]:null,nextN=q<melodySeq.length?melodySeq[q]:null
+    if(prevN&&nextN&&isCh(prevN.m)&&isCh(nextN.m)){
+     const a=m-prevN.m,b=nextN.m-m
+     if((a>0)!==(b>0)&&Math.abs(a)<=2&&Math.abs(b)<=2)type='过渡音'
+     else if(prevN.m===nextN.m&&Math.abs(a)<=2)type='邻音'
+    }
+    if(!type&&nextN&&isCh(nextN.m)&&Math.abs(nextN.m-m)===1)type='倚音'
+    if(!type&&isCh(m-1)&&isCh(m+1))type='半音装饰'
+   }
+   if(!type&&nextPcs&&nextPcs.includes(pc)&&!pcSet.has(pc))type='先现音'
+   return type||'装饰外音'
+  })
   const keyNow=tonicAt(item.at)
   const degOfPc=pc=>degrees[((pc-keyNow)%12+12)%12]
   const toneDegLabels=tonePcs.map(degOfPc)
@@ -649,8 +681,16 @@ function analyzeBars(){
   const toneDegText=toneDegLabels.join(' ')
   const toneFixText=toneLabels.join(' ')
   const toneText=toneFixText?toneDegText+' ｜ '+toneFixText:''
-  return {...item,typeShort:chordTypeShort(suffix),pcs:info.pcs,toneNames:info.names,toneMidis,outsideMidis,toneLabels,outsideLabels,
-   toneDisplayLabels:toneLabels,toneDegLabels,outsideDegLabels,toneDegText,toneFixText,toneText,toneBassIndex,tonePcs}
+  // 和弦构成等式：相邻和弦音的音程叠加（大三 + 小三 = 大三和弦）。
+  // 弹到的音出现某音程关系时，等式里对应那段会被点亮（见 chordrail.sync）。
+  const ivName=g=>({1:'小二',2:'大二',3:'小三',4:'大三',5:'纯四',6:'三全',7:'纯五',8:'小六',9:'大六',10:'小七',11:'大七'}[g]||g+'半音')
+  const formulaSegs=info.pcs.length>=3?info.pcs.slice(0,-1).map((pc,k)=>{
+   const g=((info.pcs[k+1]-pc)%12+12)%12
+   return {from:pc,to:info.pcs[k+1],label:ivName(g),semitones:g}
+  }):[]
+  const formula=formulaSegs.length?formulaSegs.map(sg=>sg.label).join(' + ')+' = '+chordTypeShort(suffix):''
+  return {...item,typeShort:chordTypeShort(suffix),pcs:info.pcs,toneNames:info.names,toneMidis,outsideMidis,toneLabels,outsideLabels,outsideTypes,
+   outsidePcs,toneDisplayLabels:toneLabels,toneDegLabels,outsideDegLabels,toneDegText,toneFixText,toneText,toneBassIndex,tonePcs,formulaSegs,formula}
  })
  const withLinks=withNotes.map((item,i)=>{
   if(!i){const open=chordOpeningInfo(item);return {...item,link:open?{...open,show:true}:null,nextLink:null}}
@@ -662,6 +702,27 @@ function analyzeBars(){
  annotateLinks(withLinks)
  chordSpans=withLinks.map((item,i)=>({...item,nextLink:i+1<withLinks.length?withLinks[i+1].link:null}))
  chordRail.load(chordSpans)
+ // URL 带 ?at= 时直接落到那个和弦（知识点跨曲跳转的落点）。seek 的 max 要等
+ // 谱面装载完才会更新，所以延迟重试，直到 max 覆盖目标时间。
+ if(typeof document!=='undefined'&&!window.__fretPendingSeek){
+  const want=+(new URLSearchParams(location.search).get('at'))||0
+  if(want>0){
+   window.__fretPendingSeek=want
+   let tries=0
+   const attempt=()=>{
+    if(!window.__fretPendingSeek)return
+    const s=document.querySelector('#seek')
+    const max=+s?.max||0
+    if(s&&(!max||max+.01>=want)){
+     window.__fretPendingSeek=0
+     s.value=Math.min(want,max||want)
+     s.dispatchEvent(new Event('input'))
+    }else if(++tries<40)setTimeout(attempt,150)
+    else window.__fretPendingSeek=0
+   }
+   setTimeout(attempt,200)
+  }
+ }
 }
 function chordSpanAt(time){
  if(!chordSpans.length)return null
@@ -702,11 +763,12 @@ function paintChordTones(item){
    add(el,'span','首调','ctSub');degs.forEach((d,i)=>add(el,'b',d,i===bassAt?'ctBass':''))
    add(el,'span','固定调','ctSub');fixes.forEach((f,i)=>add(el,'b',f,i===bassAt?'ctBass':''))
   }else add(el,'i','本小节谱面未出现和弦内音','ctNone')
-  const outside=item.outsideLabels||[],outsideDegs=item.outsideDegLabels||[]
+  const outside=item.outsideLabels||[],outsideDegs=item.outsideDegLabels||[],outsideTypes=item.outsideTypes||[]
   if(outside.length){
    add(el,'span','｜ 其它音（外音）','ctSep')
    if(outsideDegs.length){add(el,'span','首调','ctSub');for(const d of outsideDegs)add(el,'i',d)}
    add(el,'span','固定调','ctSub');for(const f of outside)add(el,'i',f)
+   if(outsideTypes.length)for(let w=0;w<outside.length;w++)add(el,'em',outside[w]+'·'+(outsideTypes[w]||'外音'),'ctOut')
   }
   // 解决点：当前和弦是被解决的一方时，把解决过程（含谱面实音）摆出来。
   if(link?.resolved&&(link.events||[]).length){
@@ -745,10 +807,81 @@ function openChordInfo(info,opts={}){
  if(info.cadence)add('span',info.cadence,'ciCadence')
  if(info.context)add('span',info.context,'ciContext')
  if(info.meaning)add('p',info.meaning,'ciMeaning')
+ // 知识点跨曲关联：同一徽章/外音类型出现在哪些歌、哪些小节，点击直达。
+ if((info.badge||opts.key)&&opts.related!==false){
+  const sec=document.createElement('div');sec.className='ciRelated'
+  renderRelated(sec,info,opts)
+  dlg.append(sec)
+ }
  dlg.append(close)
  if(!dlg.open)dlg.showModal()
 }
 window.__fretChordInfo=openChordInfo
+// 外音类型的乐理解释（卡片外音行与弹窗共用）。
+const OUT_EXPLAIN={'过渡音':'夹在两个和弦音之间的级进经过音：弱拍轻带过，不占和声重量，只把线条连顺。',
+'邻音':'从和弦音旁跳出去、又折回到同一个和弦音的装饰音：像快速的一瞥。',
+'先现音':'本属于下一个和弦，却提前在本小节露面：让和弦衔接更顺滑。',
+'倚音':'强拍上先冒出来、再级进落进和弦音的不协和音：紧张一下、随即释放。',
+'半音装饰':'紧贴和弦音的半音装饰：给线条加一点色彩与推力。',
+'装饰外音':'和弦外的色彩音：不改变和声功能，只丰富旋律线条。'}
+window.__fretOutExplain=OUT_EXPLAIN
+// 知识点索引：knindex.cjs 用同一条分析管线扫描全部已扒歌曲，产出 knowledge.json。
+// 弹窗里据此列出「还有哪些歌/哪些小节用到这个知识点」，点击带 ?at= 一键跳过去。
+let knowledge=null
+const knowledgeWaiters=[]
+function loadKnowledge(cb){
+ if(knowledge){if(cb)cb(knowledge);return}
+ if(cb)knowledgeWaiters.push(cb)
+ if(knowledgeWaiters.fetching)return
+ knowledgeWaiters.fetching=true
+ fetch('knowledge.json').then(r=>r.ok?r.json():Promise.reject(0)).then(j=>{
+  const map={}
+  for(const song of j.songs||[])for(const sp of song.spans||[]){
+   const entry={id:song.id,name:song.name,bar:sp.bar,at:sp.at,chord:sp.chord}
+   if(sp.badge)(map[sp.badge]=map[sp.badge]||[]).push({...entry,key:sp.badge})
+   for(const o of sp.outs||[])if(o.type)(map[o.type]=map[o.type]||[]).push({...entry,key:o.type,note:o.deg+' '+o.fix})
+  }
+  knowledge={...j,map}
+ }).catch(()=>{knowledge=null}).finally(()=>{
+  knowledgeWaiters.fetching=false
+  for(const cb of knowledgeWaiters.splice(0))cb(knowledge)
+ })
+}
+function renderRelated(sec,info,opts){
+ const key=opts.key||info.badge
+ if(!key)return
+ const selfId=new URLSearchParams(location.search).get('song')||''
+ const selfAt=opts.at||0
+ const fill=j=>{
+  const list=(j?.map?.[key]||[]).filter(x=>!(x.id===selfId&&Math.abs(x.at-selfAt)<.51))
+  sec.replaceChildren()
+  const title=document.createElement('span');title.textContent='知识点 · 全曲关联';sec.append(title)
+  const note=document.createElement('span');note.className='ciRelNote'
+  if(!j){note.textContent='索引加载中…'}
+  else if(!list.length){note.textContent='全库 34 首里只有当前这首用到「'+key+'」——它就是这首曲子的特色知识点。'}
+  else{
+   note.textContent=list.length+' 处用到「'+key+'」：'
+   for(const x of list.slice(0,12)){
+    const b=document.createElement('button');b.type='button';b.className='ciRelJump'
+    b.textContent=(x.id===selfId?'本曲':x.name||x.id)+' 第 '+x.bar+' 小节 · '+x.chord+(x.note?' · '+x.note:'')
+    b.onclick=()=>{location.href='?song='+encodeURIComponent(x.id)+'&at='+x.at}
+    sec.append(b)
+   }
+   if(list.length>12){const more=document.createElement('span');more.className='ciRelNote';more.textContent='…等 '+list.length+' 处';sec.append(more)}
+  }
+  sec.append(note)
+ }
+ if(knowledge)fill(knowledge)
+ else{
+  fill(null)
+  loadKnowledge(fill)
+ }
+}
+window.__fretKnowledge=()=>({
+ id:new URLSearchParams(location.search).get('song')||'',
+ name:(document.querySelector('#song')?.textContent||'').split(' · ')[0].trim(),
+ spans:chordSpans.map(s=>({bar:s.bar,at:Math.round(s.at*100)/100,chord:s.chord,degree:s.degree||'',badge:s.link?.badge||null,
+  outs:(s.outsidePcs||[]).map((pc,w)=>({deg:s.outsideDegLabels?.[w]||'',fix:s.outsideLabels?.[w]||'',type:s.outsideTypes?.[w]||'装饰外音'}))}))})
 function barStrip(page,barWidth,W){
  ui.bars.replaceChildren()
  ui.bars.style.setProperty('--measure-gutter',100*85/W+'%')

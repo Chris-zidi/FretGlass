@@ -15,7 +15,7 @@ export function createChordRail(before, activate){
   const button=document.createElement('button')
   button.type='button'
   // Static markup only. Song names, chord names and note names are always text nodes.
-  button.innerHTML='<small></small><strong></strong><span class="rank"></span><em class="tones"></em><em class="link"></em><em class="hint"></em><i class="prog"></i>'
+  button.innerHTML='<small></small><strong></strong><span class="rank"></span><em class="tones"></em><em class="form"></em><em class="outs"></em><em class="link"></em><em class="hint"></em><i class="prog"></i>'
   button.onclick=e=>{if(!e.detail&&!button.disabled)activate(+button.dataset.at,+button.dataset.bar)}
   el.append(button)
   return button
@@ -25,7 +25,7 @@ export function createChordRail(before, activate){
   from=current=-1
  }
  function fill(button,item){
-  const [label,name,rank,tones,link,hint]=button.children
+  const [label,name,rank,tones,form,outs,link,hint]=button.children
   button.disabled=!item
   if(!item){
    delete button.dataset.bar
@@ -35,8 +35,11 @@ export function createChordRail(before, activate){
    rank.textContent=button.title=''
    tones.replaceChildren();link.textContent='';hint.textContent=''
    link.className='link';hint.className='hint';hint.hidden=true
+   form.textContent='';form.hidden=true
+   outs.textContent='';outs.hidden=true;outs.onclick=null
    button._toneCells=[]
    button._landPcs=null
+   button._formSegs=null
    return
   }
   const {bar,at,chord,position,degree,rankText,source,toneText,toneDegText,toneFixText,toneBassIndex,link:info}=item
@@ -61,25 +64,70 @@ export function createChordRail(before, activate){
    tones.style.setProperty('--n',n)
    tones.append(degNode,fixNode)
    button._toneCells=[...tones.querySelectorAll('.deg b,.fix i')]
+   // 音程线段行：本小节把和弦成员弹齐时，线段直接接在音名行下面，连接相邻两列。
+   // 长短 = 半音数（14px/半音：大三 56px vs 小三 42px，差距一眼可见），颜色按音程类型。
+   button._formSegs=null
+   const complete=item.tonePcs?.length===item.pcs?.length&&item.pcs.every(pc=>item.tonePcs.includes(pc))
+   if(complete&&item.formulaSegs?.length){
+    const bars=document.createElement('span');bars.className='bars';bars.style.setProperty('--n',item.pcs.length)
+    item.formulaSegs.forEach((sg,k)=>{
+     const cell=document.createElement('i');cell.style.gridRow='1';cell.style.gridColumn=(k+1)+' / '+(k+3)
+     cell.title=sg.label+'（'+sg.semitones+' 半音）'
+     const b=document.createElement('b');b.style.setProperty('--w',sg.semitones);b.style.setProperty('--iv',sg.label);cell.append(b)
+     bars.append(cell)
+    })
+    tones.append(bars)
+    button._formSegs=[...bars.children]
+   }
   }
   // 落点音格：本和弦是被解决的一方时，把解决音真正落到哪些格子上记下来。
   button._landPcs=info?.resolved&&info.events?.length?
    new Set(info.events.map(e=>Number.isFinite(e?.toPc)?((e.toPc%12)+12)%12:-1).filter(x=>x>=0)):null
-  // Badges are clickable: tapping opens the theory dialog instead of cramming
-  // jargon onto the card. hint previews the NEXT transition (badge only — the
-  // next chord's name is deliberately not revealed).
+  // 构成等式：逐段元素（文字与内音里的线段一一对应，点亮时一起亮）。
+  if(item.formulaSegs?.length){
+   form.replaceChildren()
+   const texts=[]
+   item.formulaSegs.forEach((sg,k)=>{
+    if(k)form.append(document.createTextNode(' + '))
+    const b=document.createElement('b');b.textContent=sg.label;form.append(b);texts.push(b)
+   })
+   form.append(document.createTextNode(' = '+(item.typeShort||'')))
+   form.hidden=false
+   button._formSegs=item.formulaSegs.map((sg,k)=>({bar:button._formSegs?.[k]?.bar||null,text:texts[k]}))
+  }else{form.replaceChildren();form.hidden=true;button._formSegs=null}
+  // 解决/知识徽章：重要的乐理知识保留在底部小卡上，点击弹完整解析。
   const showLink=!!info?.show&&!!info?.badge
   link.textContent=showLink?info.badge:''
   link.className='link tap'+(showLink&&info.resolved?' resolve':'')
   link.hidden=!showLink
-  if(showLink)link.onclick=e=>{e.stopPropagation();window.__fretChordInfo?.(info,{chord})}
+  if(showLink)link.onclick=e=>{e.stopPropagation();window.__fretChordInfo?.(info,{chord,at:+at})}
   else link.onclick=null
+  // 和弦外音：散开的小标签，只写音名 + 它是干嘛的，不写首调数字。
+  const outPcs=item.outsidePcs||[]
+  if(outPcs.length){
+   const shortType=tp=>({'过渡音':'过渡','邻音':'邻音','先现音':'先现','倚音':'倚音','半音装饰':'半音','装饰外音':'装饰'}[tp]||'外音')
+   outs.replaceChildren()
+   item.outsideLabels.forEach((f,w)=>{
+    const b=document.createElement('b')
+    b.textContent=f+' '+shortType(item.outsideTypes[w]||'装饰外音')
+    b.title=f+'：'+(window.__fretOutExplain?.[item.outsideTypes[w]]||'和弦外音')
+    outs.append(b)
+   })
+   outs.hidden=false
+   outs.onclick=e=>{e.stopPropagation();window.__fretChordInfo?.({
+    badge:'和弦外音解析',resolved:false,cur:chord,degreeLabel:rankText,typeText:'本小节 '+outPcs.length+' 个外音',
+    meaning:item.outsideTypes.map((tp,w)=>item.outsideLabels[w]+' —— '+window.__fretOutExplain?.[tp]).join('\n')
+   },{chord,at:+at,related:false})}
+  }else{outs.replaceChildren();outs.hidden=true;outs.onclick=null}
   const next=item.nextLink
-  const showNext=!!next?.show&&!!next?.badge
-  hint.textContent=showNext?'接下来 · '+next.badge:''
+  const showNext=!!next?.tendency
+  hint.textContent=showNext?(next.show&&next.badge?'接下来 · '+next.badge:'趋向 · '+next.tendency.short):''
   hint.className='hint tap'+(showNext&&next.resolved?' resolve':'')
   hint.hidden=!showNext
-  if(showNext)hint.onclick=e=>{e.stopPropagation();window.__fretChordInfo?.(next,{chord,title:'下一小节'})}
+  if(showNext)hint.onclick=e=>{e.stopPropagation();window.__fretChordInfo?.(next.show&&next.badge?next:{
+   badge:'和弦进行趋势',degreeLabel:next.degreeLabel,prev:next.prev,cur:next.cur,typeText:next.typeText,resolved:false,
+   meaning:next.tendency.text,context:next.context
+  },{chord,at:+at,related:false,title:'下一小节'})}
   else hint.onclick=null
   button.title=[label.textContent,chord,degree,toneText&&'内音 '+toneText,showLink&&'点徽章看乐理解析',rankText,source,'点按循环','拖选循环多小节'].filter(Boolean).join(' · ')
  }
@@ -135,6 +183,20 @@ export function createChordRail(before, activate){
   // 只取打击闪光（光晕 >.55），持续常亮的解决光不算；其它卡片一律不亮。
   const struck=window.__fretGlow?.().filter(x=>x.glow>.55)
   const lit=struck&&struck.length?new Set(struck.map(x=>((x.m%12)+12)%12)):null
+  // 构成等式联动：弹到的内音之间出现某音程关系，两音在等式里夹住的那几段就点亮（线段+文字）。
+  if(nowBtn._formSegs&&item.pcs?.length){
+   for(let k=0;k<nowBtn._formSegs.length;k++){
+    let hot=false
+    if(lit&&lit.size>=2){
+     for(let i=0;i<item.pcs.length&&!hot;i++)for(let j=i+1;j<item.pcs.length;j++){
+      if(lit.has(item.pcs[i])&&lit.has(item.pcs[j])&&i<=k&&k<j){hot=true;break}
+     }
+    }
+    const seg=nowBtn._formSegs[k]
+    if(seg.bar)seg.bar.classList.toggle('hot',hot)
+    if(seg.text)seg.text.classList.toggle('hot',hot)
+   }
+  }
   for(const b of buttons){
    if(!b._toneCells)continue
    const on=b===nowBtn&&lit
