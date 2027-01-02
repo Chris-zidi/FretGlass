@@ -1,3 +1,23 @@
+## 2027-01-02 10:55 · 本机练习琴力度与四首简编验收
+
+`D:\项目库\1. Tool\FretGlass` · `wip/red-swan-movable-do` · 初始 `05875ee` 干净，新增本地 `961befc`（钢琴续播、力度实播、四曲断言）、`afe1866`（测试 WLAN）。无推送和发布。先读 AGENTS.md、[接力提示](skills/fretglass/references/prompts.md)、[分手原则](skills/fretglass/references/simple-piano.md)、[实播对照](skills/fretglass/references/playable-piano.md)。入口 http://127.0.0.1:48631/?song=departures 。已有服务时直接用。本机服务读取本目录 player.portable.js，改播放器源码后才需 node build.cjs。
+
+```powershell
+Set-Location -LiteralPath 'D:\项目库\1. Tool\FretGlass'
+git status -sb
+git log -3 --oneline
+node handoff.cjs
+node simplecheck.cjs
+.\.local-work\audio\Scripts\python.exe -B -X utf8 departures_score.py --check
+.\.local-work\audio\Scripts\python.exe -B -X utf8 phrase_levels.py --check
+node expressionhear.cjs
+```
+
+- **本次结果**。实测改前 21/21，改后从头重跑 22/22 通过，含 27/27 首 livecheck、WLAN 及双音源实播。正常应见页面与磁盘一致、726 个文件、四首五处修复及三个相邻对照、Departures 73 小节 1,966 候选、34 条乐句曲线、两套 E4 的五档 RMS 逐级上升。遇到错误先查 .local-work/handoff-checks.json 的 current、48631 对应 server.cjs 和实际包。完整复测用 `node handoff.cjs --test`。仅查历史不算本次实测。
+- **本机试听**。本轮额外将五对单项按时间编成合辑，保持原电平，仅在人工切口做 8 ms 淡出。用资源管理器打开 `.local-work\piano-listen-dwyaN5\Departures-AB.wav`，49 秒内每对先原声再谱音。0、8、20、30、39 秒依次是 15 小节、同段 0.65 倍、开头、57、73 小节。十段均实测有声。旁边有试听顺序.txt 和 11 份单项对照。丢失时 `node expressionhear.cjs --clips` 另存单项到新目录。上一轮和本轮日志分开，本轮位于 .local-work/verify-05875ee-1037，查 base.log、full.log、audition2.log、master-local.log。原检查记录和构建前副本在其中 before-build。
+- **已核范围**。BV1WU4y1v7iN 弹唱伴奏。第 15 小节 52.642 s 左 D2，右 D3/G3/A3/D4，54.035 s 无重击，54.305 s 再按。C 调循环 52.642–56.001 s，原调与 C 调分手和双手录音均有输出。sampler.js 备用琴拖动续音改为取循环相位并延用衰减。expressionhear.cjs 在实际末端采集双声道，分开核对录音、合成、导入 MIDI 和两套琴。四首候选和既有简编未改。
+- **下一项**。先用平常的耳机核对上述五段的上声部、低音和余音，再看 Huohua 156、Kiroro 39 的切换响度。未做实体 iPad、硬件 MIDI、听音设备主观签收或整曲逐音听辨。74 条 Departures REVIEW 中可先听第 21 小节 73.865 s 的左手移腕。不要用混音电平或模型票数批量改键。禁止再跑旧塑形脚本、刷新 Small Happiness 基准、上传本机音频或覆盖历史证据。
+
 ## 2027-01-02 03:40 · 逐音复听修复 4 首（前任）：假音省略 + 左右手分层
 
 按 [逐曲复核](skills/fretglass/references/inherited-piano.md) 与 [不加音原则](skills/fretglass/references/simple-piano.md)，听完 4 个最高风险点并落成 `practice` 钉法（原候选 notes 一字不动；diff 确认 4 个 take 仅 `practice` 字段变化）。实测用 `.local-work/probe_band.py`（原声窄带谱峰，相对 dB）与 `run.py evidence <id> <bar> --clips`。
