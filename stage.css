@@ -169,6 +169,9 @@ nav .tempo #normalRate{width:4.2em}
 #chordInfo .ciMove.role-lead{background:#3b3117;border-color:#9a7a32;color:#ffe3a1}
 #chordInfo .ciMove.role-seventh{background:#2f2318;border-color:#8a5c32;color:#ffd2a0}
 #chordInfo .ciMove.role-sus{background:#1c312c;border-color:#3d7f70;color:#a4f4df}
+#chordInfo .ciLand{display:block;margin:10px 0 0;padding:8px 10px;border-radius:9px;background:#241a3d;border:1px solid #5a4398;color:#e4d5ff;font-size:13px;line-height:21px;font-weight:600}
+#chordInfo .ciCadence{display:block;margin:8px 0 0;color:#c9b8ff;font-size:12.5px;line-height:20px}
+#chordInfo .ciContext{display:block;margin:8px 0 0;color:#8fa4bb;font-size:12px;line-height:19px;letter-spacing:.02em}
 #chordInfo .ciMeaning{margin:10px 0 6px;color:#c3d2e3;font-size:13.5px;line-height:22px}
 #chordInfo .ciClose{position:absolute;top:10px;right:10px;padding:4px 12px}
 #bars{touch-action:none;user-select:none}
@@ -254,6 +257,17 @@ nav .tempo #normalRate{width:4.2em}
 #chordRail em.tones .deg b.lit,#chordRail em.tones .fix i.lit{
  text-shadow:0 0 3px #fff3c4,0 0 8px #ffe08a,0 0 16px #ffcf5e,0 0 28px #ffb84d,0 0 40px #ffab3d;
  filter:brightness(1.25);transition:none}
+/* 解决发生：当前卡整体转紫；落点音格紫白高亮，进入瞬间「砰」地炸开一记闪光 */
+#chordRail button.now.resolving{background:#231a3f;border-color:#6f51c2;box-shadow:0 0 22px #5a3fa666,inset 0 1px 0 #ffffff14}
+#chordRail button.now.resolving strong{color:#e9dcff}
+#chordRail button.now.resolving .rank{color:#d7c8ff}
+#chordRail button.now.resolving em.tones{background:#1b1430;border-color:#4a3688}
+#chordRail em.tones .deg b.land,#chordRail em.tones .fix i.land{color:#e4d5ff!important;text-shadow:0 0 10px #8a5cff,0 0 3px #e4d5ff;transition:none}
+#chordRail em.tones .deg b.land.flash,#chordRail em.tones .fix i.land.flash{animation:landFlash .7s ease-out 1}
+@keyframes landFlash{
+ 0%{color:#fff;text-shadow:0 0 4px #fff,0 0 26px #c9a6ff,0 0 52px #8a5cff;filter:brightness(2)}
+ 55%{color:#efe4ff;text-shadow:0 0 14px #a678ff,0 0 30px #7b4fe0;filter:brightness(1.35)}
+ 100%{color:#e4d5ff;text-shadow:0 0 10px #8a5cff,0 0 3px #e4d5ff;filter:brightness(1)}}
 #chordRail em.tones .deg b{font:700 16.5px/1.35 "Microsoft YaHei",sans-serif;color:#ffe3a6}
 #chordRail em.tones .fix i{font:500 14.5px/1.35 "Microsoft YaHei",sans-serif;font-style:normal;color:#b7c7d9}
 #chordRail em.tones .deg b.bass{color:#8fd3ff}

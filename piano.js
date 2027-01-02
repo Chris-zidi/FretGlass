@@ -657,8 +657,10 @@ function analyzeBars(){
   return {...item,link:chordConnection(withNotes[i-1],item)}
  })
  // Per-span preview of the transition INTO the next span: theory badge only,
- // the next chord's name stays hidden on purpose.
- chordSpans=withLinks.map((item,i)=>i+1<withLinks.length?{...item,nextLink:chordConnection(item,withLinks[i+1])}:{...item,nextLink:null})
+ // the next chord's name stays hidden on purpose. Reuses the link object so the
+ // whole-song context (annotateLinks) shows in the preview dialog too.
+ annotateLinks(withLinks)
+ chordSpans=withLinks.map((item,i)=>({...item,nextLink:i+1<withLinks.length?withLinks[i+1].link:null}))
  chordRail.load(chordSpans)
 }
 function chordSpanAt(time){
@@ -738,6 +740,10 @@ function openChordInfo(info,opts={}){
   b.className='ciMove'+(m.role?' role-'+({导音:'lead',七音:'seventh',挂四:'sus',挂二:'sus'}[m.role]||'move'):'')
   dlg.append(b)
  }
+ // 解决要写清楚：落到本和弦的什么音 + 形成了什么终止，再给全曲位置与情绪。
+ if(info.resolveTo)add('span',info.resolveTo,'ciLand')
+ if(info.cadence)add('span',info.cadence,'ciCadence')
+ if(info.context)add('span',info.context,'ciContext')
  if(info.meaning)add('p',info.meaning,'ciMeaning')
  dlg.append(close)
  if(!dlg.open)dlg.showModal()

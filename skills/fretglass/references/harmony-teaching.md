@@ -27,6 +27,8 @@
 | 12 | **删掉冗余信息条**：`#chordLink`（连接行）已整体移除；`#bars` 小节条里的 `listenCue`（换色/柔和/下节 → 和弦名）已移除。乐理知识归卡片徽章 + 弹窗 + `#chordTones` 解决段，别再往小节条塞 | 「觉得下面这里好像作用不是很大，没必要了」「下面这个块东西是啥东西啊？没有用的，去掉，别占空间」 |
 | 13 | **内音激发联动**：弹到某个和弦内音（琴键顶端冒绿光）时，当前和弦卡上对应的那一格（首调数字 + 音名）同步闪绿光（`.lit`），让人看到「和弦内音如何被激发出来」 | 「和弦内音弹起来、亮起来的时候，和弦卡片那里的那个音也要亮起来。绿色的音弹一下就亮一下」 |
 | 14 | **解决点全露出 + 结合谱面实音**：解决发生时 `#chordTones` 追加「｜ 解决」段（`七音 4级→3级（C♯ → B♯）`，音名来自本小节谱面实际弹到的音 `events[].pm/cm`）；参与解决的琴键在键顶持续冒绿光（`window.__fretResolveKeys`，opacity .45），叠加打击闪光。每一个解决点都是值得学习的点 | 「把所有的解决点都露出来，每一个点都是一个值得学习的点」「解析这个和弦是怎么被解决的，并跟谱本身的音结合在一起」 |
+| 14b | **解决弹窗必须五层齐全**（2027-01-02 定）：① 变化类型+级数 ② 和弦对（`D♯m7 → G♯`）③ **解决落点**——每个音落到本和弦的什么音（`解决落点：七音 C♯ → B♯，落到本和弦的三音 —— 不协和音直接落成 G♯ 的和弦音，紧张解除`）④ **终止类型**（`形成 ii–V 式的七音下行解决（4→3）：不协和被顺势解开`）⑤ **全曲语境**（`第 17 小节（共 69 小节）· 全曲第 1 次「七音解决」（共 4 次）· 行进途中`，由 `annotateLinks(spans)` 在加载时统计）+ 情绪句。每首歌都要这样系统分析 | 「解决要写清楚：从什么和弦到什么和弦，解决到本和弦的什么音，形成了什么样的解决」「要结合全曲分析，并且符合它的情感……每首歌都要这么去分析」 |
+| 14c | **解决发生要有「砰」的视觉冲击**：被解决的和弦成为当前卡时，卡片整体**转紫**（`.resolving`：紫底紫边），落点音格（`events[].toPc` 对应的格子）紫白高亮（`.land`）并在进入/循环回卷瞬间炸开一记白紫闪光（`.flash` → `landFlash` 动画 .7s） | 「弹到被解决的和弦时，卡片颜色要不一样（比如变成紫色），解决的音要高亮起来……要有『砰』的一下、闪的感觉」 |
 | 15 | **内音绿光是键顶光晕，不改琴身颜色**：命中内音时只在琴键顶端冒绿色光晕（sprite），琴身保持橙/紫手位色（emissiveIntensity 恒为 0）；有独立开关 `#glowToggle`（localStorage `chordGlow`），想看纯橙紫时能关掉 | 「不要改变琴身本身的颜色……我必须马上能够看出来是左手还是右手」「这个亮起的功能也要做一个开关」 |
 | 16 | **五线谱开关 + 紧凑模式**：`#staffToggle` 关掉五线谱只留「右手音名/右手首调/左手首调/左手音名」四行，省下空间（对 classic 曲目也生效）；紧凑模式下音名区 `position:sticky` 吸顶，往下滑看和弦卡片时原地固定 | 「有个开关可以让我关掉五线谱……省下很多空间」「我往下滑的时候，这个东西原地固着不变」 |
 | 17 | **紧凑模式双音标注写在侧面**：两个音同时响时的音程标注（纯几度/小三度）圈住两个首调数字，标签写在数字对**侧面**（先右后左，撞了才上下），上下拉紧时不许挤占音名行 | 「纯几度这些东西不能写在上下维度，要写在旁边……上下变紧时会撞在一起挡住谱子」 |
@@ -48,17 +50,17 @@
 10. 当前和弦自身特殊：`chordKindInfo` 按「调式借用 → 挂留 → 减/半减 → 增 → 变化音 → 是否全在调内（副属/调外）」判定。
 11. 起始和弦：`chordOpeningInfo` 只在特殊时显示（如开头的挂四、借用）；普通主和弦不显示任何徽章。
 
-输出字段：`show / degreeLabel（级数进行如 5级→1级）/ badge / resolved / typeText / events[{role,short,text,pm,cm}] / meaning / shortText / detail`。`pm/cm` 是该解决音在本小节谱面里实际弹到的 midi（`scoredMidi(span,pc)` 从 `toneMidis` 里找），供 `#chordTones` 解决段与琴键持续绿光使用；每个跨度另有 `nextLink`（通往下一跨度的连接，喂给卡片「接下来」提示，不含和弦名）。
+输出字段：`show / degreeLabel（级数进行如 5级→1级）/ badge / resolved / typeText / events[{role,short,text,fromPc,toPc,pm,cm}] / meaning / shortText / detail / resolveTo（解决落点句）/ cadence（终止类型句）`。`pm/cm` 是该解决音在本小节谱面里实际弹到的 midi（`scoredMidi(span,pc)` 从 `toneMidis` 里找），供 `#chordTones` 解决段与琴键持续绿光使用；`toPc` 供卡片落点格（`.land`）与弹窗落点句使用；每个跨度另有 `nextLink`（直接复用下一跨度的 link 对象，含全曲语境）。`annotateLinks(spans)` 在加载时给所有可见 link 统计并写入 `context`（小节位置/全曲第几次/长音收束）。
 
 ## 4. 代码地图
 
 - `piano.js` `analyzeBars()`：每个和弦跨度取 `[item.at, item.stop)` 内的 `f.hit`，用 `info.pcs` 分 `toneMidis / outsideMidis`，`uniqPc` 按音级去重，产出 `toneDegLabels（首调数字）/ toneLabels（音名，无八度）/ toneDegText / toneFixText / typeShort / tonePcs`；`withLinks` 给每个跨度挂 `link`（首跨度挂 `chordOpeningInfo`）与 `nextLink`。
 - `piano.js` `paintChordTones(item)`：只渲染 `#chordTones`（内音 首调/固定调 ｜ 外音 ｜ 解决段）；同时把 `window.__fretResolveKeys`（参与解决的谱面 midi）暴露给 motion.js 做键顶持续绿光。
-- `piano.js` `openChordInfo(info,opts)`（`window.__fretChordInfo`）：`<dialog id=chordInfo>` 弹窗渲染徽章/级数/和弦对/事件/含义；`showModal()`，Esc 与点背景可关。
+- `piano.js` `openChordInfo(info,opts)`（`window.__fretChordInfo`）：`<dialog id=chordInfo>` 弹窗按层渲染：徽章/级数 → 和弦对 → 事件芯片 → **`.ciLand` 解决落点** → **`.ciCadence` 终止类型** → **`.ciContext` 全曲语境** → 含义；`showModal()`，Esc 与点背景可关。
 - `harmony.js`：`chordConnection`、`chordKindInfo`、`chordOpeningInfo`、`chordColorMeaning`、`BORROW_BACK`、`degrees` 取首调。
 - `chordrail.js`：卡片 DOM 顺序 `small > strong > span.rank > em.tones(span.deg>b × n, span.fix>i × n，均带 data-pc) > em.link（连接徽章，可点） > em.hint（接下来提示，可点） > i.prog`。`sync()` 每帧读 `window.__fretGlow()`（过滤 `glow>.55` 的打击闪光）给对应格子加 `.lit`。注意：`i.prog` 是底部进度条；样式必须限定 `#chordRail button>i`（曾因 `#chordRail i` 命中音名导致全部内音变 4px 绝对定位）；`#chordRail button>*{pointer-events:none}` 需要 `.tap` 开启徽章点击。
 - `motion.js`：`glow` sprite 定位 `position.set(0,3.1,.82)`（键顶）；命中内音 `opacity=strike`、解决键常亮 `opacity=.45`；`emissiveIntensity` 恒为 0（不许染绿琴身）；`#glowToggle`（`chordGlow`）控制开关。
-- `stage.css`：`#chordRail` 四格独立卡片、`em.tones` 两层小面板、`em.link`/`em.hint` 胶囊、`.lit` 绿闪；`.keys.staffOff #paper{position:sticky;top:0}` 紧凑音名区吸顶；`#chordInfo` 弹窗样式；紧凑双音 `dyadCirc`（圈数字）+ `dyadTag`（侧面标签）。
+- `stage.css`：`#chordRail` 四格独立卡片、`em.tones` 两层小面板、`em.link`/`em.hint` 胶囊、`.lit` 黄光晕；**`.resolving` 紫卡 + `.land` 落点格 + `.flash`→`landFlash` 白紫爆闪**；`.keys.staffOff #paper{position:sticky;top:0}` 紧凑音名区吸顶；`#chordInfo` 弹窗样式（`.ciLand/.ciCadence/.ciContext`）；紧凑双音 `dyadCirc`（圈数字）+ `dyadTag`（侧面标签）。
 - 五线谱力度记号已删除；「演奏视频·可选」与「音色对比」两个 details 块已整体移除（`show.js` 的 film 逻辑、`tone.js`、`ui.take/ui.cue/ui.virtual` 一并清掉，`build.cjs` 已去掉 `tone.js`）。
 - 紧凑模式门控：`document.body.classList.contains('staffOff')&&!rightHandDemo()`——**没有 `!classic()`**，classic 曲目（sweet-memories/yukinohana/kaiyu 等）也要能用五线谱开关（渲染用 `compact` 时 `locations=rows.map(...)` 分支覆盖）。
 

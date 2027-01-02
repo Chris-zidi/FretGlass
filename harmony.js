@@ -327,11 +327,11 @@ function chordConnection(prev,cur){
  const scoredMidi=(span,pc)=>{const ms=(span.toneMidis||[]).filter(m=>((m%12)+12)%12===pc);return ms.length?ms[0]:null}
  const addLeadEvent=(fromPc,toPc,toName)=>{
   const b=degRel(curRoot,toPc)
-  events.push({role:'导音',short:'导音 7→'+b,text:'导音 7级→'+b+'级（'+prevName(fromPc)+' → '+toName+'）',pm:scoredMidi(prev,fromPc),cm:scoredMidi(cur,toPc)})
+  events.push({role:'导音',short:'导音 7→'+b,text:'导音 7级→'+b+'级（'+prevName(fromPc)+' → '+toName+'）',fromPc,toPc,pm:scoredMidi(prev,fromPc),cm:scoredMidi(cur,toPc)})
  }
  const addSeventhEvent=(fromPc,toPc,toName)=>{
   const a=degRel(curRoot,fromPc),b=degRel(curRoot,toPc)
-  events.push({role:'七音',short:'七音 '+a+'→'+b,text:'七音 '+a+'级→'+b+'级（'+prevName(fromPc)+' → '+toName+'）',pm:scoredMidi(prev,fromPc),cm:scoredMidi(cur,toPc)})
+  events.push({role:'七音',short:'七音 '+a+'→'+b,text:'七音 '+a+'级→'+b+'级（'+prevName(fromPc)+' → '+toName+'）',fromPc,toPc,pm:scoredMidi(prev,fromPc),cm:scoredMidi(cur,toPc)})
  }
  const hasEvent=role=>events.some(e=>e.role===role)
  let badge='',meaning='',resolved=false
@@ -370,7 +370,7 @@ function chordConnection(prev,cur){
   const thirdPc=cur.pcs.find(pc=>pc===(curRoot+3)%12||pc===(curRoot+4)%12)
   if(thirdPc!=null&&prev.pcs.includes(susPc)&&rawMoves.some(m=>m.from===susPc&&m.to===thirdPc)){
    const role=isSus2?'挂二':'挂四',step=isSus2?'2→3':'4→3'
-   events.push({role,short:role+' '+step,text:role+'音 '+step+'（'+prevName(susPc)+' → '+curName(thirdPc)+'）',pm:scoredMidi(prev,susPc),cm:scoredMidi(cur,thirdPc)})
+   events.push({role,short:role+' '+step,text:role+'音 '+step+'（'+prevName(susPc)+' → '+curName(thirdPc)+'）',fromPc:susPc,toPc:thirdPc,pm:scoredMidi(prev,susPc),cm:scoredMidi(cur,thirdPc)})
    badge='挂留解决';resolved=true
    meaning='挂留的音终于落回三音：悬着的心放下，色彩由朦胧转为明确。'
   }
@@ -412,12 +412,50 @@ function chordConnection(prev,cur){
   if(kind){badge=kind.badge;resolved=kind.resolved;meaning=kind.meaning}
  }
  const show=!!badge
+ // 解决落点与终止类型：写清「从什么和弦、什么音，落到本和弦的什么音，形成了什么解决」。
+ const toneRole=d=>({'1':'根音','♭2':'降二级音','2':'二音','♭3':'小三音','3':'三音','4':'四音','♭5':'减五音','5':'五音','♭6':'小六音','6':'六音','♭7':'小七音','7':'七音'}[d]||d+'级音')
+ const resolveTo=resolved&&(events||[]).some(e=>Number.isFinite(e?.toPc))?
+  '解决落点：'+events.filter(e=>Number.isFinite(e?.toPc)).map(e=>{
+   const d=degRel(curRoot,e.toPc)
+   return e.role+' '+nameOf(prev,e.fromPc)+' → '+nameOf(cur,e.toPc)+'，落到本和弦的'+toneRole(d)
+  }).join('；')+' —— 不协和音直接落成 '+cur.chord+' 的和弦音，紧张解除。':''
+ const cadence=resolved?({'属→主解决':'形成 V(7)–I 完全终止（authentic cadence）：全曲最有力量的收束方式。',
+  '副属解决':'形成临时 V–i 离调解决：短离调又立刻归位，张弛只在两拍之间。',
+  '挂留解决':'形成 4–3（或 2–3）挂留解决：先悬后落，色彩由朦胧变明确。',
+  '阻碍终止':'形成 V–vi 阻碍终止（deceptive cadence）：耳朵等着回家却被温柔地接走。',
+  '变格进行':'形成 IV–I 变格终止（plagal cadence）：没有导音牵引的柔顺「阿门」。',
+  '色彩转折':'形成 iii–vi 的关系调转折：明转暗，话锋一收。',
+  '七音解决':'形成 ii–V 式的七音下行解决（4→3）：不协和被顺势解开。',
+  '借用→主':'形成 borrowed-chord 回家：借来的色彩最后还是落回大/小主和弦。',
+  '同根换色':'同根音上的色彩替换：根音不动，明暗瞬换。'}[badge]||''):''
  const sameRootLabel=Number.isFinite(curRoot)?degCn(curRoot):''
  const moveLabel=Number.isFinite(prevRoot)&&Number.isFinite(curRoot)?(sameRoot?sameRootLabel:degCn(prevRoot)+'→'+degCn(curRoot)):''
  const degreeLabel=sameRoot?sameRootLabel:moveLabel
  const shortText=show?[degreeLabel,badge,...events.slice(0,2).map(e=>e.short)].filter(Boolean).join(' · '):''
- const detail=show?[badge?'【'+badge+'】':'',degreeLabel?degreeLabel+'：'+prev.chord+' → '+cur.chord:prev.chord+' → '+cur.chord,typeText,...events.map(e=>e.text),meaning].filter(Boolean).join(' · '):''
- return {prev:prev.chord,cur:cur.chord,show,degreeLabel,moveLabel,badge,resolved,typeText,typeChange,events,meaning,shortText,detail}
+ const detail=show?[badge?'【'+badge+'】':'',degreeLabel?degreeLabel+'：'+prev.chord+' → '+cur.chord:prev.chord+' → '+cur.chord,typeText,...events.map(e=>e.text),resolveTo,cadence,meaning].filter(Boolean).join(' · '):''
+ return {prev:prev.chord,cur:cur.chord,show,degreeLabel,moveLabel,badge,resolved,typeText,typeChange,events,meaning,shortText,detail,resolveTo,cadence}
+}
+
+// Whole-song context for every visible connection: where it sits, how often
+// this exact device shows up in the piece, and whether it lands on a long note.
+// Called once after all spans get their links (see piano.js).
+function annotateLinks(spans){
+ if(!Array.isArray(spans)||!spans.length||typeof spans[0]?.at!=='number')return spans
+ const totalBars=spans.at(-1)?.bar||spans.length
+ const key=tonicAt(spans[0].at)
+ const counts={},seen={}
+ for(const s of spans)if(s.link?.show&&s.link?.badge)counts[s.link.badge]=(counts[s.link.badge]||0)+1
+ for(const s of spans){
+  const link=s.link
+  if(!link?.show||!link?.badge)continue
+  seen[link.badge]=(seen[link.badge]||0)+1
+  const dur=s.stop-s.at
+  const spot=dur>=4?'落在长音上，是收束的位置':dur>=2?'停留较长，语气明显':'行进途中，顺手一转'
+  link.context=link.badge==='同根换色'?
+   '全曲语境：第 '+s.bar+' 小节（共 '+totalBars+' 小节）· '+spot:
+   '全曲语境：第 '+s.bar+' 小节（共 '+totalBars+' 小节）· 全曲第 '+seen[link.badge]+' 次「'+link.badge+'」（共 '+counts[link.badge]+' 次）· '+spot
+ }
+ return spans
 }
 
 // Listening cues describe a possible reading of the progression, not a measured emotion.
