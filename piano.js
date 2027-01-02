@@ -864,7 +864,7 @@ function renderRelated(sec,info,opts){
    for(const x of list.slice(0,12)){
     const b=document.createElement('button');b.type='button';b.className='ciRelJump'
     b.textContent=(x.id===selfId?'本曲':x.name||x.id)+' 第 '+x.bar+' 小节 · '+x.chord+(x.note?' · '+x.note:'')
-    b.onclick=()=>{location.href='?song='+encodeURIComponent(x.id)+'&at='+x.at}
+    b.onclick=()=>{const q=new URLSearchParams(location.search);q.set('song',x.id);q.set('at',x.at);location.search=q.toString()}
     sec.append(b)
    }
    if(list.length>12){const more=document.createElement('span');more.className='ciRelNote';more.textContent='…等 '+list.length+' 处';sec.append(more)}
