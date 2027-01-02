@@ -4,7 +4,7 @@ const {createHash}=require('node:crypto')
 process.chdir(__dirname)
 const site='http://127.0.0.1:48631/'
 const log='.local-work/handoff-checks.json'
-const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','livecheck','gesturecheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck','cursorcheck','luftcheck','gripcheck','outsidecheck','pianocentercheck','colorcheck','takecheck','simplecheck','expressioncheck']
+const checks=['bandcheck','firstcheck','forestcheck','classicalcheck','livecheck','gesturecheck','ipadcheck','guitarcheck','hotelcheck','hotelvideocheck','midicheck','procheck','cursorcheck','luftcheck','gripcheck','outsidecheck','pianocentercheck','colorcheck','takecheck','simplecheck','expressioncheck','expressionhear']
 const git=(...args)=>spawnSync('git',args,{encoding:'utf8'}).stdout.trim()
 const bundles={'player.js':'player.portable.js','':'index.html','stage.css':'stage.css','touch.css':'touch.css','luft_views.css':'luft_views.css'}
 const stems=['left','right','low','high'].flatMap(h=>['','-clean','-c','-clean-c'].map(s=>h+s+'.mp3'))

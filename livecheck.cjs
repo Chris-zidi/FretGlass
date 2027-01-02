@@ -112,14 +112,21 @@ async function verify(page,id){
   },[...groups])
   assert.equal(mismatch,undefined,id+' attack/hand mismatch '+JSON.stringify(mismatch))
  }
- if(id==='blue-hour'){
-  for(const [t,left,right] of require('./simplecheck.cjs').phrase){
-   await seek(t+.015)
-   const {contacts:hits}=await state()
-   const played=h=>hits.filter(n=>n[1]===h).map(n=>n[0]).sort((a,b)=>a-b)
-   assert.deepEqual([played(0),played(1)],[left,right],'extra/missing held keys at '+t)
-   assert.equal(new Set(hits.map(([,h,f])=>h+'-'+f)).size,hits.length,'finger reuse at '+t)
+ const {phrase,reviewed}=require('./simplecheck.cjs')
+ const rows=id==='blue-hour'?phrase.map(([t,l,r])=>[t,null,null,[l,r]]):reviewed[id]||[]
+ // hits is the last frame even in a rest. Check actual onset times separately.
+ const events=reviewed[id]?await page.evaluate(()=>window.__fretDynamics()):[]
+ for(const [t,,attack,held=attack] of rows){
+  if(attack){
+   const notes=events.filter(n=>n[0]===t)
+   const actual=[0,1].map(h=>notes.filter(n=>n[2]===h).map(n=>n[1]).sort((a,b)=>a-b))
+   assert.deepEqual(actual,attack,id+' extra/missing attack at '+t)
   }
+  await seek(t+.015)
+  const {contacts:hits}=await state()
+  const played=h=>hits.filter(n=>n[1]===h).map(n=>n[0]).sort((a,b)=>a-b)
+  assert.deepEqual([played(0),played(1)],held,id+' extra/missing held keys at '+t)
+  assert.equal(new Set(hits.map(([,h,f])=>h+'-'+f)).size,hits.length,id+' finger reuse at '+t)
  }
  if(id==='genshin'){
   const checked=await page.evaluate(notes=>{

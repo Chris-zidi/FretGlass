@@ -93,10 +93,20 @@ function sampledSonivox(n,start,until,guitar=false){
  const gain=.19*(guitar?Math.min(1.35,(n.vel??75)/68):gainOf(n.vel))
  const tail=guitar?.09:Math.min(.42,Math.max(.13,.22+(n.e-(n.up??n.e))*.09))
  const stopAt=until+tail
- g.gain.setValueAtTime(gain,start)
- g.gain.exponentialRampToValueAtTime(Math.max(.0002,gain*Math.exp(-(guitar?2.3:1.15)*(until-start))),until)
+ // The backup piano has a short attack followed by a looping sustain.
+ // Resume at the right loop phase and volume, even after a speed change.
+ const age=guitar?0:Math.max(0,(offset-n.t)/rate)
+ let elapsed=age*o.playbackRate.value
+ if(elapsed>=o.loopEnd)elapsed=o.loopStart+(elapsed-o.loopStart)%(o.loopEnd-o.loopStart)
+ const levelAt=seconds=>Math.max(.0002,gain*Math.exp(-(guitar?2.3:1.15)*seconds))
+ if(age){
+  const fade=Math.min(.012,until-start)
+  g.gain.setValueAtTime(0,start)
+  g.gain.linearRampToValueAtTime(levelAt(age+fade),start+fade)
+ }else g.gain.setValueAtTime(gain,start)
+ g.gain.exponentialRampToValueAtTime(levelAt(age+until-start),until)
  g.gain.exponentialRampToValueAtTime(.0001,stopAt)
- startSample(o,g,start,stopAt,0,guitar?null:n.vel)
+ startSample(o,g,start,stopAt,elapsed,guitar?null:n.vel)
 }
 function sampledPiano(n,start,until){
  const zone=proActive&&zoneFor(n.m)
