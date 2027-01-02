@@ -15,7 +15,7 @@ export function createChordRail(before, activate){
   const button=document.createElement('button')
   button.type='button'
   // Static markup only. Song names, chord names and note names are always text nodes.
-  button.innerHTML='<small></small><strong></strong><span></span><em class="tones"></em><em class="link"></em><i></i>'
+  button.innerHTML='<small></small><strong></strong><span class="rank"></span><em class="tones"></em><em class="link"></em><em class="hint"></em><i class="prog"></i>'
   button.onclick=e=>{if(!e.detail&&!button.disabled)activate(+button.dataset.at,+button.dataset.bar)}
   el.append(button)
   return button
@@ -25,7 +25,7 @@ export function createChordRail(before, activate){
   from=current=-1
  }
  function fill(button,item){
-  const [label,name,rank,tones,link]=button.children
+  const [label,name,rank,tones,link,hint]=button.children
   button.disabled=!item
   if(!item){
    delete button.dataset.bar
@@ -33,21 +33,51 @@ export function createChordRail(before, activate){
    label.textContent='结束'
    name.textContent='—'
    rank.textContent=button.title=''
-   tones.textContent=link.textContent=''
-   link.className='link'
+   tones.replaceChildren();link.textContent='';hint.textContent=''
+   link.className='link';hint.className='hint';hint.hidden=true
+   button._toneCells=[]
    return
   }
-  const {bar,at,chord,position,degree,rankText,source,toneText,link:info}=item
+  const {bar,at,chord,position,degree,rankText,source,toneText,toneDegText,toneFixText,toneBassIndex,link:info}=item
   button.dataset.bar=bar
   button.dataset.at=at
   label.textContent=bar+' 小节'+(position?' · '+position:'')
   name.textContent=chord
   name.style.setProperty('--letters',Math.max(1,Array.from(chord).length))
-  rank.textContent=rankText
-  tones.textContent=toneText||''
-  link.textContent=info?.shortText||''
-  link.className='link'+(info?.resolved?' resolve':'')
-  button.title=[label.textContent,chord,degree,toneText&&'内音 '+toneText,info?.detail&&'连接 '+info.detail,rankText,source,'点按循环','拖选循环多小节'].filter(Boolean).join(' · ')
+  rank.textContent=[rankText,item.typeShort||''].filter(Boolean).join(' · ')
+  tones.replaceChildren()
+  const degs=(toneDegText||'').split(/\s+/).filter(Boolean),fixes=(toneFixText||'').split(/\s+/).filter(Boolean)
+  if(degs.length&&fixes.length){
+   const degNode=document.createElement('span'),fixNode=document.createElement('span')
+   degNode.className='deg';fixNode.className='fix'
+   const n=Math.max(degs.length,fixes.length)
+   const pcs=item.tonePcs||[]
+   for(let i=0;i<n;i++){
+    const bass=i===toneBassIndex
+    const d=document.createElement('b');d.textContent=degs[i]||'';if(bass)d.className='bass';d.dataset.pc=pcs[i]??'';degNode.append(d,' ')
+    const f=document.createElement('i');f.textContent=fixes[i]||'';if(bass)f.className='bass';f.dataset.pc=pcs[i]??'';fixNode.append(f,' ')
+   }
+   tones.style.setProperty('--n',n)
+   tones.append(degNode,fixNode)
+   button._toneCells=[...tones.querySelectorAll('.deg b,.fix i')]
+  }
+  // Badges are clickable: tapping opens the theory dialog instead of cramming
+  // jargon onto the card. hint previews the NEXT transition (badge only — the
+  // next chord's name is deliberately not revealed).
+  const showLink=!!info?.show&&!!info?.badge
+  link.textContent=showLink?info.badge:''
+  link.className='link tap'+(showLink&&info.resolved?' resolve':'')
+  link.hidden=!showLink
+  if(showLink)link.onclick=e=>{e.stopPropagation();window.__fretChordInfo?.(info,{chord})}
+  else link.onclick=null
+  const next=item.nextLink
+  const showNext=!!next?.show&&!!next?.badge
+  hint.textContent=showNext?'接下来 · '+next.badge:''
+  hint.className='hint tap'+(showNext&&next.resolved?' resolve':'')
+  hint.hidden=!showNext
+  if(showNext)hint.onclick=e=>{e.stopPropagation();window.__fretChordInfo?.(next,{chord,title:'下一小节'})}
+  else hint.onclick=null
+  button.title=[label.textContent,chord,degree,toneText&&'内音 '+toneText,showLink&&'点徽章看乐理解析',rankText,source,'点按循环','拖选循环多小节'].filter(Boolean).join(' · ')
  }
  function sync(time,range){
   if(!slots.length)return
@@ -78,6 +108,14 @@ export function createChordRail(before, activate){
   }
   const item=slots[current],fraction=Math.min(1,Math.max(0,(time-item.at)/(item.stop-item.at)))
   buttons[current-from].lastElementChild.style.transform='scaleX('+fraction.toFixed(5)+')'
+  // 内音激发：弹到某个内音时，当前卡片上对应的那一格跟着闪一下绿光。
+  // 只取打击闪光（光晕 >.55），持续常亮的解决光不算。
+  const struck=window.__fretGlow?.().filter(x=>x.glow>.55)
+  const lit=struck&&struck.length?new Set(struck.map(x=>((x.m%12)+12)%12)):null
+  for(const b of buttons){
+   if(!b._toneCells)continue
+   for(const cell of b._toneCells)cell.classList.toggle('lit',!!lit&&lit.has(+cell.dataset.pc))
+  }
   return item
  }
  return {el,load,sync}

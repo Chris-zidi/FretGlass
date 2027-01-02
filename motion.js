@@ -7,16 +7,29 @@ const pianoCenter=-.5,whiteKeyCount=52
 function keyboard(){
  const white=new RoundedBoxGeometry(.973,8,.76,2,.055)
  const black=new RoundedBoxGeometry(.59,4.85,.64,2,.075)
+ const glowTex=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=128
+  const g=c.getContext('2d'),grad=g.createRadialGradient(64,64,0,64,64,64)
+  grad.addColorStop(0,'rgba(205,255,238,1)');grad.addColorStop(.3,'rgba(92,255,196,.78)')
+  grad.addColorStop(.62,'rgba(42,236,170,.26)');grad.addColorStop(1,'rgba(30,220,150,0)')
+  g.fillStyle=grad;g.fillRect(0,0,128,128)
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t
+ })()
  box(base,0x171419,pianoCenter,-.45,-.72,54,10.5,.65)
  box(base,0x28191e,pianoCenter,4.7,.15,54,1,.95)
  box(base,0xa42e2e,pianoCenter,4.09,.4,53,.14,.14)
  let x=pianoCenter-(whiteKeyCount-1)/2
  for(let n=21;n<=108;n++){
   const dark=[1,3,6,8,10].includes(n%12),z=dark?.59:0
-  const m=keys[n]=mesh(base,dark?black:white,dark?0x12151d:0xf6f2e9,dark?x-.5:x,dark?1.58:0,z)
-  m.userData={black:dark,rest:m.material.color.clone(),z}
-  finishKey(m,dark,n)
-  if(!dark)x++
+ const m=keys[n]=mesh(base,dark?black:white,dark?0x12151d:0xf6f2e9,dark?x-.5:x,dark?1.58:0,z)
+ m.userData={black:dark,rest:m.material.color.clone(),z}
+ finishKey(m,dark,n)
+ // Green halo sprite: only shown while a chord-tone key is actually struck.
+ const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x7cffd2,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,depthTest:false}))
+ glow.position.set(0,3.1,.82);glow.scale.set(1.35,2.3,1);glow.visible=false
+ m.material.emissive=new T.Color(0x2bffa8);m.material.emissiveIntensity=0
+ m.add(glow);m.userData.glow=glow
+ if(!dark)x++
  }
 }
 // Plan both forearms before deciding on finger numbers. A lone note allows
@@ -325,11 +338,27 @@ colorButton.onclick=()=>{
  paintColorButton()
  localStorage.setItem('hideKeyColors',hideKeyColors?'1':'0')
 }
+// 内音绿光开关：命中和弦内音时按键上方冒绿光；关掉后只看橙/紫手位分配。
+const glowButton=document.getElementById('glowToggle')
+let chordGlow=localStorage.getItem('chordGlow')!=='0'
+function paintGlowButton(){
+ glowButton.textContent=chordGlow?'内音绿光':'内音绿光 关'
+ glowButton.setAttribute('aria-pressed',String(chordGlow))
+}
+paintGlowButton()
+glowButton.onclick=()=>{
+ chordGlow=!chordGlow
+ paintGlowButton()
+ localStorage.setItem('chordGlow',chordGlow?'1':'0')
+ if(!chordGlow)for(const m in keys){const d=keys[m].userData;if(d.glow)d.glow.visible=false;keys[m].material.emissiveIntensity=0}
+}
 function pianoMotion(){
  if(!piano||index<0||!plans[index])return
  // Pitch ranges can cross hands. Filter by hand only in hand-listening mode.
  const side=pitchMode?null:heardHand
- const toneKeys=new Set(!learn.on&&!hideKeyColors&&side===null?chordToneKeysAt(t):[])
+ const toneKeys=new Set(!learn.on&&chordGlow&&side===null?chordToneKeysAt(t):[])
+ // 解决点：被解决和弦出现期间，参与解决的谱面音持续冒绿光（叠加在打击闪光之上）。
+ const resSet=new Set(window.__fretResolveKeys||[])
  for(let m=21;m<=108;m++){
   let key=keys[m],data=key.userData,[a,b]=pairAt(keyEvents[m])
   let depth=Math.max(keyDepth(a),keyDepth(b))
@@ -340,11 +369,23 @@ function pianoMotion(){
   }
   if(!learn.on){
    key.material.color.copy(data.rest)
-   if(!hideKeyColors){
-    const active=a&&(side===null||side===a.h)&&(a.up??a.e)>t
-    if(active)key.material.color.lerp(a.h?purple:orange,.9)
-    else if(toneKeys.has(m))key.material.color.lerp(chordGold,.62)
+   key.material.emissiveIntensity=0
+   if(data.glow)data.glow.visible=false
+   const active=a&&(side===null||side===a.h)&&(a.up??a.e)>t
+   if(!hideKeyColors&&active)key.material.color.lerp(a.h?purple:orange,.9)
+   // 命中内音：琴身颜色完全不动（橙/紫一目了然），只在琴键顶端冒出绿光晕（随余音衰减、略微上飘）。
+   if(chordGlow&&active&&toneKeys.has(m)){
+    const age=Math.max(0,t-a.t),k=Math.exp(-age/.42),strike=Math.min(1,k*1.3)
+    if(data.glow){
+     data.glow.visible=true;data.glow.material.opacity=strike
+     const grow=1-k;data.glow.scale.set(1.35+grow*1.3,2.3+grow*1.9,1)
+    }
+   }else if(chordGlow&&resSet.has(m)&&data.glow){
+    data.glow.visible=true;data.glow.material.opacity=.45;data.glow.scale.set(1.35,2.3,1)
    }
+  }else{
+   key.material.emissiveIntensity=0
+   if(data.glow)data.glow.visible=false
   }
  }
  const now=performance.now()/1000,dt=Math.min(.1,now-lastBreath)
@@ -361,7 +402,9 @@ function pianoMotion(){
  }
 
 }
-const orange=new T.Color(L),purple=new T.Color(R),chordGold=new T.Color(0xffc857)
+const orange=new T.Color(L),purple=new T.Color(R)
+// Debug hook: which keys are currently glowing as struck chord tones.
+window.__fretGlow=()=>Object.entries(keys).filter(([,k])=>(k.material.emissiveIntensity||0)>.02||k.userData.glow?.visible).map(([m,k])=>({m:+m,intensity:+(k.material.emissiveIntensity||0).toFixed(2),glow:k.userData.glow?.visible?+(k.userData.glow.material.opacity||0).toFixed(2):0}))
 
 
 // Analytic contact shadows keep a single render pass even on integrated GPUs.

@@ -16,6 +16,7 @@ for(const [i,clip] of practiceClips.entries()){
  ui.chopinClips.append(new Option((i+1)+'　'+clip.title,clip.id))
 }
 const classic=()=>piano?parts[0]?.classic:null
+window.__fretIsClassic=()=>!!classic()
 const rightHandDemo=()=>classic()?.twoHands===false
 const isMoon=()=>classic()===moonlight||classic()===moonLive
 const moonPart=()=>isMoon()&&ui.moonLayer.value!=='all'

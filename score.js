@@ -162,11 +162,10 @@ function setup(){
  configurePedals(track.value==='all'?parts:[part])
  strip.replaceChildren()
  pageKey='';ui.paper.hidden=!piano;document.body.classList.toggle('keys',piano);ui.show.hidden=false;
- if(piano){ui.virtual.click();focus=-4;rightX=4}
+ if(piano){focus=-4;rightX=4}
  ui.cameras.hidden=!piano
  ui.left.hidden=rightHandDemo()
  ui.both.textContent=rightHandDemo()?'全键盘':'双手'
- ui.virtual.textContent=piano?'恢复钢琴':'仅看指板'
  if(!piano)planLeft();else analyzeBars()
  resetStudy();build();view=rightHandDemo()?2:piano?0:1;camera();resetLoop();index=-1;jump(hotel?hotelCue():classic()?.recording?Math.max(0,frames[0].at-.35):classic()?.steps?0:frames[0].at);renderAppreciation();learnOnSetup()
 }
@@ -302,7 +301,6 @@ ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B
 function tick(now){
  requestAnimationFrame(tick)
  if(playing&&!pianoPending){t=original()?backing.currentTime:audible();last=now;if(B&&(t>=B||original()&&backing.ended))jump(A);else{if(t>=end||original()&&backing.ended){stop();t=end}update()}}
- syncFilm()
  if(piano&&!luftAlt()){if(strOpen)strTick();else{presentHands();r.render(world,cam)}}
  readLevel()
 }

@@ -16,7 +16,7 @@ async function check(page){
  const slots=()=>page.locator('#chordRail button').evaluateAll(buttons=>buttons.map(btn=>({
   name:btn.querySelector('strong').textContent,bar:+btn.dataset.bar,at:+btn.dataset.at,
   now:btn.classList.contains('now'),next:btn.classList.contains('next'),
-  progress:Number(btn.querySelector('i').style.transform.match(/\(([\d.]+)\)/)?.[1]||0),
+  progress:Number(btn.querySelector('i.prog').style.transform.match(/\(([\d.]+)\)/)?.[1]||0),
   overflow:btn.scrollWidth>btn.clientWidth+1||btn.scrollHeight>btn.clientHeight+1
  })))
  const verify=async(label,tail=false)=>{
@@ -57,7 +57,7 @@ async function check(page){
       if(row?.bar!==+el.dataset.bar||row?.at!==+el.dataset.at||row?.name!==el.querySelector('strong').textContent||
          el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)return {item,j,expected:row,got:el.title}
      }
-     const frac=parseFloat(buttons[active].querySelector('i').style.transform.split('(')[1])
+     const frac=parseFloat(buttons[active].querySelector('i.prog').style.transform.split('(')[1])
      if(!(Math.abs(frac-.5)<.005))return {item,frac}
     }
    },{expected,duration})
@@ -65,18 +65,20 @@ async function check(page){
   }
   if(id==='sweet-memories'){
    await seek(1)
-   const openLink=(await page.locator('#chordLink').innerText()).replace(/\s+/g,' ')
-   assert.match(openLink,/起始和弦/,'首和弦应标注为起始和弦：'+openLink)
-   assert.equal(await page.locator('#chordLink .ctType').count(),1,'起始和弦应给出和弦类型')
+   assert.equal((await page.locator('#chordRail button.now em.link').textContent()).trim(),'','普通起始大三和弦卡片不显示连接徽章')
+   assert.equal(await page.locator('#chordInfo').count()===0||await page.locator('#chordInfo').evaluate(el=>!el.open),true,'未点击徽章时解析弹窗不应打开')
    await seek(54.2)
    const cur=await verify(id)
    assert.equal(cur.bar,16)
    assert.equal(cur.name,'D♯m7')
    assert(Math.abs(cur.progress-(54.2-52.699)/(56.179-52.699))<.001)
-   // Every sounding chord cell lists its own chord tones inside the pretty card.
-   const toneCells=await page.locator('#chordRail button').evaluateAll(bs=>bs.map(b=>b.children[3].textContent))
-   assert(toneCells.every(t=>t.trim()),'和弦卡片缺少内音：'+JSON.stringify(toneCells))
-   assert.match(toneCells[2],/G♯|A♭/,'G♯ 和弦内音应含根音：'+toneCells[2])
+   // Every sounding chord cell lists only the chord tones that actually occur
+   // in its bar: scale number on top, note name underneath, no octave digits.
+   const toneCells=await page.locator('#chordRail button').evaluateAll(bs=>bs.map(b=>({deg:(b.querySelector('.tones .deg')?.textContent||'').trim(),fix:(b.querySelector('.tones .fix')?.textContent||'').trim()})))
+   assert(toneCells.every(t=>t.deg&&t.fix),'和弦卡片缺少内音：'+JSON.stringify(toneCells))
+   assert(toneCells.every(t=>/^[1-7♭♯\s]+$/.test(t.deg)&&/^[A-G♭♯\s]+$/.test(t.fix)&&!/\d/.test(t.fix)),'卡片应是上首调数字下英文音名且无八度数字：'+JSON.stringify(toneCells))
+   assert(toneCells.every(t=>{const d=t.deg.split(/\s+/),f=t.fix.split(/\s+/);return d.length===f.length&&new Set(d).size===d.length&&new Set(f).size===f.length}),'同一音级/音名不应重复：'+JSON.stringify(toneCells))
+   assert.match(toneCells[2].fix,/G♯|A♭/,'G♯ 和弦内音应含根音：'+toneCells[2].fix)
    await page.locator('#chordRail .next').click()
    const next=await verify(id)
    assert.equal(next.at,56.179)
@@ -86,23 +88,46 @@ async function check(page){
    assert.equal(await page.locator('#chordRail .picked').count(),2,'同小节的两个和弦格都应标为循环区')
    const toneLine=await page.textContent('#chordTones')
    assert.match(toneLine,/当前 G♯ 和弦内音/,'和弦内音清单未跟随当前和弦：'+toneLine)
+   assert.match(toneLine,/首调/,'内音清单应标首调：'+toneLine)
+   assert.match(toneLine,/固定调/,'内音清单应标固定调：'+toneLine)
    assert.match(toneLine,/G♯|A♭/,'内音清单带音名：'+toneLine)
    assert.equal(await page.locator('#loopChord').getAttribute('aria-pressed'),'true','循环当前和弦按钮应处于按下态')
-   const linkLine=(await page.locator('#chordLink').innerText()).replace(/\s+/g,' ')
-   assert.equal(await page.locator('#chordLink').isVisible(),true,'和弦连接行应可见')
-   assert.match(linkLine,/连接 D♯m7 → G♯/,'连接行应写清上一个和弦与当前和弦：'+linkLine)
-   assert.match(linkLine,/七音解决/,'D♯m7→G♯ 应识别出七音解决：'+linkLine)
-   assert.match(linkLine,/小七 → 大三/,'连接行应标出和弦类型变化：'+linkLine)
-   assert.match(linkLine,/七音 C♯→B♯（下行半音）/,'七音应作为重点连接音标出：'+linkLine)
-   assert.equal(await page.locator('#chordLink .linkBadge.resolve').count(),1,'解决徽章应有 .resolve 强调类')
-   assert.equal(await page.locator('#chordLink .linkMove.role-seventh').count(),1,'七音连接应带 role-seventh 类')
+   // 卡片徽章：进入 G♯ 的连接徽章 + 「接下来」下一小节乐理提示，均可点击弹解析。
+   const badgeText=(await page.locator('#chordRail button.now em.link').textContent()).trim()
+   assert.match(badgeText,/七音解决/,'当前卡片应显示进入该和弦的连接徽章：'+badgeText)
+   const hintText=(await page.locator('#chordRail button.now em.hint').textContent()).trim()
+   assert.match(hintText,/^接下来 · /,'卡片应提示下一小节的乐理变化：'+hintText)
+   assert.doesNotMatch(hintText,/G♯7|G7/,'「接下来」提示不应剧透下一小节的和弦名：'+hintText)
+   await page.locator('#chordRail button.now em.link.tap').click()
+   await page.waitForSelector('#chordInfo[open]')
+   const dlgText=(await page.locator('#chordInfo').innerText()).replace(/\s+/g,' ')
+   assert.match(dlgText,/七音解决/,'弹窗应写明变化类型：'+dlgText)
+   assert.match(dlgText,/D♯m7 → G♯/,'弹窗应写清是什么和弦到什么和弦：'+dlgText)
+   assert.match(dlgText,/小七 → 大三/,'弹窗应标出和弦类型变化：'+dlgText)
+   assert.match(dlgText,/七音 4级→3级（C♯ → B♯）/,'弹窗应写清是什么音到什么音：'+dlgText)
+   assert.match(dlgText,/紧张|解除|解决/,'弹窗应有情绪/乐理解释：'+dlgText)
+   await page.click('#chordInfo .ciClose')
+   assert.equal(await page.locator('#chordInfo').evaluate(el=>el.open),false,'点关闭应收起弹窗')
+   await page.locator('#chordRail button.now em.hint.tap').click()
+   await page.waitForSelector('#chordInfo[open]')
+   const nextDlg=(await page.locator('#chordInfo').innerText()).replace(/\s+/g,' ')
+   assert.match(nextDlg,/下一小节/,'「接下来」弹窗应标注是下一小节：'+nextDlg)
+   assert.match(nextDlg,/同根换色/,'「接下来」弹窗应解释下一小节的乐理变化：'+nextDlg)
+   await page.keyboard.press('Escape')
+   assert.equal(await page.locator('#chordInfo').evaluate(el=>el.open),false,'Esc 应收起弹窗')
+   // 解决点：被解决和弦出现时，内音行给出解决过程（谱面实音），琴键层拿到参与解决的键。
+   const toneNow=await page.textContent('#chordTones')
+   assert.match(toneNow,/解决/,'被解决和弦出现时内音行应显示解决段：'+toneNow)
+   assert.match(toneNow,/七音 4级→3级（C♯ → B♯）/,'解决段应写明是什么音到什么音：'+toneNow)
+   const resKeys=await page.evaluate(()=>window.__fretResolveKeys||[])
+   assert(resKeys.length>=2,'解决键位应暴露给琴键层：'+JSON.stringify(resKeys))
    await page.locator('#chordRail .next').click()
    const second=await verify(id)
    assert.equal(second.bar,17)
    assert.equal(second.name,'G♯7')
    assert(second.progress<.15,'点击第二格应从该和弦起点播放：'+second.progress)
    assert.match(await page.textContent('#rangeText'),/循环 第 17 小节 · G♯7 和弦/)
-   assert.match((await page.locator('#chordLink').innerText()).replace(/\s+/g,' '),/连接 G♯ → G♯7/,'同根和弦连接也要标注')
+   assert.match((await page.locator('#chordRail button.now em.link').textContent()).trim(),/同根换色/,'同根大小/七和弦变化应显示同根换色徽章')
    // Explicit toolbar button toggles the current chord loop off.
    await page.click('#loopChord')
    assert.equal(await page.locator('#loopChord').getAttribute('aria-pressed'),'false')

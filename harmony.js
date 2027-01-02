@@ -214,17 +214,69 @@ function signedPcStep(from,to){
  if(d>6)d-=12
  return d
 }
-function stepWord(d){
- const n=Math.abs(d)
- if(n===1)return d>0?'上行半音':'下行半音'
- if(n===2)return d>0?'上行全音':'下行全音'
- return (d>0?'上行':'下行')+n+'个半音'
+const DIATONIC_BASE=['I','ii','iii','IV','V','vi','vii']
+function chordBaseOf(item){return /^[♭♯]?[ivIV]+/.exec(typeof item==='string'?item:(item?.degree||''))?.[0]||''}
+function chordSuffix(suffix){return String(suffix||'').replace(/♭/g,'b').replace(/♯/g,'#')}
+function chordIsPlainTriad(suffix){const s=chordSuffix(suffix);return s===''||/^(m|min)$/.test(s)}
+function borrowedMeaning(base){
+ const map={
+  '♭VI':'借自同主音小调的降六级：色彩忽然转暗，带怀旧或电影感。',
+  '♭VII':'借自同主音小调的降七级：开阔、带一点意外，常从侧门回到主和弦。',
+  '♭III':'借自同主音小调的降三级：色彩转暗又带宽广感。',
+  'iv':'小四级借自同主音小调：下属和弦由明转暗，柔化并带一点惆怅。',
+  'i':'小主和弦借自同主音小调：由亮转暗，情绪沉下来。',
+  'v':'小五级借自同主音小调：张力减弱，色彩变暗。'
+ }
+ return map[base]||'借自同主音小调（'+base+'）：带来调外色彩，形成明暗对比。'
 }
-function stepArrow(d){
- const n=Math.abs(d),dir=d>0?'↑':'↓'
- if(n===1)return dir+'半音'
- if(n===2)return dir+'全音'
- return dir+n+'半音'
+const MIXTURE_BASE=['♭VI','♭VII','♭III','♭II','iv','i','v']
+function chordKindInfo(item){
+ const base=chordBaseOf(item),s=chordSuffix(item?.suffix)
+ const key=tonicAt(item?.at??t)
+ const pcs=item?.pcs||[]
+ const scale=new Set([0,2,4,5,7,9,11].map(x=>(x+key)%12))
+ const rootPc=Number.isFinite(item?.root)?((item.root%12)+12)%12:-1
+ const inScale=rootPc>=0&&scale.has(rootPc)&&pcs.every(pc=>scale.has(((pc%12)+12)%12))
+ if(MIXTURE_BASE.includes(base))return {badge:'调式借用',meaning:borrowedMeaning(base),resolved:false,kind:'borrowed'}
+ if(/^sus2/.test(s))return {badge:'挂二和弦',meaning:'二音取代三音，悬而未决，等待落下解决。',resolved:false,kind:'sus'}
+ if(/^sus4|^sus/.test(s))return {badge:'挂四和弦',meaning:'三音被四音取代，听感悬着，等四音落回三音。',resolved:false,kind:'sus'}
+ if(/^(dim|°|o)/.test(s)||/m7b5|ø/.test(s))return {badge:chordTypeName(s),meaning:'减和弦/半减七：紧张不稳定，像要塌陷，天然倾向解决。',resolved:false,kind:'dim'}
+ if(/^(aug|\+)/.test(s))return {badge:'增三和弦',meaning:'增三和弦：膨胀、悬疑，期待向外扩张解决。',resolved:false,kind:'aug'}
+ if(/[♭#]\d/.test(s))return {badge:'变化和弦',meaning:'变化音让色彩更紧张，通常需要解决。',resolved:false,kind:'alter'}
+ if(!inScale){
+  const minorQ=/^(m(?!aj)|min)/.test(s)
+  const domQ=!minorQ&&(/^$/.test(s)||/^7|^9|^11|^13/.test(s))
+  if(domQ&&!MIXTURE_BASE.includes(base))return {badge:'副属和弦',meaning:'含调外音的属功能和弦：像临时属和弦，常解决到四度上方的目标和弦，带来短暂离调的紧张与满足。',resolved:false,kind:'secondary'}
+  return {badge:'调外和弦',meaning:'含有调外音：带来离调色彩或张力，常倾向解决到调内和弦。',resolved:false,kind:'outside'}
+ }
+ return null
+}
+function chordOpeningInfo(item){
+ if(!item)return null
+ const kind=chordKindInfo(item)
+ if(kind){
+  const key=tonicAt(item.at??t)
+  const onTonic=Number.isFinite(item.root)&&((item.root-key+12)%12===0)
+  if(kind.badge==='调式借用'&&onTonic&&chordIsPlainTriad(item.suffix))return null
+  return kind
+ }
+ if(!chordIsPlainTriad(item.suffix))return {badge:chordTypeName(item.suffix),meaning:'起始和弦：'+chordTypeName(item.suffix)+'，先听它的色彩。',resolved:false,kind:'color'}
+ return null
+}
+function chordColorMeaning(ps,cs){
+ if(/^(m(?!aj)|min)/.test(ps)&&chordIsPlainTriad(cs))return '同主音大小调换色（小三→大三）：由暗转亮，豁然开朗。'
+ if(chordIsPlainTriad(ps)&&/^(m(?!aj)|min)/.test(cs))return '同根换色（大三→小三）：由亮转暗，情绪沉下来。'
+ if(/^(maj7|maj9|maj11|maj13)/.test(cs))return '加入大七度：色彩变柔、带一点悬想与都市感。'
+ if(/^(m(?!aj)|min)7/.test(cs))return '转为小七和弦：色彩更柔和，略带忧郁。'
+ if(/^7|^9|^11|^13/.test(cs))return '加入七音成为属七：张力升起，声音想往外走、寻找落点。'
+ return '根音不变而和弦类型改变（'+chordTypeShort(ps)+' → '+chordTypeShort(cs)+'）：留意色彩与张力的变化。'
+}
+const BORROW_BACK={
+ '♭VI':'降六级→一级：暗色忽然转亮，像云开见日，怀旧后回到安稳。',
+ '♭VII':'降七级→一级：从同主音小调借来的大和弦从侧门回主，明亮里带一点意外。',
+ 'iv':'小四级→一级：下属小和弦的忧伤被主和弦接住，柔和而释然。',
+ '♭III':'降三级→一级：从远处的暗色回到主，开阔之后落定。',
+ 'v':'小五级→一级：张力减弱后回到主，克制而温柔。'
 }
 function bestVoiceMoves(prev,cur){
  const removed=prev.pcs.filter(pc=>!cur.pcs.includes(pc))
@@ -246,76 +298,126 @@ function bestVoiceMoves(prev,cur){
  rec(0,0,0)
  return {pairs:best?best.pairs:[],unusedAdded:added.filter(a=>!best?.pairs.some(p=>p[1]===a))}
 }
-// Compare two consecutive chord spans: common tones, semitone motion,
-// leading-tone / seventh / suspended-fourth resolutions and color changes.
+// Compare two consecutive chord spans and keep only harmony knowledge worth
+// learning: functional degree motion, tendency-tone resolutions, borrowed
+// colours and turning points. Ordinary diatonic motion stays silent.
 function chordConnection(prev,cur){
  if(!prev||!cur||!prev.pcs?.length||!cur.pcs?.length)return null
+ if(prev.chord===cur.chord&&prev.root===cur.root&&String(prev.suffix||'')===String(cur.suffix||''))
+  return {prev:prev.chord,cur:cur.chord,show:false,degreeLabel:'',moveLabel:'',badge:'',resolved:false,typeText:'',typeChange:false,events:[],meaning:'',shortText:'',detail:''}
+ const key=tonicAt(cur.at??t)
+ const degOfPc=pc=>degrees[((pc-key)%12+12)%12]
+ const degCn=pc=>degOfPc(pc).replace('♭','降').replace('♯','升')+'级'
+ const degRel=(refPc,pc)=>degrees[((pc-refPc)%12+12)%12]
  const nameOf=(item,pc)=>{const list=item.toneNames||item.names||[],i=item.pcs.indexOf(pc);return i>=0&&list[i]?list[i]:flat[pc]}
  const prevName=pc=>nameOf(prev,pc),curName=pc=>nameOf(cur,pc)
- const common=prev.pcs.filter(pc=>cur.pcs.includes(pc)).map(prevName)
- const {pairs,unusedAdded}=bestVoiceMoves(prev,cur)
- const moves=pairs.map(([from,to])=>{
-  if(to==null)return {from,to:null,delta:0,role:'',fromName:prevName(from),toName:'省去',text:prevName(from)+' 省去',short:prevName(from)+'→省',rank:0}
-  const delta=signedPcStep(from,to)
-  return {from,to,delta,role:'',fromName:prevName(from),toName:curName(to),text:prevName(from)+'→'+curName(to)+'（'+stepWord(delta)+'）',short:prevName(from)+'→'+curName(to)+stepArrow(delta),rank:Math.abs(delta)===1?3:Math.abs(delta)===2?2:1}
- })
- for(const to of unusedAdded)moves.push({from:null,to,delta:0,role:'',fromName:'新增',toName:curName(to),text:'新增 '+curName(to),short:'+'+curName(to),rank:0})
- const prevRoot=prev.root,curRoot=cur.root,ps=String(prev.suffix||'').replace(/♭/g,'b').replace(/♯/g,'#'),cs=String(cur.suffix||'').replace(/♭/g,'b').replace(/♯/g,'#')
- const curBase=/^[♭♯]?[ivIV]+/.exec(cur.degree||'')?.[0]
- const prevBase=/^[♭♯]?[ivIV]+/.exec(prev.degree||'')?.[0]
+ const {pairs}=bestVoiceMoves(prev,cur)
+ const rawMoves=pairs.map(([from,to])=>({from,to,delta:to==null?0:signedPcStep(from,to)}))
+ const prevRoot=prev.root,curRoot=cur.root
+ const sameRoot=Number.isFinite(prevRoot)&&Number.isFinite(curRoot)&&prevRoot===curRoot
+ const curIsTonic=Number.isFinite(curRoot)&&((curRoot-key+12)%12===0)
+ const ps=chordSuffix(prev.suffix),cs=chordSuffix(cur.suffix)
+ const prevBase=chordBaseOf(prev),curBase=chordBaseOf(cur)
+ const typeChange=chordTypeShort(prev.suffix)!==chordTypeShort(cur.suffix)
+ const typeText=typeChange?chordTypeShort(prev.suffix)+' → '+chordTypeShort(cur.suffix):''
  const minorQuality=/^(m(?!aj)|min)/.test(ps)
  const domQuality=!minorQuality&&!/^sus|^maj/.test(ps)&&(/^$/.test(ps)||/^7|^9|^11|^13|^dim|^°|^m7b5|^aug/.test(ps))
- const typeChange=chordTypeShort(prev.suffix)!==chordTypeShort(cur.suffix)
- let badge='',resolved=false
- // Sus resolution: the suspended 4th (or 2nd) resolves to the third of the next chord.
- if(/^sus/.test(ps)&&!/^sus/.test(cs)&&Number.isFinite(prevRoot)&&Number.isFinite(curRoot)&&prevRoot===curRoot){
-  const susPc=(prevRoot+(/^sus2/.test(ps)?2:5))%12
-  const thirdPc=cur.pcs.find(pc=>pc===((curRoot+3)%12)||pc===((curRoot+4)%12))
-  if(thirdPc!=null&&prev.pcs.includes(susPc)){
-   const mv=moves.find(m=>m.from===susPc&&m.to===thirdPc)
-   if(mv){mv.role='挂四';mv.text='挂四 '+mv.text;mv.short='挂四 '+mv.short;mv.rank=4;badge='挂留解决';resolved=true}
-  }
+ const events=[]
+ // 谱面实音：优先在小节实际弹到的音里找这个音级，解析和琴键亮灯都以谱面为准。
+ const scoredMidi=(span,pc)=>{const ms=(span.toneMidis||[]).filter(m=>((m%12)+12)%12===pc);return ms.length?ms[0]:null}
+ const addLeadEvent=(fromPc,toPc,toName)=>{
+  const b=degRel(curRoot,toPc)
+  events.push({role:'导音',short:'导音 7→'+b,text:'导音 7级→'+b+'级（'+prevName(fromPc)+' → '+toName+'）',pm:scoredMidi(prev,fromPc),cm:scoredMidi(cur,toPc)})
  }
- // Dominant (V or vii° or V7) resolving to the chord a fifth below.
- let dominantResolved=false
+ const addSeventhEvent=(fromPc,toPc,toName)=>{
+  const a=degRel(curRoot,fromPc),b=degRel(curRoot,toPc)
+  events.push({role:'七音',short:'七音 '+a+'→'+b,text:'七音 '+a+'级→'+b+'级（'+prevName(fromPc)+' → '+toName+'）',pm:scoredMidi(prev,fromPc),cm:scoredMidi(cur,toPc)})
+ }
+ const hasEvent=role=>events.some(e=>e.role===role)
+ let badge='',meaning='',resolved=false
+ let dominantResolved=false,leadMove=null,seventhMove=null
+ // 1. 属（含属七）解决：看导音 7→1 与七音 4→3。
  if(Number.isFinite(prevRoot)&&Number.isFinite(curRoot)){
   const rel=(prevRoot-curRoot+12)%12
   const dom=(rel===7&&domQuality)||(rel===11&&/dim|°|m7b5/.test(ps))
   if(dom&&cur.pcs.length>=3){
-   const leadPc=(curRoot+11)%12,seventhPc=(curRoot+5)%12
-   const lead=moves.find(m=>m.from===leadPc&&m.to===curRoot&&m.delta===1)
-   const seventh=moves.find(m=>m.from===seventhPc&&m.to!=null&&(m.to===((curRoot+3)%12)||m.to===((curRoot+4)%12)))
-   if(lead){lead.role='导音';lead.text='导音 '+lead.text;lead.short='导音 '+lead.short;lead.rank=5;resolved=true;dominantResolved=true}
-   if(seventh){seventh.role='七音';seventh.text='七音 '+seventh.text;seventh.short='七音 '+seventh.short;seventh.rank=5;resolved=true;dominantResolved=true}
-   if(dominantResolved)badge=curBase==='I'?'属→主解决':'倾向解决'
+   const leadPc=(curRoot+11)%12
+   leadMove=rawMoves.find(m=>m.from===leadPc&&m.to===curRoot&&m.delta===1)||null
+   seventhMove=rawMoves.find(m=>m.from===(curRoot+5)%12&&m.to!=null&&cur.pcs.includes(m.to)&&m.delta<0&&Math.abs(m.delta)<=2)||null
+   if(leadMove||seventhMove){
+    dominantResolved=true
+    if(leadMove)addLeadEvent(leadMove.from,curRoot,curName(curRoot))
+    if(seventhMove&&!hasEvent('七音'))addSeventhEvent(seventhMove.from,seventhMove.to,curName(seventhMove.to))
+   }
   }
  }
- // Chordal seventh resolving down a semitone still counts as a tendency tone,
- // even when the first chord is ii7 rather than a dominant (Cm7 -> F7: B♭ -> A).
- if(Number.isFinite(prevRoot)){
-  const prevSeventh=(prevRoot+10)%12
-  if(prev.pcs.includes(prevSeventh)&&!moves.some(m=>m.role==='七音')){
-   const mv=moves.find(m=>m.from===prevSeventh&&m.to!=null&&m.delta<0&&Math.abs(m.delta)<=2)
-   if(mv){mv.role='七音';mv.text='七音 '+mv.text;mv.short='七音 '+mv.short;mv.rank=5;if(!badge&&curBase!=='I')badge='七音解决';resolved=resolved||/七音解决/.test(badge)}
+ if(dominantResolved){
+  if(curIsTonic){
+   badge='属→主解决';resolved=true
+   const parts=[]
+   if(leadMove)parts.push('导音上行半音落回主音')
+   if(seventhMove)parts.push('七音下行半音落到三音')
+   meaning=parts.join('，')+'：紧张解除，稳稳落回主和弦。'
+  }else{
+   badge='副属解决';resolved=true
+   meaning='临时属和弦按五度关系解决到目标和弦：短促的紧张后释放，像短暂离调又找到落点。'
   }
  }
- // Borrowed / lower-neighbor chords returning to the tonal centre.
- if(!badge&&curBase==='I'&&['♭VI','♭VII','iv','♭III','v'].includes(prevBase)){badge='借用→主';resolved=true}
- if(!badge&&Number.isFinite(prevRoot)&&prevRoot===curRoot&&typeChange){badge='同根换色';resolved=true}
- // Highlight semitone moves even when no named cadence applies.
- for(const m of moves)if(m.to!=null&&Math.abs(m.delta)===1&&!m.role)m.rank=Math.max(m.rank,3)
- if(!badge&&!moves.some(m=>m.to!=null)&&common.length===cur.pcs.length&&prev.pcs.length===cur.pcs.length)badge='保持'
- const keyMoves=moves.filter(m=>m.to!=null).sort((a,b)=>b.rank-a.rank||Math.abs(a.delta)-Math.abs(b.delta)).slice(0,3)
- const shown=keyMoves.filter(m=>m.rank>0||!common.length).slice(0,2)
- const typeText=typeChange?chordTypeShort(prev.suffix)+' → '+chordTypeShort(cur.suffix):''
- const moveText=shown.map(m=>m.text).join(' · ')
- const commonText=common.length?'保持 '+common.join(' / '):''
- return {
-  prev:prev.chord,cur:cur.chord,badge,resolved,typeText,typeChange,
-  moves:keyMoves,common,commonText,moveText,
-  shortText:[typeChange?typeText:'',...shown.map(m=>m.short),common.length?'保持 '+common.join(' '):''].filter(Boolean).join(' · '),
-  detail:[badge?'【'+badge+'】':'',typeChange?typeText:'',moveText,commonText].filter(Boolean).join(' · ')
+ // 2. 挂留解决（同根 sus → 大三/小三）。
+ if(!badge&&/^sus/.test(ps)&&!/^sus/.test(cs)&&sameRoot){
+  const isSus2=/^sus2/.test(ps)
+  const susPc=(prevRoot+(isSus2?2:5))%12
+  const thirdPc=cur.pcs.find(pc=>pc===(curRoot+3)%12||pc===(curRoot+4)%12)
+  if(thirdPc!=null&&prev.pcs.includes(susPc)&&rawMoves.some(m=>m.from===susPc&&m.to===thirdPc)){
+   const role=isSus2?'挂二':'挂四',step=isSus2?'2→3':'4→3'
+   events.push({role,short:role+' '+step,text:role+'音 '+step+'（'+prevName(susPc)+' → '+curName(thirdPc)+'）',pm:scoredMidi(prev,susPc),cm:scoredMidi(cur,thirdPc)})
+   badge='挂留解决';resolved=true
+   meaning='挂留的音终于落回三音：悬着的心放下，色彩由朦胧转为明确。'
+  }
  }
+ // 3. 阻碍终止：属和弦本该回一级却转向六级。
+ if(!badge&&prevBase==='V'&&curBase==='vi'){
+  badge='阻碍终止';resolved=true
+  meaning='本该回一级却转向六级（阻碍终止）：期待落空，情绪由紧张转为柔和，留有余味。'
+ }
+ // 4. 变格进行：四级→一级，没有导音的柔顺落地。
+ if(!badge&&prevBase==='IV'&&curIsTonic){
+  badge='变格进行';resolved=true
+  meaning='四级→一级（变格终止/阿门终止）：没有导音的强牵引，像一声温和的“阿门”，柔顺落定。'
+ }
+ // 5. 三级→六级：色彩转折。
+ if(!badge&&prevBase==='iii'&&curBase==='vi'){
+  badge='色彩转折';resolved=true
+  meaning='三级转到六级：从明亮转向关系小调的柔和内收，像话锋一转、张力下降。'
+ }
+ // 6. 七音下行解决（二级七→五级七等根音上行四度的进行）：4→3。
+ if(Number.isFinite(prevRoot)&&Number.isFinite(curRoot)&&prev.pcs.includes((prevRoot+10)%12)&&(prevRoot-curRoot+12)%12===7){
+  const mv=rawMoves.find(m=>m.from===(prevRoot+10)%12&&m.to!=null&&m.delta<0&&Math.abs(m.delta)<=2&&cur.pcs.includes(m.to))
+  if(mv){
+   if(!hasEvent('七音'))addSeventhEvent(mv.from,mv.to,curName(mv.to))
+   if(!badge){badge='七音解决';resolved=true;meaning='前一个和弦的七音下行半音落到下一个和弦的三音（4→3）：不协和感被解开，音乐顺势向前推进。'}
+  }
+ }
+ // 7. 借用和弦回到主（♭VI/♭VII/iv/♭III/v → I）。
+ if(!badge&&curIsTonic&&chordIsPlainTriad(cur.suffix)&&BORROW_BACK[prevBase]){
+  badge='借用→主';resolved=true;meaning=BORROW_BACK[prevBase]
+ }
+ // 8. 同根换色：根音不变而和弦性质改变（挂留交给下一步单独说明）。
+ if(!badge&&sameRoot&&typeChange&&!/^sus/.test(cs)){
+  badge='同根换色';resolved=true;meaning=chordColorMeaning(ps,cs)
+ }
+ // 9. 当前和弦本身特殊（借用/挂留/减增/变化）且没有更具体的解决。
+ if(!badge){
+  const kind=chordKindInfo(cur)
+  if(kind){badge=kind.badge;resolved=kind.resolved;meaning=kind.meaning}
+ }
+ const show=!!badge
+ const sameRootLabel=Number.isFinite(curRoot)?degCn(curRoot):''
+ const moveLabel=Number.isFinite(prevRoot)&&Number.isFinite(curRoot)?(sameRoot?sameRootLabel:degCn(prevRoot)+'→'+degCn(curRoot)):''
+ const degreeLabel=sameRoot?sameRootLabel:moveLabel
+ const shortText=show?[degreeLabel,badge,...events.slice(0,2).map(e=>e.short)].filter(Boolean).join(' · '):''
+ const detail=show?[badge?'【'+badge+'】':'',degreeLabel?degreeLabel+'：'+prev.chord+' → '+cur.chord:prev.chord+' → '+cur.chord,typeText,...events.map(e=>e.text),meaning].filter(Boolean).join(' · '):''
+ return {prev:prev.chord,cur:cur.chord,show,degreeLabel,moveLabel,badge,resolved,typeText,typeChange,events,meaning,shortText,detail}
 }
 
 // Listening cues describe a possible reading of the progression, not a measured emotion.

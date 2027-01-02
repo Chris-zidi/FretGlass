@@ -46,7 +46,8 @@ async function live(){
    assert.deepEqual(await values(),ref,'C mode '+id)
    await p.click('#homeKey')
    assert.deepEqual(await values(),ref,'return '+id)
-   await p.waitForSelector('.dynMark',{state:'attached'})
+   // The staff no longer prints dynamics symbols or hairpins; playback shaping stays.
+   assert.equal(await p.locator('.dynMark, .hairpin').count(),0,'staff stays free of printed dynamics '+id)
    console.log(id,rows.length,'notes',Math.min(...ref),Math.max(...ref),'C/return OK')
   }
   const midi=new Midi(),track=midi.addTrack(),v=[33,75,92,106,124]

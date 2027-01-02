@@ -85,7 +85,6 @@ function pose(ns){
  if(piano&&readyHands)return
  if(piano){
  for(let m of Object.values(keys)){m.material.color.copy(m.userData.rest)}
- if(!learn.on&&!hideKeyColors&&(pitchMode?null:heardHand)===null)for(const m of chordToneKeysAt(t))if(keys[m])keys[m].material.color.lerp(chordGold,.62)
  for(let h of [0,1]){
  let group=ns.filter(n=>n.h===h&&keys[n.m]).sort((a,b)=>a.m-b.m),targets=[]
  let x=group.length?group.reduce((a,n)=>a+keys[n.m].position.x-(h?1:-1)*((n.finger||3)-3)*.91,0)/group.length:h?rightX:focus
