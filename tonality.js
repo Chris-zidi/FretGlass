@@ -69,6 +69,7 @@ function switchKey(next){
  stop()
  inC=next
  setup()
+ chordLoop=null
  if(recording&&piano&&!handTrack)backing=pianoRecording()  // C 录音 ↔ 原声随调性切换
  A=state.A;B=state.B;selectedBars=state.selectedBars
  ui.a.textContent=state.a;ui.b.textContent=state.b

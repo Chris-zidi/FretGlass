@@ -1,3 +1,13 @@
+## 2027-01-02 12:56 · 和弦内音、连接/解决标注与单和弦循环
+
+`wip/red-swan-movable-do`，上一提交 `6702b5c`。本次仅改网页播放器源码与 `chordrailcheck.cjs`，未改任何谱面、录音、练习层或基准。
+
+- **和弦循环**。点 `#chordRail` 任一和弦卡（或 `#loopChord` 工具栏按钮）把循环区设为该和弦覆盖的小节，`A/B` 取和弦起止时间并立即从 `A` 播放；同段再点取消，拖选多小节仍可用。`#rangeText` 显示「循环 第 X 小节 · 和弦名」。`takes.js` 切版本时保留并映射 `chordLoop`，`tonality.js` 切调时清空。
+- **和弦内音可视化**。`harmony.js` 新增 `chordIntervals/spellPc/chordToneInfo`（按和弦根音字母拼写，如 G♯ 和弦写 B♯）与 `chordTypeName/Short`；`piano.js` 为每个和弦跨度挂 `pcs/toneNames/toneMidis/outsideMidis`，`#chordTones` 显示「当前和弦内音 ｜ 其它音（外音）」，五线谱 `.fixedPitch/.movableDegree` 为内音加 `.chordTone` 金色底（`toneMark/degreeTone`），3D 琴键同步染金 `0xffc857`（仅双手、非隐藏键色、非学习模式，避免破坏 `colorcheck` 的分手/隐藏断言）。
+- **连接与解决**。`chordConnection(prev,cur)` 用最小半音代价声部连接给出 `moves`、共同音与 `badge`（七音解决、属→主解决、倾向解决、借用→主、同根换色、保持），`chordrail.js` 的 `em.link` 与 `#chordLink` 显示「连接 prev → cur · 徽章 · 类型变化 · 关键连接音」。实测：`D♯m7→G♯`「七音解决 · 小七 → 大三 · 七音 C♯→B♯（下行半音）」；`F7→B♭`「属→主解决 · 属七 → 大三 · 导音 A→B♭（上行半音）· 七音 E♭→D（下行半音）」；`G♯7→G♯m`「同根换色」；`B♭→E♭`「倾向解决」；`B♭m→B♭`「同根换色」。
+- **验收**。`node build.cjs` 后 `player.portable.js` 含 `toneMark/linkBadge/loopChord/toneMidis`；`node chordrailcheck.cjs` 11 组 OK（新增起始和弦类型、`aria-pressed=true`、`连接 D♯m7 → G♯`、`七音解决`、`小七 → 大三`、`七音 C♯→B♯（下行半音）`、`.linkBadge.resolve`、`.linkMove.role-seventh`、`连接 G♯ → G♯7` 断言）；`node chordrailcheck.cjs --deep` 35 行 OK；`node handoff.cjs --test` **22/22**（日志 `.local-work/handoff-final.log`）。1440 宽卡片高 124、1024 宽无溢出；≤900 宽卡片隐藏 `em.link`，连接详情仍在下方 `#chordLink`。
+- **未验**。实体 iPad 触控与真机延迟未复测；换任何 `harmony/piano/chordrail/main/motion/score/takes/tonality` 后必须重跑 `node build.cjs` 再跑 `chordrailcheck`。
+
 ## 2027-01-02 10:55 · 本机练习琴力度与四首简编验收
 
 `D:\项目库\1. Tool\FretGlass` · `wip/red-swan-movable-do` · 初始 `05875ee` 干净，新增本地 `961befc`（钢琴续播、力度实播、四曲断言）、`afe1866`（测试 WLAN）。无推送和发布。先读 AGENTS.md、[接力提示](skills/fretglass/references/prompts.md)、[分手原则](skills/fretglass/references/simple-piano.md)、[实播对照](skills/fretglass/references/playable-piano.md)。入口 http://127.0.0.1:48631/?song=departures 。已有服务时直接用。本机服务读取本目录 player.portable.js，改播放器源码后才需 node build.cjs。

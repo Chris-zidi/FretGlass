@@ -1,3 +1,7 @@
+## 2027-01-02 12:56 · 和弦学习可视化：内音高亮、连接/解决标注、单和弦循环
+
+已完成。`harmony.js` 增加和弦内音拼写与连接分析（`chordToneInfo`、`chordTypeName`、`chordConnection`：声部最小移动、七音/导音解决、借用→主、同根换色）；`chordrail.js/score.js/piano.js/index.html/stage.css` 接入：和弦卡与 `#chordTones` 列出内音与外音，`#chordLink` 与卡片 `em.link` 标注和弦类型变化及关键连接音，五线谱内音金色底、3D 琴键染金；点击和弦或 `#loopChord` 循环该小节并自动播放。`node build.cjs`；`chordrailcheck` 单位和深扫 35/35；`handoff --test` 22/22。未改谱面/音频/基准；实体 iPad 未复测。
+
 ## 2027-01-02 10:55 · 本机从 05875ee 继续
 
 - 已完成。首次检查 Git 干净，已存在 a6fae11 力度与 05875ee 四首修订。改前重跑交接 21/21。六首独立 --check（departures、littleroot、sloboogie、huohua、kiroro_mirai_he、yukinohana）均过，34 条乐句曲线与缓存一致。Departures 1,966 个候选，练习 1,940 音、670 组。两份易漂移和弦仍为 Littleroot 40 的 前半 Gm7、后半 C，Sloboogie 52 两段均 Gadd9。

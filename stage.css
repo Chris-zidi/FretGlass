@@ -139,6 +139,24 @@ nav .tempo #normalRate{width:4.2em}
 .keys #practice{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 12px;background:#13151a}
 #practice select{width:112px}
 #rangeText{font-size:13px;font-weight:500;margin-left:6px}
+#loopChord[aria-pressed=true]{background:#3a2f16;border-color:#8c6d32;color:#ffe0a0}
+#chordTones,#chordLink{display:none}
+.keys #chordTones,.keys #chordLink{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;padding:6px 12px;background:#0f1722;border-top:1px solid #1e2c3c;font:500 13px/22px "Microsoft YaHei",sans-serif;color:#b8c6d8}
+.keys #chordTones[hidden],.keys #chordLink[hidden]{display:none}
+.keys.show #chordTones,.keys.show #chordLink{display:none}
+#chordLink{background:#0d1621}
+#chordTones .ctLabel,#chordLink .ctLabel{color:#a8b9cc;font-weight:600}
+#chordLink .ctType{color:#c9d7e6;font-weight:600}
+#chordTones b{color:#ffd479;font-weight:700;background:#3a2f16;border:1px solid #6c5626;border-radius:5px;padding:1px 6px;font-variant-numeric:tabular-nums}
+#chordTones .ctSep{color:#8798ad;margin-left:4px}
+#chordTones i{color:#9fb4cc;font-style:normal;background:#18222f;border:1px solid #2b3a4c;border-radius:5px;padding:1px 6px;font-variant-numeric:tabular-nums}
+#chordLink .linkBadge{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;background:#18222f;border:1px solid #33475c;color:#c7d8e8}
+#chordLink .linkBadge.resolve{background:#3b3117;border-color:#9a7a32;color:#ffe3a1}
+#chordLink .linkMove{font-weight:700;border-radius:5px;padding:1px 7px;background:#132331;border:1px solid #2a4054;color:#bfe3ff;font-variant-numeric:tabular-nums}
+#chordLink .linkMove.role-lead{background:#3b3117;border-color:#9a7a32;color:#ffe3a1}
+#chordLink .linkMove.role-seventh{background:#2f2318;border-color:#8a5c32;color:#ffd2a0}
+#chordLink .linkMove.role-sus{background:#1c312c;border-color:#3d7f70;color:#a4f4df}
+#chordLink .linkKeep{color:#9fb4cc;font-style:normal;background:#18222f;border:1px solid #2b3a4c;border-radius:5px;padding:1px 7px}
 #bars{touch-action:none;user-select:none}
 #bars button.picked{border-bottom:3px solid #ffca73;color:#ffda8a;background-color:#392f22}
 #bars button.picked.now{background-color:#20433e}
@@ -202,16 +220,28 @@ nav .tempo #normalRate{width:4.2em}
  background:#080f18;touch-action:none;user-select:none;font-variant-numeric:tabular-nums
 }
 #chordRail button{
- display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;
- gap:1px 9px;position:relative;min-width:0;height:76px;padding:3px 6px 7px;
+ display:grid;grid-template-columns:auto auto;grid-template-rows:19px auto auto auto;align-content:center;justify-content:center;
+ gap:1px 9px;position:relative;min-width:0;height:124px;padding:3px 8px 8px;
  border:0;border-radius:0;color:#d4e1f0;background:#122031;cursor:pointer;
  font:600 14px/1.15 "Microsoft YaHei",sans-serif;white-space:nowrap;touch-action:none;
  transition:background-color .18s,color .18s
 }
 #chordRail button>*{pointer-events:none}
 #chordRail small{font:500 13px/19px "Microsoft YaHei",sans-serif;color:#a6bacf}
-#chordRail strong{grid-row:2;grid-column:1/-1;color:inherit;font-size:clamp(15px,min(2.4vw,20vw / var(--letters)),32px)}
+#chordRail strong{grid-row:2;grid-column:1/-1;color:inherit;font-size:clamp(15px,min(2.4vw,20vw / var(--letters)),32px);line-height:1.08}
 #chordRail span{grid-row:1;grid-column:2;color:#aac3dc;font:600 13px/19px "Microsoft YaHei",sans-serif}
+#chordRail em.tones{grid-row:3;grid-column:1/-1;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ font:600 11.5px/1.4 "Microsoft YaHei",sans-serif;color:#ffe0a0;white-space:nowrap;letter-spacing:.01em}
+#chordRail em.tones:empty{display:none}
+#chordRail em.link{grid-row:4;grid-column:1/-1;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ font:600 11px/1.4 "Microsoft YaHei",sans-serif;color:#9fb7cf;white-space:nowrap;letter-spacing:.01em}
+#chordRail em.link:empty{display:none}
+#chordRail em.link.resolve{color:#ffd58a}
+#chordRail button:is(.past,:disabled) em.tones{color:#c2b18d}
+#chordRail button:is(.past,:disabled) em.link{color:#7b8ea5}
+#chordRail button.now em.tones{color:#ffe6b3}
+#chordRail button.now em.link{color:#ffe0a0}
+#chordRail button.now em.link.resolve{color:#ffe9b0}
 #chordRail button:is(.past,:disabled){color:#8e9cb1;background:#0f1926}
 #chordRail button:disabled{cursor:default}
 #chordRail button.next{background:#162a3a;color:#e7f3ff}
@@ -250,13 +280,16 @@ nav .tempo #normalRate{width:4.2em}
  .keys #bars,.keys #bars button{height:62px}
  .keys #bars button .listenCue{flex:0 0 100%;margin:0;font-size:13px;line-height:21px}
 }
+@media(max-width:900px){#chordRail em.link{display:none}}
 @media(max-width:700px){
  .keys #bars::before{content:'小节'}
- #chordRail button{height:72px;padding:3px 1px 7px;grid-template-columns:minmax(0,1fr);grid-template-rows:17px 25px 16px;gap:0}
+ #chordRail button{height:100px;padding:3px 1px 7px;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 26px 15px 14px;gap:0}
  #chordRail small,#chordRail span{font-size:11px;line-height:16px}
  #chordRail span{grid-row:3;grid-column:1}
+ #chordRail em.tones{grid-row:4;font-size:10px;line-height:14px;text-align:center;color:#ffe0a0}
+ #chordRail em.link{display:none}
  #chordRail strong{align-self:center;font-size:clamp(10px,min(5vw,23vw / var(--letters)),22px)}
- #chordRail button:not(:last-child):not(:disabled)::after{height:4px;width:4px;right:7px;top:auto;bottom:15px}
+ #chordRail button:not(:last-child):not(:disabled)::after{height:4px;width:4px;right:5px;top:32%;bottom:auto}
  .keys #bars button{column-gap:5px}
  .keys #bars button small,.keys #bars .numericDegree{font-size:12px;margin:0}
  .keys #bars button .listenCue{gap:5px;font-size:12px}

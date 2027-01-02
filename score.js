@@ -295,7 +295,7 @@ ui.slower.onclick=()=>changeRate(-1)
 ui.faster.onclick=()=>changeRate(1)
 ui.prev.onclick=()=>{if(luftAlt())stepLuft(-1);else if(strOpen)jump(strNotes().findLast(n=>n.t<t-.002)?.t??strNotes()[0].t);else if(learn.on)learnNav(-1);else jump(frames[Math.max(0,index-1)].at)}
 ui.next.onclick=()=>{if(luftAlt())stepLuft(1);else if(strOpen)ui.nextPart.click();else if(learn.on)learnNav(1);else jump(frames[Math.min(index+1,frames.length-1)].at)}
-function resetLoop(){if(luftRepeat)exitLuftRepeat(false);selectedBars=null;A=B=0;ui.a.textContent='A';ui.b.textContent='B';markRange()}
+function resetLoop(){if(luftRepeat)exitLuftRepeat(false);selectedBars=null;chordLoop=null;A=B=0;ui.a.textContent='A';ui.b.textContent='B';markRange()}
 ui.clear.onclick=()=>{resetLoop();if(playing&&!original())jump(t)}
 ui.a.onclick=()=>{resetLoop();A=frames[index].at;ui.a.textContent='A '+A.toFixed(2)}
 ui.b.onclick=()=>{let x=frames[index+1]?.at??end;if(x>A){B=x;ui.b.textContent='B '+B.toFixed(2);jump(A)}}
@@ -349,14 +349,31 @@ ui.love.onclick=()=>{
  ui.status.textContent='视频演奏版 · 自动转谱初稿 · 小节和指法为估算 · 首调简谱 · 调性与和弦为推测'
  setup()
 }
-let dragBars=null,selectedBars=null
+let dragBars=null,selectedBars=null,chordLoop=null
 function markRange(range=selectedBars){
- ui.rangeText.textContent=range?(dragBars?'选择 ':'循环 ')+'第 '+range.join('–')+' 小节':'拖选上方和弦条循环 · 单击跳转'
+ const chordTxt=chordLoop&&!dragBars?' · '+chordLoop.chord+' 和弦':''
+ ui.rangeText.textContent=range?(dragBars?'选择 ':'循环 ')+'第 '+range.join('–')+' 小节'+chordTxt:'拖选上方和弦条循环 · 点和弦循环该小节'
+ ui.loopChord?.setAttribute('aria-pressed',String(!!chordLoop))
  for(const row of [ui.bars,chordRail.el])for(const el of row.children)
   el.classList.toggle('picked',!!range&&+el.dataset.bar>=range[0]&&+el.dataset.bar<=range.at(-1))
 }
+function loopChord(item){
+ if(!item)return
+ chordLoop={bar:item.bar,at:item.at,stop:item.stop,chord:item.chord}
+ A=item.at;B=item.stop
+ selectedBars=[item.bar]
+ ui.barFrom.value=item.bar;ui.barTo.value=item.bar
+ ui.a.textContent='A '+A.toFixed(2);ui.b.textContent='B '+B.toFixed(2)
+ markRange();jump(A)
+ if(!playing)play.click()
+}
+function loopChordBy(bar,at){
+ const item=findChordSpan(bar,at)
+ if(item)loopChord(item)
+}
 function repeatBars(x,y){
  const lo=Math.min(x,y),hi=Math.max(x,y)
+ chordLoop=null
  const after=[...barMap.keys()].find(n=>n>hi)
  A=barMap.get(lo).at;B=after==null?end:barMap.get(after).at
  selectedBars=lo===hi?[lo]:[lo,hi]
@@ -367,6 +384,14 @@ function repeatBars(x,y){
 }
 ui.repeatOne.onclick=()=>repeatBars(frames[index].bar,frames[index].bar)
 ui.repeatRange.onclick=()=>repeatBars(+ui.barFrom.value,+ui.barTo.value)
+ui.loopChord.onclick=()=>{
+ const item=chordSpanAt(t)
+ if(!item)return
+ if(chordLoop&&Math.abs(chordLoop.at-item.at)<.0025&&Math.abs(chordLoop.stop-item.stop)<.0025){
+  resetLoop()
+  if(playing)update(true)
+ }else loopChord(item)
+}
 for(const row of [ui.bars,chordRail.el]){
  row.onpointerdown=e=>{
   if(e.button!==0||!e.target.dataset.bar||dragBars)return
@@ -388,6 +413,7 @@ for(const row of [ui.bars,chordRail.el]){
   row.onpointermove(e)
   const d=dragBars;dragBars=null
   if(d.first!==d.last||Math.abs(e.clientX-d.x)>6)repeatBars(d.first,d.last)
+  else if(row===chordRail.el)loopChordBy(d.first,d.at)
   else{jump(d.at);markRange();if(d.playing)play.click()}
  }
  row.onlostpointercapture=e=>{

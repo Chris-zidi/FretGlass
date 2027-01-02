@@ -94,6 +94,230 @@ function estimateBar(b,stop){
  }
 }
 
+// Chord-tone spelling and membership. The lesson sheet already shows a chord
+// name per bar; this tells which written notes belong to that harmony.
+const CHORD_LETTERS='CDEFGAB', CHORD_NAT=[0,2,4,5,7,9,11]
+const CHORD_ADD_DEGREE={2:2,4:5,6:9,9:2,11:5,13:9}
+const CHORD_SPELL_DEGREE=[0,1,1,2,2,3,4,4,4,5,6,6]
+function chordIntervals(raw){
+ let s=String(raw||'').trim().replace(/\s+/g,'').replace(/♭/g,'b').replace(/♯/g,'#').replace(/Maj/g,'maj')
+ let minor=false,dim=false,aug=false,sus=null
+ if(/^(min|m(?!aj))/.test(s)){minor=true;s=s.replace(/^(min|m)/,'')}
+ if(/^(dim|°|o)/.test(s)){dim=true;s=s.replace(/^(dim|°|o)/,'')}
+ if(/^(aug|\+)/.test(s)){aug=true;s=s.replace(/^(aug|\+)/,'')}
+ if(/^sus2/.test(s)){sus=2;s=s.slice(4)}
+ else if(/^sus4/.test(s)){sus=4;s=s.slice(4)}
+ else if(/^sus/.test(s)){sus=4;s=s.slice(3)}
+ const ints=new Set([0])
+ if(minor)ints.add(3)
+ else if(sus===2)ints.add(2)
+ else if(sus===4)ints.add(5)
+ else ints.add(dim?3:4)
+ if(dim)ints.add(6)
+ else if(aug)ints.add(8)
+ else ints.add(7)
+ // Explicit added notes, major sevenths and alterations.
+ s=s.replace(/add(\d+)/g,(_,n)=>{if(CHORD_ADD_DEGREE[+n]!=null)ints.add(CHORD_ADD_DEGREE[+n]);return ''})
+ s=s.replace(/maj(\d+)/g,(_,n)=>{
+  ints.add(11)
+  if(+n>=9)ints.add(2)
+  if(+n>=11)ints.add(5)
+  if(+n>=13)ints.add(9)
+  return ''
+ })
+ const alters=[...s.matchAll(/([#b])(\d+)/g)].map(m=>[m[1],+m[2]])
+ s=s.replace(/([#b])(\d+)/g,'')
+ const ext=[...s.matchAll(/\d+/g)].map(m=>+m[0])
+ for(const n of ext){
+  if(n===6){ints.add(9);continue}
+  if(n===7){ints.add(dim?9:10);continue}
+  if(n===9){ints.add(10);ints.add(2);continue}
+  if(n===11){ints.add(10);ints.add(2);ints.add(5);continue}
+  if(n===13){ints.add(10);ints.add(2);ints.add(9)}
+ }
+ for(const [acc,n] of alters){
+  const alter=acc==='#'?1:-1
+  const target=n===5?7:n===9?2:n===11?5:n===13?9:n===6?9:null
+  if(target==null)continue
+  const present=[...ints].find(x=>x%12===target)
+  const next=((target+alter)%12+12)%12
+  if(present!=null)ints.delete(present)
+  ints.add(next)
+ }
+ return [...ints].sort((a,b)=>a-b)
+}
+function spellPc(pc,letterIdx){
+ const natural=CHORD_NAT[((letterIdx%7)+7)%7]
+ let diff=((pc-natural)%12+12)%12
+ if(diff>6)diff-=12
+ return CHORD_LETTERS[((letterIdx%7)+7)%7]+(diff>0?'♯'.repeat(diff):diff<0?'♭'.repeat(-diff):'')
+}
+// Returns pitch classes together with names spelled from the chord root
+// (C♯ major -> C♯ E♯ G♯), so the card agrees with the printed chord symbol.
+function chordToneInfo(chordLabel,rootPc,suffix,bassPc){
+ const label=String(chordLabel||'').trim().replace(/♯/g,'#').replace(/♭/g,'b')
+ const rootMatch=/^([A-G])([#b]*)/.exec(label)
+ let rootLetter=rootMatch?CHORD_LETTERS.indexOf(rootMatch[1]):0
+ if(!rootMatch&&Number.isFinite(rootPc))rootLetter=[0,0,1,1,2,3,3,4,4,5,5,6][((rootPc%12)+12)%12]
+ const root=Number.isFinite(rootPc)&&rootPc>=0?((rootPc%12)+12)%12:rootMatch?chordPc(rootMatch[1]+rootMatch[2]):-1
+ if(root<0)return {pcs:[],names:[]}
+ const intervals=chordIntervals(suffix??'')
+ const seen=new Set(),pcs=[],names=[]
+ for(const interval of intervals){
+  const pc=(root+interval)%12
+  if(seen.has(pc))continue
+  seen.add(pc);pcs.push(pc)
+  names.push(spellPc(pc,rootLetter+CHORD_SPELL_DEGREE[interval]))
+ }
+ if(Number.isFinite(bassPc)&&bassPc>=0){
+  const pc=((bassPc%12)+12)%12
+  if(!seen.has(pc)){
+   const slash=/\/\s*([A-G][#b]*)[^/]*$/.exec(label)
+   const name=slash?slash[1].replace('#','♯').replace('b','♭'):flat[pc]
+   seen.add(pc);pcs.push(pc);names.push(name)
+  }
+ }
+ return {pcs,names}
+}
+function chordToneLabel(name,rootPc,suffix,bassPc){
+ const info=chordToneInfo(name,rootPc,suffix,bassPc)
+ return info.names.join(' ')
+}
+function chordTypeName(suffix){
+ const s=String(suffix||'').replace(/♭/g,'b').replace(/♯/g,'#')
+ if(s==='')return '大三和弦'
+ if(/^(m7b5|ø7?)/.test(s))return '半减七和弦'
+ if(/^dim7|^°7/.test(s))return '减七和弦'
+ if(/^dim|^°/.test(s))return '减三和弦'
+ if(/^aug|^\+/.test(s))return '增三和弦'
+ if(/^(m|min)(?!aj)/.test(s)){
+  if(/7/.test(s)&&!/maj/.test(s))return '小七和弦'
+  if(/9/.test(s))return '小九和弦'
+  if(/add/.test(s))return '加音小和弦'
+  return '小三和弦'
+ }
+ if(/^maj/.test(s))return '大七和弦'
+ if(/^sus2/.test(s))return '挂二和弦'
+ if(/^sus4|^sus/.test(s))return '挂四和弦'
+ if(/^7sus/.test(s))return '属七挂四和弦'
+ if(/^(?:add|\d+add)/.test(s))return '加音和弦'
+ if(/^6/.test(s))return '六和弦'
+ if(/^7|^9|^11|^13/.test(s))return '属七和弦'
+ return '色彩和弦'
+}
+function chordTypeShort(suffix){
+ const full=chordTypeName(suffix)
+ return full.replace(/和弦$/,'').replace(/^大七$/,'大七').replace(/^属七$/,'属七')
+}
+function signedPcStep(from,to){
+ let d=(to-from+12)%12
+ if(d>6)d-=12
+ return d
+}
+function stepWord(d){
+ const n=Math.abs(d)
+ if(n===1)return d>0?'上行半音':'下行半音'
+ if(n===2)return d>0?'上行全音':'下行全音'
+ return (d>0?'上行':'下行')+n+'个半音'
+}
+function stepArrow(d){
+ const n=Math.abs(d),dir=d>0?'↑':'↓'
+ if(n===1)return dir+'半音'
+ if(n===2)return dir+'全音'
+ return dir+n+'半音'
+}
+function bestVoiceMoves(prev,cur){
+ const removed=prev.pcs.filter(pc=>!cur.pcs.includes(pc))
+ const added=cur.pcs.filter(pc=>!prev.pcs.includes(pc))
+ let best=null
+ const used=new Set(),pairs=[]
+ const rec=(i,matched,cost)=>{
+  if(i===removed.length){
+   if(!best||matched>best.matched||matched===best.matched&&cost<best.cost)best={matched,cost,pairs:pairs.map(p=>[...p])}
+   return
+  }
+  const r=removed[i]
+  for(const a of added){
+   if(used.has(a))continue
+   used.add(a);pairs.push([r,a]);rec(i+1,matched+1,cost+Math.abs(signedPcStep(r,a)));pairs.pop();used.delete(a)
+  }
+  pairs.push([r,null]);rec(i+1,matched,cost);pairs.pop()
+ }
+ rec(0,0,0)
+ return {pairs:best?best.pairs:[],unusedAdded:added.filter(a=>!best?.pairs.some(p=>p[1]===a))}
+}
+// Compare two consecutive chord spans: common tones, semitone motion,
+// leading-tone / seventh / suspended-fourth resolutions and color changes.
+function chordConnection(prev,cur){
+ if(!prev||!cur||!prev.pcs?.length||!cur.pcs?.length)return null
+ const nameOf=(item,pc)=>{const list=item.toneNames||item.names||[],i=item.pcs.indexOf(pc);return i>=0&&list[i]?list[i]:flat[pc]}
+ const prevName=pc=>nameOf(prev,pc),curName=pc=>nameOf(cur,pc)
+ const common=prev.pcs.filter(pc=>cur.pcs.includes(pc)).map(prevName)
+ const {pairs,unusedAdded}=bestVoiceMoves(prev,cur)
+ const moves=pairs.map(([from,to])=>{
+  if(to==null)return {from,to:null,delta:0,role:'',fromName:prevName(from),toName:'省去',text:prevName(from)+' 省去',short:prevName(from)+'→省',rank:0}
+  const delta=signedPcStep(from,to)
+  return {from,to,delta,role:'',fromName:prevName(from),toName:curName(to),text:prevName(from)+'→'+curName(to)+'（'+stepWord(delta)+'）',short:prevName(from)+'→'+curName(to)+stepArrow(delta),rank:Math.abs(delta)===1?3:Math.abs(delta)===2?2:1}
+ })
+ for(const to of unusedAdded)moves.push({from:null,to,delta:0,role:'',fromName:'新增',toName:curName(to),text:'新增 '+curName(to),short:'+'+curName(to),rank:0})
+ const prevRoot=prev.root,curRoot=cur.root,ps=String(prev.suffix||'').replace(/♭/g,'b').replace(/♯/g,'#'),cs=String(cur.suffix||'').replace(/♭/g,'b').replace(/♯/g,'#')
+ const curBase=/^[♭♯]?[ivIV]+/.exec(cur.degree||'')?.[0]
+ const prevBase=/^[♭♯]?[ivIV]+/.exec(prev.degree||'')?.[0]
+ const minorQuality=/^(m(?!aj)|min)/.test(ps)
+ const domQuality=!minorQuality&&!/^sus|^maj/.test(ps)&&(/^$/.test(ps)||/^7|^9|^11|^13|^dim|^°|^m7b5|^aug/.test(ps))
+ const typeChange=chordTypeShort(prev.suffix)!==chordTypeShort(cur.suffix)
+ let badge='',resolved=false
+ // Sus resolution: the suspended 4th (or 2nd) resolves to the third of the next chord.
+ if(/^sus/.test(ps)&&!/^sus/.test(cs)&&Number.isFinite(prevRoot)&&Number.isFinite(curRoot)&&prevRoot===curRoot){
+  const susPc=(prevRoot+(/^sus2/.test(ps)?2:5))%12
+  const thirdPc=cur.pcs.find(pc=>pc===((curRoot+3)%12)||pc===((curRoot+4)%12))
+  if(thirdPc!=null&&prev.pcs.includes(susPc)){
+   const mv=moves.find(m=>m.from===susPc&&m.to===thirdPc)
+   if(mv){mv.role='挂四';mv.text='挂四 '+mv.text;mv.short='挂四 '+mv.short;mv.rank=4;badge='挂留解决';resolved=true}
+  }
+ }
+ // Dominant (V or vii° or V7) resolving to the chord a fifth below.
+ let dominantResolved=false
+ if(Number.isFinite(prevRoot)&&Number.isFinite(curRoot)){
+  const rel=(prevRoot-curRoot+12)%12
+  const dom=(rel===7&&domQuality)||(rel===11&&/dim|°|m7b5/.test(ps))
+  if(dom&&cur.pcs.length>=3){
+   const leadPc=(curRoot+11)%12,seventhPc=(curRoot+5)%12
+   const lead=moves.find(m=>m.from===leadPc&&m.to===curRoot&&m.delta===1)
+   const seventh=moves.find(m=>m.from===seventhPc&&m.to!=null&&(m.to===((curRoot+3)%12)||m.to===((curRoot+4)%12)))
+   if(lead){lead.role='导音';lead.text='导音 '+lead.text;lead.short='导音 '+lead.short;lead.rank=5;resolved=true;dominantResolved=true}
+   if(seventh){seventh.role='七音';seventh.text='七音 '+seventh.text;seventh.short='七音 '+seventh.short;seventh.rank=5;resolved=true;dominantResolved=true}
+   if(dominantResolved)badge=curBase==='I'?'属→主解决':'倾向解决'
+  }
+ }
+ // Chordal seventh resolving down a semitone still counts as a tendency tone,
+ // even when the first chord is ii7 rather than a dominant (Cm7 -> F7: B♭ -> A).
+ if(Number.isFinite(prevRoot)){
+  const prevSeventh=(prevRoot+10)%12
+  if(prev.pcs.includes(prevSeventh)&&!moves.some(m=>m.role==='七音')){
+   const mv=moves.find(m=>m.from===prevSeventh&&m.to!=null&&m.delta<0&&Math.abs(m.delta)<=2)
+   if(mv){mv.role='七音';mv.text='七音 '+mv.text;mv.short='七音 '+mv.short;mv.rank=5;if(!badge&&curBase!=='I')badge='七音解决';resolved=resolved||/七音解决/.test(badge)}
+  }
+ }
+ // Borrowed / lower-neighbor chords returning to the tonal centre.
+ if(!badge&&curBase==='I'&&['♭VI','♭VII','iv','♭III','v'].includes(prevBase)){badge='借用→主';resolved=true}
+ if(!badge&&Number.isFinite(prevRoot)&&prevRoot===curRoot&&typeChange){badge='同根换色';resolved=true}
+ // Highlight semitone moves even when no named cadence applies.
+ for(const m of moves)if(m.to!=null&&Math.abs(m.delta)===1&&!m.role)m.rank=Math.max(m.rank,3)
+ if(!badge&&!moves.some(m=>m.to!=null)&&common.length===cur.pcs.length&&prev.pcs.length===cur.pcs.length)badge='保持'
+ const keyMoves=moves.filter(m=>m.to!=null).sort((a,b)=>b.rank-a.rank||Math.abs(a.delta)-Math.abs(b.delta)).slice(0,3)
+ const shown=keyMoves.filter(m=>m.rank>0||!common.length).slice(0,2)
+ const typeText=typeChange?chordTypeShort(prev.suffix)+' → '+chordTypeShort(cur.suffix):''
+ const moveText=shown.map(m=>m.text).join(' · ')
+ const commonText=common.length?'保持 '+common.join(' / '):''
+ return {
+  prev:prev.chord,cur:cur.chord,badge,resolved,typeText,typeChange,
+  moves:keyMoves,common,commonText,moveText,
+  shortText:[typeChange?typeText:'',...shown.map(m=>m.short),common.length?'保持 '+common.join(' '):''].filter(Boolean).join(' · '),
+  detail:[badge?'【'+badge+'】':'',typeChange?typeText:'',moveText,commonText].filter(Boolean).join(' · ')
+ }
+}
+
 // Listening cues describe a possible reading of the progression, not a measured emotion.
 function colorBars(bars){
  const baseOf=d=>{const m=/^[♭♯]?[ivIV]+/.exec(d||'');return m?m[0]:''}

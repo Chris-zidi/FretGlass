@@ -125,7 +125,7 @@ body{padding:12px 2vw}section,nav{margin-top:8px;padding:10px}button,label,selec
  <p class="learnHint">用 MIDI 键盘（或点按画面中的钢琴键）弹出目标音，按对才会自动进入下一步；弹错会提示但不扣进度。</p>
 </section>
 <section id=lesson><div id=bars></div>
-<div id=practice><button id=repeatOne>循环本小节</button><select id=barFrom aria-label="起始小节"></select> 至 <select id=barTo aria-label="结束小节"></select><button id=repeatRange>循环选段</button><button id="learnToggle" aria-pressed="false" title="MIDI 学习模式：按对琴键才进入下一步">学习模式</button><b id=rangeText aria-live=polite></b></div><div id=barTheory></div><div class=row><strong id=chord></strong><span id=source></span><span>青色为按弦点 · 钢琴橙左紫右 · 点击任一列跳转</span></div><div id="hotelTools" hidden>
+<div id=practice><button id=repeatOne>循环本小节</button><button id=loopChord title="循环播放当前和弦覆盖的整段小节，点第二次取消">循环当前和弦</button><select id=barFrom aria-label="起始小节"></select> 至 <select id=barTo aria-label="结束小节"></select><button id=repeatRange>循环选段</button><button id="learnToggle" aria-pressed="false" title="MIDI 学习模式：按对琴键才进入下一步">学习模式</button><b id=rangeText aria-live=polite></b></div><div id=chordLink aria-live=polite hidden></div><div id=chordTones aria-live=polite hidden></div><div id=barTheory></div><div class=row><strong id=chord></strong><span id=source></span><span>青色为按弦点 · 钢琴橙左紫右 · 点击任一列跳转</span></div><div id="hotelTools" hidden>
  <select id="hotelEdition" aria-label="加州旅馆版本"><option value="video">视频单吉他</option><option value="studio">旧版双声部</option></select>
  <div id="hotelSections" role="group" aria-label="尾奏分段">
   <button>起句 <small>01–08</small></button><button>回应 <small>09–16</small></button><button>对答 <small>17–24</small></button><button>双吉他 <small>25–33</small></button>

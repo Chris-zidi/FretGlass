@@ -1,6 +1,6 @@
 // One page contains complete onset groups; both notations use the same x coordinate.
 const ink=['#ffae68','#c599ff']
-let pageKey='',locations=[],scoreWidth=0,pageFrames=[],firstFrame=0,barOrder=[],scoreRight=0
+let pageKey='',locations=[],scoreWidth=0,pageFrames=[],firstFrame=0,barOrder=[],scoreRight=0,chordSpans=[],shownTonesKey=''
 const noteHeads=new Map()
 let litNotes=''
 let fxStamp='',fxInfo=null,hotBoxIdx=-1
@@ -211,6 +211,7 @@ function pianoScore(){
    const bar=page[barMap.get(f.bar).order-start],dx=barWidth/bar.frames.length
    const barLeft=85+(bar.order-start)*barWidth
    const x=locations[j]
+   const chordEv=chordSpanAt(f.at),chordPcs=chordEv?.pcs||[]
    const gap=Math.min(j?Math.abs(x-locations[j-1]):Infinity,j+1<rows.length?Math.abs(locations[j+1]-x):Infinity)
    if(!j||rows[j-1].bar!==f.bar){
     accidentals.clear()
@@ -230,8 +231,11 @@ function pianoScore(){
       (h?42:461)-40-headShift+(notes.length-1-2*k)*Math.min(13,Math.max(6.5,28/notes.length))
      const size=Math.min(notes.length>3?10.5:notes.length>2?12.5:18,Math.max(10.5,(dx-2)/1.75),Number.isFinite(gap)?Math.max(10,(gap-2.2)/.98):99)
      const pwNum=textW(pitch,size)
+     const tone=chordPcs.includes(n.m%12)
      occupied.push({x0:x-pwNum/2-1.5,x1:x+pwNum/2+1.5,y0:numY-size*1.02,y1:numY+size*.3})
-     svg+='<g class="fixedPitch" data-midi="'+n.m+'"><title>'+pitch+oct+'</title>'
+     svg+='<g class="fixedPitch'+(tone?' chordTone':'')+'" data-midi="'+n.m+'"'+(tone?' data-chord="'+chordEv.chord+'"':'')+'>'
+     if(tone)svg+='<rect class="toneMark" x="'+(x-pwNum/2-2.4).toFixed(1)+'" y="'+(numY-size*.94).toFixed(1)+'" width="'+(pwNum+4.8).toFixed(1)+'" height="'+(size*1.22).toFixed(1)+'" rx="'+(Math.min(4,size*.34)).toFixed(1)+'" fill="#ffd479" fill-opacity=".28" stroke="#ffd479" stroke-opacity=".95" stroke-width="1.15"/>'
+     svg+='<title>'+pitch+oct+'</title>'
      text(x,numY,pitch,size,ink[h])
      svg+='</g>'
      const top=h?150:237
@@ -283,7 +287,9 @@ function pianoScore(){
      const lowOctave=classic()&&!h&&lo>=292
      const cx=x,cy=(h?71:lowOctave?338:322)+(stacked?((notes.length-1)/2-i)*(lowOctave?14:stepY):0)
      const size=Math.min(lowOctave&&stacked?11:stacked?stepY*.76:18,18,colW/(deg.length===2?1.32:.85),Math.max(9.5,dGapCap))
-     svg+='<g class="movableDegree" data-midi="'+n.m+'" data-hand="'+h+'">'
+     const tone=chordPcs.includes(n.m%12)
+     svg+='<g class="movableDegree'+(tone?' chordTone':'')+'" data-midi="'+n.m+'" data-hand="'+h+'">'
+     if(tone)svg+='<rect class="degreeTone" x="'+(cx-textW(deg,size)/2-1.6).toFixed(1)+'" y="'+(cy-size*.86).toFixed(1)+'" width="'+(textW(deg,size)+3.2).toFixed(1)+'" height="'+(size*1.12).toFixed(1)+'" rx="2.6" fill="#ffd479" fill-opacity=".28" stroke="#ffd479" stroke-opacity=".55" stroke-width=".7"/>'
      text(cx,cy,deg,size,ink[h])
      const dots=Math.min(3,Math.abs(register))
      for(let j=0;j<dots;j++)svg+='<circle cx="'+(cx+(stacked?size*.71:0)+(j-(dots-1)/2)*3.6)+'" cy="'+(cy+(stacked?(register>0?-.74*size:1):(register>0?-size*.92:4)))+'" r="1.15" fill="'+ink[h]+'"/>'
@@ -523,7 +529,7 @@ function glassHand(x,h,targets){
 }
 
 import {createChordRail} from './chordrail.js'
-const chordRail=createChordRail(ui.bars,jump)
+const chordRail=createChordRail(ui.bars,(at,bar)=>loopChordBy(bar,at))
 const barMap=new Map()
 let shownBar=null
 function railCuts(b,stop){
@@ -574,7 +580,7 @@ function railEvents(){
  })
 }
 function analyzeBars(){
- barMap.clear();shownBar=null
+ barMap.clear();shownBar=null;shownTonesKey=''
  frames.forEach((f,i)=>{
   if(!barMap.has(f.bar))barMap.set(f.bar,{bar:f.bar,at:f.at,notes:[],frames:[],order:barMap.size,first:i})
   const b=barMap.get(f.bar)
@@ -586,7 +592,84 @@ function analyzeBars(){
  if(ensemble)barOrder.forEach(bandHarmony)
  if(teaching)barOrder.forEach(courseHarmony)
  colorBars(barOrder)
- chordRail.load(railEvents())
+ const events=railEvents()
+ const withNotes=events.map(item=>{
+  const parsed=parseChord(String(item.chord||'').replaceAll('♯','#').replaceAll('♭','b'))
+  const root=Number.isFinite(item.root)?item.root:(parsed?parsed.root:-1)
+  const suffix=item.suffix??(parsed?parsed.suffix:'')
+  const bass=Number.isFinite(item.bass)?item.bass:(parsed&&parsed.bass!=null?parsed.bass:null)
+  const info=chordToneInfo(item.chord,root,suffix,bass)
+  const pcSet=new Set(info.pcs)
+  const bar=barMap.get(item.bar)
+  const hits=bar?bar.frames.filter(f=>f.at>=item.at-.002&&f.at<item.stop-.002).flatMap(f=>f.hit):[]
+  const toneMidis=[...new Set(hits.filter(n=>pcSet.has(n.m%12)).map(n=>n.m))].sort((a,b)=>a-b)
+  const outsideMidis=[...new Set(hits.filter(n=>!pcSet.has(n.m%12)).map(n=>n.m))].sort((a,b)=>a-b)
+  // Chord tones keep the chord's own spelling (G♯ chord -> G♯2, not A♭2).
+  const spellTone=m=>{const pc=((m%12)+12)%12,i=info.pcs.indexOf(pc);return (i>=0?info.names[i]:pcLabel(pc,item.at))+(Math.floor(m/12)-1)}
+  const toneLabels=toneMidis.map(spellTone)
+  const outsideLabels=outsideMidis.map(m=>chordNoteLabel(m,item.at))
+  const toneSource=toneLabels.length?toneLabels:info.names
+  const toneText=toneSource.length?toneSource.slice(0,6).join(' ')+(toneSource.length>6?' +'+(toneSource.length-6):''):''
+  return {...item,pcs:info.pcs,toneNames:info.names,toneMidis,outsideMidis,toneLabels,outsideLabels,toneText}
+ })
+ const withLinks=withNotes.map((item,i)=>i?{...item,link:chordConnection(withNotes[i-1],item)}:{...item,link:null})
+ chordSpans=withLinks
+ chordRail.load(withLinks)
+}
+function chordSpanAt(time){
+ if(!chordSpans.length)return null
+ let lo=0,hi=chordSpans.length
+ while(lo+1<hi){const mid=(lo+hi)>>1;if(chordSpans[mid].at<=time)lo=mid;else hi=mid}
+ return chordSpans[lo]&&time<chordSpans[lo].stop?chordSpans[lo]:null
+}
+function findChordSpan(bar,at){
+ return chordSpans.find(e=>e.bar===+bar&&Math.abs(e.at-at)<.0025)||null
+}
+function chordNoteLabel(m,at=t){
+ const oct=Math.floor(m/12)-1
+ return pcLabel(((m%12)+12)%12,at)+oct
+}
+function chordToneKeysAt(time){
+ const item=chordSpanAt(time)
+ return item&&item.toneMidis?item.toneMidis:[]
+}
+function paintChordTones(item){
+ if(typeof document==='undefined'||!ui.chordTones)return
+ const link=item?.link
+ const key=item?[item.bar,item.at,item.chord,(item.toneLabels||[]).join(','),(item.outsideLabels||[]).join(','),link?.detail||''].join('|'):''
+ if(key===shownTonesKey)return
+ shownTonesKey=key
+ const el=ui.chordTones,linkEl=ui.chordLink
+ const add=(parent,tag,txt,cls)=>{const node=document.createElement(tag);node.textContent=txt;if(cls)node.className=cls;parent.append(node)}
+ el.replaceChildren()
+ if(!item||!item.pcs?.length){el.hidden=true}
+ else{
+  el.hidden=false
+  add(el,'span','当前 '+item.chord+' 和弦内音','ctLabel')
+  if(item.toneMidis?.length)for(const name of item.toneLabels||[])add(el,'b',name)
+  else for(const name of item.toneNames||[])add(el,'b',name)
+  if(item.outsideMidis?.length){
+   add(el,'span','｜ 其它音（外音）','ctSep')
+   for(const name of item.outsideLabels||[])add(el,'i',name)
+  }
+ }
+ if(linkEl){
+  linkEl.replaceChildren()
+  if(!item||!item.pcs?.length){linkEl.hidden=true}
+  else{
+   linkEl.hidden=false
+   if(!link){
+    add(linkEl,'span','起始和弦','ctLabel');add(linkEl,'span',chordTypeName(item.suffix||''),'ctType')
+   }else{
+    add(linkEl,'span','连接 '+link.prev+' → '+link.cur,'ctLabel')
+    if(link.badge)add(linkEl,'strong',link.badge,'linkBadge'+(link.resolved?' resolve':''))
+    if(link.typeText)add(linkEl,'span',link.typeText,'ctType')
+    for(const m of (link.moves||[]).slice(0,2))add(linkEl,'b',m.text,'linkMove'+(m.role?' role-'+({导音:'lead',七音:'seventh',挂四:'sus'}[m.role]||'move'):''))
+    if(link.commonText)add(linkEl,'i',link.commonText,'linkKeep')
+    if(!link.moveText&&!link.commonText)add(linkEl,'i','无共同音','linkKeep')
+   }
+  }
+ }
 }
 function barStrip(page,barWidth,W){
  ui.bars.replaceChildren()
@@ -615,7 +698,8 @@ function barStrip(page,barWidth,W){
  shownBar=null;markRange()
 }
 function highlightBar(bar){
- chordRail.sync(t,selectedBars)
+ const item=chordRail.sync(t,selectedBars)
+ paintChordTones(item)
  if(shownBar===bar)return
  shownBar=bar
  for(const el of ui.bars.children)el.classList.toggle('now',el.dataset.bar===String(bar))

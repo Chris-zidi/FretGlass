@@ -46,9 +46,11 @@ ui.takeEdition.onchange=()=>{
  if(!before?.take||!after||before.take.group!==after.take.group)return
  const map=s=>mapTakeTime(before,after,s)
  const at=map(t),resume=playing,key=inC,side=heardHand,a=map(A),b=map(B),range=selectedBars
+ const loop=chordLoop?{...chordLoop,at:map(chordLoop.at),stop:map(chordLoop.stop)}:null
  openClassical(after)
  if(key)switchKey(true)
  if(side!==null){setListening(side);routeHands()}
+ chordLoop=loop&&loop.stop>loop.at?loop:null
  if(b>a){
   if(range){ui.barFrom.value=range[0];ui.barTo.value=range.at(-1)}
   A=a;B=b;selectedBars=range

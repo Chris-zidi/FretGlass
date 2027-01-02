@@ -329,16 +329,22 @@ function pianoMotion(){
  if(!piano||index<0||!plans[index])return
  // Pitch ranges can cross hands. Filter by hand only in hand-listening mode.
  const side=pitchMode?null:heardHand
+ const toneKeys=new Set(!learn.on&&!hideKeyColors&&side===null?chordToneKeysAt(t):[])
  for(let m=21;m<=108;m++){
   let key=keys[m],data=key.userData,[a,b]=pairAt(keyEvents[m])
   let depth=Math.max(keyDepth(a),keyDepth(b))
-  if(depth===0&&data.depth===0)continue
-  data.depth=depth
-  key.rotation.x=(data.black?.044:.034)*depth
-  key.position.z=data.z-(data.black?2.42:4)*Math.sin(key.rotation.x)
+  if(depth||data.depth){
+   data.depth=depth
+   key.rotation.x=(data.black?.044:.034)*depth
+   key.position.z=data.z-(data.black?2.42:4)*Math.sin(key.rotation.x)
+  }
   if(!learn.on){
    key.material.color.copy(data.rest)
-   if(!hideKeyColors&&a&&(side===null||side===a.h)&&(a.up??a.e)>t)key.material.color.lerp(a.h?purple:orange,.9)
+   if(!hideKeyColors){
+    const active=a&&(side===null||side===a.h)&&(a.up??a.e)>t
+    if(active)key.material.color.lerp(a.h?purple:orange,.9)
+    else if(toneKeys.has(m))key.material.color.lerp(chordGold,.62)
+   }
   }
  }
  const now=performance.now()/1000,dt=Math.min(.1,now-lastBreath)
@@ -355,7 +361,7 @@ function pianoMotion(){
  }
 
 }
-const orange=new T.Color(L),purple=new T.Color(R)
+const orange=new T.Color(L),purple=new T.Color(R),chordGold=new T.Color(0xffc857)
 
 
 // Analytic contact shadows keep a single render pass even on integrated GPUs.
